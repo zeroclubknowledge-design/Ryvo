@@ -43,7 +43,7 @@ Product boxes and text inputs are borderless; focus uses tonal keyboard feedback
 
 All product selects use the shared `RyvoSelect` component, built on Base UI. Use borderless dark rounded popup cards, a tonal selected row, green check mark, keyboard/typeahead support, Escape/outside-tap dismissal and viewport-aware placement. Inside native wallet dialogs, portal the menu into that dialog so it stays in the top layer. Never introduce a device-native visible select in player, merchant or future admin screens.
 
-All back controls use a soft pink tint from Ryvo’s palette. Onboarding has one footer Back control beneath its primary action on each step; remove the duplicate above the progress indicator. Signup and signin also keep Back in the footer, below their form. Other app back controls keep their existing locations.
+All back controls use a soft pink tint from Ryvo’s palette. Onboarding is for new players only: when the browser holds a session, landing start links go to /explore and /onboarding redirects there (`lib/session-hint.ts`). Onboarding has one footer Back control beneath its primary action on each step; remove the duplicate above the progress indicator. Signup and signin also keep Back in the footer, below their form. Other app back controls keep their existing locations.
 
 ## RYVO Token and profile refinements
 
@@ -156,7 +156,7 @@ Admin → Economy shows the launch pool, the split, launch fees, refunds due, Un
 
 Invite links (`/onboarding?ref=<username>`) are remembered on the device for 30 days, from any page, and the first invite wins. Sign-up sends the inviter as `referred_by`. The database links the new account to that player once, at creation (trigger `ryvo_link_referral`, migration 202611190008). Later edits can't move a referral, and self-referrals and unknown usernames are ignored.
 
-Each paid entry by a referred player pays the referrer their rate × Ryvo's 50% share, straight to their USDC earnings, and is recorded on the entry's split. The rate follows the referrer's chosen programme: level from completed boards, or Ryvo's player count. A referral qualifies on the referred player's first paid entry, and every fifth qualifying referral issues a Universal piece. The Invite page shows Signed up, Qualifying and Earned from `ryvo_my_referrals`. Tests: `npm run test:referrals`. Sign-ups through the wallet alone don't carry an invite.
+Each paid entry by a referred player pays the referrer their rate × Ryvo's 50% share, straight to their USDC earnings, and is recorded on the entry's split. There is one programme, set by Ryvo's player count: 50% under 10,000 players, 30% under 100,000, 20% under 1,000,000, then 10% (`ryvo_referral_rate`, migration 202611220010). The old level choice is ignored. A referral qualifies on the referred player's first paid entry, and every fifth qualifying referral issues a Universal piece. The Invite page shows Signed up, Qualifying and Earned from `ryvo_my_referrals`. Tests: `npm run test:referrals`. Sign-ups through the wallet alone don't carry an invite.
 
 ## One brand palette
 

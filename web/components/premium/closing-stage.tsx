@@ -1,5 +1,6 @@
 "use client";
 
+import { useStartHref } from "@/lib/session-hint";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -32,6 +33,7 @@ function useNearViewport<T extends Element>() {
 }
 
 export function ClosingStage() {
+  const start = useStartHref();
   const [ref, near] = useNearViewport<HTMLElement>();
   return (
     <section ref={ref} className="ryvo-final ryvo-final-stage">
@@ -41,7 +43,7 @@ export function ClosingStage() {
         <h2>THE NEXT MOVE<br />IS YOURS.</h2>
         <p>A new challenge. A blank board. A race worth playing.</p>
         <div className="ryvo-final-actions">
-          <Link className="primary" href="/onboarding">Get in the game <Icon name="arrow" /></Link>
+          <Link className="primary" href={start}>Get in the game <Icon name="arrow" /></Link>
           <LiquidGlass as={Link} href="/explore" className="glass-pill">Explore challenges</LiquidGlass>
         </div>
       </div>

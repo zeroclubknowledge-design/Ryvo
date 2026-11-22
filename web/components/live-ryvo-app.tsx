@@ -34,7 +34,7 @@ import {
   writeSnapshot,
 } from "@/lib/live-cache";
 import { loadLiveData } from "@/lib/live-data";
-import { completedBoards, isReferralScheme, levelFor, levelProgress } from "@/lib/levels";
+import { completedBoards, levelFor, levelProgress } from "@/lib/levels";
 import { supabase } from "@/lib/supabase";
 
 type View =
@@ -154,8 +154,6 @@ export function LiveRyvoApp({
   const completed = state ? completedBoards(state, catalog) : 0;
   const level = levelFor(completed);
   const players = state?.platformPlayers ?? 0;
-  const storedScheme = user?.user_metadata.referral_scheme;
-  const scheme = isReferralScheme(storedScheme) ? storedScheme : null;
 
   const detail = catalog.find(c => c.id === collectionId);
   const shown = catalog.filter(c => filter === "All collections" || filter === c.category);
@@ -503,13 +501,7 @@ export function LiveRyvoApp({
               )}
 
               {initialView === "referrals" && (
-                <ReferralsPage
-                  username={user?.user_metadata.username ?? ""}
-                  level={level}
-                  players={players}
-                  scheme={scheme}
-                  onUser={acceptUser}
-                />
+                <ReferralsPage username={user?.user_metadata.username ?? ""} players={players} />
               )}
             </>
           )}

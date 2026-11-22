@@ -30,3 +30,14 @@
 .squad-stats div { display: grid; gap: 3px; padding: 12px 14px; border-radius: 16px; background: #ffffff0d; }
 .squad-stats dt { font-size: 11px; font-weight: 700; color: #b4b8b0; }
 .squad-stats dd { margin: 0; font-size: 20px; font-weight: 850; letter-spacing: -.03em; color: #f5f5f3; font-variant-numeric: tabular-nums; }
+
+/* Know your rewards: no green panel behind it, neutral cards like the rest of the app. */
+.app-shell .squad-page .squad-rules { background: transparent; padding: 0; box-shadow: none; border: 0; }
+.squad-rules>h2 { font-size: clamp(24px, 4vw, 30px); font-weight: 800; letter-spacing: -.035em; color: #f5f5f3; }
+.squad-rules article { background: #111211; border-radius: 22px; box-shadow: none; }
+.squad-rules article h3 { font-size: 16px; font-weight: 750; color: #f5f5f3; }
+.squad-rules p, .squad-rules article p { color: #a0a29e; font-size: 12.5px; line-height: 1.65; }
+.squad-rules article svg { width: 40px; height: 40px; padding: 10px; border-radius: 12px; }
+.squad-rules article:nth-child(1) svg { color: var(--ryvo-green); background: color-mix(in srgb, var(--ryvo-green) 14%, transparent); }
+.squad-rules article:nth-child(2) svg { color: var(--ryvo-pink-soft); background: color-mix(in srgb, var(--ryvo-pink) 14%, transparent); }
+.squad-rules article:nth-child(3) svg { color: var(--ryvo-purple-soft); background: color-mix(in srgb, var(--ryvo-create) 26%, transparent); }

@@ -116,7 +116,7 @@ function WalletCard() {
 
 export function StartSteps() {
   const steps = [
-    ["01", "Get a wallet", "Install Phantom and add a few dollars of USDC. It takes about two minutes."],
+    ["01", "Get a wallet", "Install Phantom, then tap Connect on Ryvo and approve it in Phantom to link your wallet. Add a few dollars of USDC and you’re ready — about two minutes."],
     ["02", "Pick a challenge", "Choose an artwork and pay its $5, $10 or $20 entry. You get RYVO Credit straight away — 1,000 r/ for every $1."],
     ["03", "Collect and trade", "When every place fills, the race begins. Draw random pieces with your credit and swap extras with other players."],
     ["04", "Finish first, win", "Complete your board within the month to claim a winner slot and a share of the prize pool."],

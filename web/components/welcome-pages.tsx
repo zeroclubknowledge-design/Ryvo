@@ -1,5 +1,9 @@
 "use client";
 
+import { useSignedInHint, useStartHref } from "@/lib/session-hint";
+
+import { supabase } from "@/lib/supabase";
+
 import { RyvoSelect } from "@/components/ryvo-select";
 
 import Image from "next/image";
@@ -23,6 +27,8 @@ import { LiquidGlass } from "@/components/premium/liquid-glass";
 
 
 export function LandingFrame({children,active}:{children:ReactNode;active?:string}){
+
+ const start=useStartHref();
 
  const [menu,setMenu]=useState(false);
 
@@ -62,13 +68,13 @@ export function LandingFrame({children,active}:{children:ReactNode;active?:strin
 
  },[menu]);
 
- return <div className={`landing ${menu?"menu-open":""}`}><aside aria-label="Landing navigation" aria-hidden={!menu} inert={!menu} id="landing-navigation" className={`landing-sidebar ${menu?"open":""}`}><Link href="/" className="wordmark"><Image src="/ryvo-logo.png" alt="" width={52} height={52}/><span>Ryvo</span></Link><p className="eyebrow">YOUR NEXT ROUND STARTS HERE</p><nav>{[["/discover","Discover","01"],["/how-it-works","How it works","02"],["/ryvo-credit","RYVO Credit","03"],["/ryvo-token","RYVO Token","04"]].map(([href,label,n])=><Link href={href} key={href} prefetch aria-current={active===href?"page":undefined} onClick={()=>setMenu(false)}>{label}<span>{n}</span></Link>)}<Link href="/explore">Start playing ↗</Link></nav><div className="landing-sidebar-bottom"><span>✳</span><p>Find your pieces.<br/>Finish your board.</p><Link href="/onboarding" className="primary">Get started <Icon name="arrow"/></Link><small>Collect. Connect. Complete.</small></div></aside><button type="button" className="landing-scrim" tabIndex={-1} aria-hidden="true" onClick={()=>setMenu(false)}/><div className="landing-body"><header className="landing-header"><button ref={menuButton} aria-label="Open landing navigation" aria-expanded={menu} aria-controls="landing-navigation" onClick={()=>setMenu(true)}><Icon name="menu"/></button><Link href="/" className="wordmark landing-top-brand"><Image src="/ryvo-logo.png" alt="" width={36} height={36}/><span>Ryvo</span></Link><nav className="landing-top-links" aria-label="Explore Ryvo"><Link href="/discover">Discover</Link><Link href="/how-it-works">How it works</Link><Link href="/ryvo-credit">RYVO Credit</Link><Link href="/ryvo-token">RYVO Token</Link></nav><Link href="/explore">Start playing <Icon name="arrow" size={17}/></Link></header>{children}<footer className="landing-footer"><span>© 2026 Ryvo</span><span>One board. Your next challenge.</span><Link href="/explore">Start playing ↗</Link></footer></div></div>
+ return <div className={`landing ${menu?"menu-open":""}`}><aside aria-label="Landing navigation" aria-hidden={!menu} inert={!menu} id="landing-navigation" className={`landing-sidebar ${menu?"open":""}`}><Link href="/" className="wordmark"><Image src="/ryvo-logo.png" alt="" width={52} height={52}/><span>Ryvo</span></Link><p className="eyebrow">YOUR NEXT ROUND STARTS HERE</p><nav>{[["/discover","Discover","01"],["/how-it-works","How it works","02"],["/ryvo-credit","RYVO Credit","03"],["/ryvo-token","RYVO Token","04"]].map(([href,label,n])=><Link href={href} key={href} prefetch aria-current={active===href?"page":undefined} onClick={()=>setMenu(false)}>{label}<span>{n}</span></Link>)}<Link href="/explore">Start playing ↗</Link></nav><div className="landing-sidebar-bottom"><span>✳</span><p>Find your pieces.<br/>Finish your board.</p><Link href={start} className="primary">Get started <Icon name="arrow"/></Link><small>Collect. Connect. Complete.</small></div></aside><button type="button" className="landing-scrim" tabIndex={-1} aria-hidden="true" onClick={()=>setMenu(false)}/><div className="landing-body"><header className="landing-header"><button ref={menuButton} aria-label="Open landing navigation" aria-expanded={menu} aria-controls="landing-navigation" onClick={()=>setMenu(true)}><Icon name="menu"/></button><Link href="/" className="wordmark landing-top-brand"><Image src="/ryvo-logo.png" alt="" width={36} height={36}/><span>Ryvo</span></Link><nav className="landing-top-links" aria-label="Explore Ryvo"><Link href="/discover">Discover</Link><Link href="/how-it-works">How it works</Link><Link href="/ryvo-credit">RYVO Credit</Link><Link href="/ryvo-token">RYVO Token</Link></nav><Link href="/explore">Start playing <Icon name="arrow" size={17}/></Link></header>{children}<footer className="landing-footer"><span>© 2026 Ryvo</span><span>One board. Your next challenge.</span><Link href="/explore">Start playing ↗</Link></footer></div></div>
 
 }
 
-export function LandingPage(){return <LandingFrame>
+export function LandingPage(){const start=useStartHref();return <LandingFrame>
 
- <section className="ryvo-hero"><span className="ryvo-hero-watermark" aria-hidden>RYVO</span><div className="ryvo-hero-copy"><h1>ONE ARTWORK.<br/><em><span className="hero-race-pink">YOUR RACE TO</span> COMPLETE IT.</em></h1><p>Pick an artwork, enter from $5 and race to collect every piece. Finish first to share the prize, paid in USDC on&nbsp;Solana.</p><div className="ryvo-hero-actions"><Link className="primary" href="/onboarding">Start playing <Icon name="arrow" size={18}/></Link><Link className="secondary" href="/explore">Explore challenges</Link></div><TrustRow/></div><div className="ryvo-hero-art"><Artwork theme="explorer" scene/><LiquidGlass className="hero-art-caption" bezel={22} refraction={44}><span>THE OTHER SIDE</span><b>12 pieces. One complete picture.</b><Link href="/collection/harbour-lights" aria-label="Explore The Other Side"><Icon name="arrow"/></Link></LiquidGlass></div></section>
+ <section className="ryvo-hero"><span className="ryvo-hero-watermark" aria-hidden>RYVO</span><div className="ryvo-hero-copy"><h1>ONE ARTWORK.<br/><em><span className="hero-race-pink">YOUR RACE TO</span> COMPLETE IT.</em></h1><p>Pick an artwork, enter from $5 and race to collect every piece. Finish first to share the prize, paid in USDC on&nbsp;Solana.</p><div className="ryvo-hero-actions"><Link className="primary" href={start}>Start playing <Icon name="arrow" size={18}/></Link><Link className="secondary" href="/explore">Explore challenges</Link></div><TrustRow/></div><div className="ryvo-hero-art"><Artwork theme="explorer" scene/><LiquidGlass className="hero-art-caption" bezel={22} refraction={44}><span>THE OTHER SIDE</span><b>12 pieces. One complete picture.</b><Link href="/collection/harbour-lights" aria-label="Explore The Other Side"><Icon name="arrow"/></Link></LiquidGlass></div></section>
 
  <AtAGlance/>
 
@@ -85,6 +91,10 @@ export function LandingPage(){return <LandingFrame>
  </LandingFrame>}
 
 export function OnboardingPage(){
+
+ // Onboarding is for new players only: anyone already signed in goes straight to the game.
+ const signedIn=useSignedInHint();const leave=useRouter();
+ useEffect(()=>{if(signedIn){leave.replace("/explore");return}let active=true;supabase().auth.getSession().then(({data})=>{if(active&&data.session)leave.replace("/explore")}).catch(()=>{});return()=>{active=false}},[signedIn,leave]);
 
  const [step,setStep]=useState(0),[name,setName]=useState(""),[username,setUsername]=useState(""),[interest,setInterest]=useState("3D Art"),[error,setError]=useState("");const router=useRouter();
 

@@ -54,9 +54,9 @@ assert.equal(pieces.length, 1, 'The fifth qualifying referral earns one Universa
 const mine = await as(referrer, 'select public.ryvo_my_referrals() as data');
 assert.deepEqual([mine.joined, mine.qualifying, Number(mine.earnedMicro), mine.rate], [5, 5, 12_500_000, 50]);
 
-// Level programme: a referrer with no completed boards earns 10% of Ryvo's half.
+// The level programme is retired: a stored level choice still earns the population rate.
 await db.query(`update auth.users set raw_user_meta_data=raw_user_meta_data||'{"referral_scheme":"level"}' where id=$1`, [uid(2)]);
 await join(15);
 const levelSplit = (await db.query('select referral_micro from public.ryvo_entry_splits s join public.ryvo_competition_payments p on p.id=s.payment_id where p.user_id=$1', [uid(15)])).rows[0];
-assert.equal(Number(levelSplit.referral_micro), 500_000, 'Level 1 is 10% of Ryvo’s half: $0.50');
+assert.equal(Number(levelSplit.referral_micro), 2_500_000, 'The old level choice is ignored: everyone earns the population rate (50% of Ryvo’s half)');
 console.log('Referral checks passed.');
