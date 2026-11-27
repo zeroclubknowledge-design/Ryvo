@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Icon } from "@/components/collection-art";
+import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchant-pay";
 import { WalletConnectOptions } from "@/components/wallet-page";
 import { payCompetition, stageLabel, type PayStage } from "@/lib/competition-pay";
 import { money, type Competition } from "@/lib/demo";
@@ -24,6 +25,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
   const [stage, setStage] = useState<PayStage | null>(null);
   const [error, setError] = useState("");
   const [result, setResult] = useState<"joined" | "refund" | null>(null);
+  const [method, setMethod] = useState<PayMethod>("wallet");
   const placesLeft = Math.max(0, c.capacity - c.joined);
   const credits = c.fee * 10;
 
@@ -63,7 +65,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
     return (
       <section className="jc" role="status">
         <h2>This competition filled first.</h2>
-        <p>Your USDC arrived after the last place was taken. It’s recorded for a refund to your wallet.</p>
+        <p>{method === "merchant" ? "Your payment arrived after the last place was taken. The amount was added to your Ryvo earnings — you can cash it out from P2P." : "Your USDC arrived after the last place was taken. It’s recorded for a refund to your wallet."}</p>
       </section>
     );
   }
@@ -88,7 +90,11 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
     <section className="jc" aria-labelledby="jc-title">
       <h2 id="jc-title" className="jc-sr">Join {c.title}</h2>
       {head}{meter}
-      {connected && publicKey ? (
+      <PayMethodTabs value={method} onChange={(m) => { setError(""); setMethod(m); }} />
+      {method === "merchant" ? (
+        <MerchantPay kind="entry" competitionId={c.id} amountMicro={c.fee * 10000}
+          onPaid={(r) => { if (r.status === "paid") { setResult("joined"); onJoined(); } else setResult("refund"); }} />
+      ) : connected && publicKey ? (
         <>
           <p className="jc-wallet"><span className="lc-dot" aria-hidden="true" />Paying {money(c.fee)} USDC from {shortAddress(publicKey.toBase58())}</p>
           <button className="primary jc-cta" onClick={() => void join()} disabled={!!stage || !signTransaction}>
@@ -102,7 +108,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
         </div>
       )}
       {error && <p className="lc-error" role="alert">{error}</p>}
-      <p className="jc-fine">Paid in USDC on Solana to Ryvo. A small SOL network fee applies.</p>
+      {method === "wallet" && <p className="jc-fine">Paid in USDC on Solana to Ryvo. A small SOL network fee applies.</p>}
     </section>
   );
 }

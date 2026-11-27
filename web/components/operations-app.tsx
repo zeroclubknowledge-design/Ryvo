@@ -16,8 +16,8 @@ import { loadOperations, operation, tradeStatus, type Merchant, type OpsData, ty
 import { credit, localMoney, money } from "@/lib/demo";
 
 export type Portal="merchant"|"admin";
-const merchantNav=[['overview','Overview','explore'],['orders','Orders','boards'],['crypto','USDC & SOL','wallet'],['stock','Credit stock','spark'],['offer','Your offer','marketplace']] as const;
-const adminNav=[['overview','Overview','explore'],['merchants','Merchants','marketplace'],['orders','Payments','wallet'],['stock','Wholesale','boards'],['competitions','Competitions','spark'],['economy','Economy','wallet'],['p2p','P2P appeals','marketplace'],['players','Players','referrals'],['audit','Audit trail','time'],['settings','Settings','profile']] as const;
+const merchantNav=[['overview','Overview','explore'],['orders','Orders','boards'],['crypto','USDC desk','wallet'],['stock','Credit stock','spark'],['offer','Your offer','marketplace']] as const;
+const adminNav=[['overview','Overview','explore'],['merchants','Merchants','marketplace'],['orders','Payments','wallet'],['stock','Wholesale','boards'],['competitions','Competitions','spark'],['economy','Economy','wallet'],['p2p','Treasury','marketplace'],['players','Players','referrals'],['audit','Audit trail','time'],['settings','Settings','profile']] as const;
 const date=(value:string)=>new Date(value).toLocaleDateString('en-NG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 export function OperationsApp({portal,section="overview"}:{portal:Portal;section?:string}){
  const [user,setUser]=useState<User|null>(null),[data,setData]=useState<OpsData|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[retry,setRetry]=useState(0);

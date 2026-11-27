@@ -7,14 +7,15 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { Artwork, Icon, storedArtworkUrl } from "@/components/collection-art";
 import { WalletConnectOptions } from "@/components/wallet-page";
-import { payCompetition, stageLabel, type PayStage } from "@/lib/competition-pay";
+import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchant-pay";
+import { payCompetition, stageLabel, type LaunchDraft, type PayStage } from "@/lib/competition-pay";
 import { fragmentLayout, money, type Competition } from "@/lib/demo";
 import { entrySplit } from "@/lib/economics";
 import { CREATOR_SHARE, launchFeeBreakdown } from "@/lib/launch-fee";
 import { shortAddress } from "@/lib/solana-config";
 import { supabase } from "@/lib/supabase";
 
-const FEES = [500, 1000, 2000];
+const FEES = [200, 500, 1000, 2000];
 const MAX_BYTES = 8 * 1024 * 1024;
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -56,6 +57,7 @@ export function LiveCreate({ user, artist, onLaunched }: { user: User | null; ar
 
 function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; artist: string; onLaunched: () => void; restore: boolean }) {
   const { publicKey, signTransaction, connected } = useWallet();
+  const [method, setMethod] = useState<PayMethod>("wallet");
   const [saved] = useState(() => (restore ? readDraft(user?.id) : null));
   const [step, setStep] = useState(() => Math.min(2, Math.max(0, saved?.step ?? 0)));
   const [artwork, setArtwork] = useState<Image | null>(() => restoredImage(saved?.artworkPath));
@@ -127,15 +129,16 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     setStep(step + 1);
   }
 
+  const draft: LaunchDraft | null = artwork
+    ? { title: title.trim(), description: story.trim(), artist, fee, capacity, winners, creatorShare: CREATOR_SHARE, total, artworkPath: artwork.path, coverPath: (cover ?? artwork).path }
+    : null;
+
   async function launch() {
-    if (!publicKey || !signTransaction || !artwork) return;
+    if (!publicKey || !signTransaction || !draft) return;
     setError("");
     try {
       const result = await payCompetition(
-        {
-          kind: "launch", competitionId, expectedMicro: launchFee * 10000,
-          draft: { title: title.trim(), description: story.trim(), artist, fee, capacity, winners, creatorShare: CREATOR_SHARE, total, artworkPath: artwork.path, coverPath: (cover ?? artwork).path },
-        },
+        { kind: "launch", competitionId, expectedMicro: launchFee * 10000, draft },
         { publicKey, signTransaction },
         setStage,
       );
@@ -268,7 +271,11 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
                 <div className="is-total"><dt>Launch fee today</dt><dd>{money(launchFee)} <small>USDC</small></dd></div>
               </dl>
               <div className="lc-pay">
-                {connected && publicKey ? (
+                <PayMethodTabs value={method} onChange={(m) => { setError(""); setMethod(m); }} />
+                {method === "merchant" ? (
+                  draft && <MerchantPay kind="launch" competitionId={competitionId} draft={draft} amountMicro={launchFee * 10000}
+                    onPaid={(r) => { if (r.status === "paid") { setLaunched(r.competitionId); onLaunched(); } }} />
+                ) : connected && publicKey ? (
                   <p className="lc-pay-wallet"><span aria-hidden="true" className="lc-dot" />Paying from {shortAddress(publicKey.toBase58())}</p>
                 ) : (
                   <>
@@ -285,7 +292,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
             {step > 0 && <button className="lc-ghost" onClick={() => { setError(""); setStep(step - 1); }} disabled={!!stage}>Back</button>}
             {step < 2 ? (
               <button className="primary" onClick={next} disabled={!!uploading}>Continue <Icon name="arrow" /></button>
-            ) : (
+            ) : method === "wallet" && (
               <button className="primary" onClick={() => void launch()} disabled={!connected || !signTransaction || !!stage}>
                 {stage ? stageLabel(stage) : `Pay ${money(launchFee)} & launch`} {!stage && <Icon name="arrow" />}
               </button>

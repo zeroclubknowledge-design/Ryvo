@@ -40,7 +40,7 @@ export function TrustRow() {
     <ul className="lx-trust" aria-label="Why Ryvo">
       <li><i className="lx-sol-dot" aria-hidden="true" />Built on Solana</li>
       <li>Paid in USDC</li>
-      <li>From $5</li>
+      <li>From $2</li>
     </ul>
   );
 }
@@ -48,7 +48,7 @@ export function TrustRow() {
 /** Four numbers a first-time visitor wants before anything else. */
 export function AtAGlance() {
   const facts = [
-    ["$5–$20", "to enter a challenge"],
+    ["$2–$20", "to enter a challenge"],
     ["1,000 r/", "RYVO Credit for every $1"],
     ["1 month", "to complete your board"],
     ["< 1¢", "network fee per payment"],
@@ -109,7 +109,7 @@ function WalletCard() {
       <a className="lx-wallet-cta" href={PHANTOM_DOWNLOAD} target="_blank" rel="noopener noreferrer">
         Get Phantom <span aria-hidden="true">↗</span>
       </a>
-      <small>Opens phantom.com. Solflare and Backpack work too.</small>
+      <small>Opens phantom.com. Ryvo merchants and payouts use Phantom.</small>
     </aside>
   );
 }
@@ -117,7 +117,7 @@ function WalletCard() {
 export function StartSteps() {
   const steps = [
     ["01", "Get a wallet", "Install Phantom, then tap Connect on Ryvo and approve it in Phantom to link your wallet. Add a few dollars of USDC and you’re ready — about two minutes."],
-    ["02", "Pick a challenge", "Choose an artwork and pay its $5, $10 or $20 entry. You get RYVO Credit straight away — 1,000 r/ for every $1."],
+    ["02", "Pick a challenge", "Choose an artwork and pay its $2, $5, $10 or $20 entry. You get RYVO Credit straight away — 1,000 r/ for every $1."],
     ["03", "Collect and trade", "When every place fills, the race begins. Draw random pieces with your credit and swap extras with other players."],
     ["04", "Finish first, win", "Complete your board within the month to claim a winner slot and a share of the prize pool."],
   ];
@@ -143,11 +143,11 @@ export function StartSteps() {
 
 export function LandingFaq() {
   const faqs: [string, ReactNode][] = [
-    ["Do I need to know crypto?", "No. You need a wallet app like Phantom with some USDC in it. Ryvo shows every amount in dollars, and your wallet asks you to approve each payment."],
+    ["Do I need to know crypto?", "No. Pay with USDC from a wallet like Phantom, or choose Bank transfer at checkout and pay an approved Ryvo merchant in your own currency. Ryvo shows every amount in dollars."],
     ["What is USDC?", "A digital dollar. 1 USDC is designed to always equal $1, so your entry and your winnings don’t rise or fall in value."],
     ["What is RYVO Credit?", "The in-game credit you use to draw pieces and buy from other players. Every entry gives you 1,000 r/ for each $1 you pay. It stays inside Ryvo."],
     ["How do I win, and how much?", "Be among the first players to complete the board within the month. Each competition’s prize pool is 10% to 40% of its entries — the more winner slots it has, the bigger the share — split across those winners. You can see the exact pool on every challenge before you join."],
-    ["How are prizes paid?", "Prize shares and sale proceeds are recorded in your Ryvo earnings in USDC. Withdrawals straight to your connected wallet are opening soon."],
+    ["How are prizes paid?", "Prize shares and sale proceeds are recorded in your Ryvo earnings in USDC. Cash them out through an approved merchant on P2P, paid straight to your bank."],
     ["What does it cost to create a challenge?", "A one-off launch fee set by the size of your game — from about $1 for a small one. You earn 10% of every entry."],
     ["Is my money safe?", "You keep your own wallet and approve every payment yourself. Ryvo never asks for your recovery phrase — anyone who does is a scammer."],
   ];

@@ -184,8 +184,8 @@ export function LiveRyvoApp({
 
   const paymentNote = (
     <p className="live-service-note">
-      P2P funding is available through approved merchants when trading is open. Competition payments, swaps and
-      withdrawals are not available yet.
+      Pay for challenges with USDC or by bank transfer to an approved merchant, and cash out the same way on P2P.
+      Swaps are not available yet.
     </p>
   );
 
@@ -412,7 +412,7 @@ export function LiveRyvoApp({
                   <div className="page-heading">
                     <div>
                       <h1>{initialView === "p2p" ? "P2P." : "Your wallet."}</h1>
-                      <p className="subheading">{initialView === "p2p" ? "Buy USDC or SOL from approved merchants, straight to your wallet." : "Your Solana wallet, RYVO Credit and earnings."}</p>
+                      <p className="subheading">{initialView === "p2p" ? "Sell USDC to an approved merchant for cash in your bank." : "Your Solana wallet, RYVO Credit and earnings."}</p>
                     </div>
                   </div>
                   {initialView === "p2p" ? (

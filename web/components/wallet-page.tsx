@@ -75,7 +75,7 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
             title="Add funds" text={connected ? "Receive USDC or SOL from another Solana wallet" : "Connect a wallet to receive USDC or SOL"}
             onClick={connected ? () => receiveRef.current?.showModal() : toConnect}
           />
-          <ActionRow tone="pink" glyph={<P2PGlyph />} title="Buy with P2P" text="Pay an approved merchant by local bank transfer" href="/wallet/p2p" />
+          <ActionRow tone="pink" glyph={<P2PGlyph />} title="Cash out with P2P" text="Sell USDC to an approved merchant for local currency" href="/wallet/p2p" />
           <ActionRow tone="purple" glyph={<SwapGlyph />} title="Swap" text="RYVO Credit ⇄ USDC at 1,000 r/ = $1" soon />
           <ActionRow tone="neutral" glyph={<FundGlyph />} title="Fund RYVO Credit" text="Pay with USDC straight from your wallet" soon />
         </div>
@@ -117,11 +117,9 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
         <strong className="wl-earnings-value">{earnings.available === null ? "—" : mask(dollars(earnings.available))}</strong>
         <p>
           {earnings.message ??
-            (earnings.reserved ? `${mask(dollars(earnings.reserved))} held in escrow. ` : "") + "Prize shares and sale proceeds, sent to your connected wallet. 1 USDC = $1."}
+            (earnings.reserved ? `${mask(dollars(earnings.reserved))} held in escrow. ` : "") + "Prize shares and sale proceeds. Sell them to a merchant for cash in your bank. 1 USDC = $1."}
         </p>
-        <button className="wl-earnings-action" disabled>
-          {connected ? "Withdrawals open soon" : "Connect a wallet to withdraw"}
-        </button>
+        <Link className="wl-earnings-action" href="/wallet/p2p">Cash out with a merchant</Link>
       </section>
 
       <UniversalPieces signedIn={signedIn} />
@@ -292,7 +290,7 @@ export function WalletConnectOptions() {
                   )}
                   <span className="wl-option-copy">
                     <b>{mobile ? "Open my wallet app" : item.adapter.name}</b>
-                    <span>{busy ? "Approve in your wallet…" : mobile ? "Phantom, Solflare, Backpack and more" : "Detected in this browser"}</span>
+                    <span>{busy ? "Approve in your wallet…" : mobile ? "Phantom recommended" : "Detected in this browser"}</span>
                   </span>
                   <span className="wl-chevron" aria-hidden="true"><ChevronGlyph /></span>
                 </button>
@@ -304,7 +302,6 @@ export function WalletConnectOptions() {
             <p>No Solana wallet was found here. On a phone, open Ryvo in your wallet app’s browser. On a computer, add a wallet extension and refresh.</p>
             <div>
               <a className="wl-chip wl-chip-phantom" href="https://phantom.com/download" target="_blank" rel="noreferrer">Get Phantom ↗</a>
-              <a className="wl-chip" href="https://solflare.com/download" target="_blank" rel="noreferrer">Get Solflare ↗</a>
             </div>
           </div>
         )}

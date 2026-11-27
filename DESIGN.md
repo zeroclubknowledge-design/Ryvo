@@ -93,7 +93,7 @@ Player, merchant and admin pages have no footer; the floating taskbar is the pag
 
 Modelled on a wallet app's portfolio screen, in Ryvo's palette. The page opens on the balance card, with no artwork banner. Disconnected, the card shows a Ryvo avatar, "Not connected", the network chip, a "Connect a Solana wallet." headline and wallet rows (wallet icon, name, status, chevron). Android's mobile adapter shows a wallet glyph, labelled "Open my wallet app". Connected, the card shows an address-derived avatar, the wallet name with a copyable short address, a ⋮ menu (Receive, Copy address, View on Solscan, Disconnect), the BALANCE eyebrow and a dollar total of USDC plus SOL. An eye toggle hides every amount on the page and is remembered per browser. Long totals step down in size so they never overflow.
 
-Below it: Move money rows (Add funds opens a Receive sheet with the full address and a network warning, Buy with P2P, and Swap and Fund RYVO Credit marked Soon), Your assets rows (RYVO Credit, USD Coin, Solana with their values), an Available to withdraw card (USDC earnings at 1 USDC = $1), the Token card, then Activity. Rows use #111211 on the canvas with tinted green, pink and purple icon tiles. On desktop, actions and assets sit side by side.
+Below it: Move money rows (Add funds opens a Receive sheet with the full address and a network warning, Cash out with P2P, and Swap and Fund RYVO Credit marked Soon), Your assets rows (RYVO Credit, USD Coin, Solana with their values), an Available to withdraw card (USDC earnings at 1 USDC = $1), the Token card, then Activity. Rows use #111211 on the canvas with tinted green, pink and purple icon tiles. On desktop, actions and assets sit side by side.
 
 Balances come from `/api/solana/balances`, because Solana's public RPC rejects browser-origin requests with 403. The route reads public chain data server-side, with a 60-second SOL price from Jupiter. Set `SOLANA_RPC_URL` to a dedicated RPC for production traffic. Naira is retired from the wallet; old cash entries in Activity display in dollars.
 
@@ -131,7 +131,7 @@ One Solana connection serves the whole app: `SolanaProvider` wraps the root layo
 
 ## Landing: money, wallet and Solana
 
-The landing explains, in order: the hero (enter from $5, race to collect every piece, finish first and share the prize, paid in digital dollars on Solana) with a trust row; an At a glance strip ($5–$20 entry, 1,000 r/ per $1, one month, under 1¢ fees); "Real money. Real fast. Yours." with four plain points (USDC, seconds, sub-cent fees, your own wallet) beside a recommended-wallet card for Solflare with three set-up steps and the official solflare.com/download link; the play features; four start steps (get a wallet, pick a challenge, collect and trade, finish first); a seven-question FAQ; and the closing stage. Solana and Solflare are named and linked but their logos are never used: Ryvo is built on Solana and recommends Solflare, without claiming affiliation. FAQ copy stays honest about what is live: withdrawals to the wallet are "opening soon".
+The landing explains, in order: the hero (enter from $2, race to collect every piece, finish first and share the prize, paid in digital dollars on Solana) with a trust row; an At a glance strip ($2–$20 entry, 1,000 r/ per $1, one month, under 1¢ fees); "Real money. Real fast. Yours." with four plain points (USDC, seconds, sub-cent fees, your own wallet) beside a recommended-wallet card for Phantom with three set-up steps and the official phantom.com/download link; the play features; four start steps (get a wallet, pick a challenge, collect and trade, finish first); a seven-question FAQ; and the closing stage. Solana is named and linked without its logo; Phantom is shown with its own mark. Ryvo recommends Phantom without claiming affiliation. The FAQ says earnings are cashed out through an approved merchant on P2P.
 
 ## Installed-app splash
 
@@ -165,7 +165,7 @@ Every accent derives from the tokens in `ryvo-system.css :root`:
 - `--ryvo-pink` #f828f8 and `--ryvo-pink-soft` #e5b7ed.
 - `--ryvo-create` #6338bc (purple) and `--ryvo-purple-soft`, a light purple mixed from it.
 
-Never hard-code a green, pink or purple. Use the token for vivid accents, `color-mix(in srgb, var(--token) N%, #050505)` for tinted dark surfaces, and `color-mix(..., #f5f5f3)` for tinted light text. The only exceptions are neutral greys, red error text, artwork images, the USDC and SOL token icons, and partner brands shown as themselves: the Solflare card keeps Solflare's yellow (#fcd34d).
+Never hard-code a green, pink or purple. Use the token for vivid accents, `color-mix(in srgb, var(--token) N%, #050505)` for tinted dark surfaces, and `color-mix(..., #f5f5f3)` for tinted light text. The only exceptions are neutral greys, red error text, artwork images, the USDC and SOL token icons, and partner brands shown as themselves: the Phantom card keeps Phantom's lavender (#ab9ff2).
 
 The landing page uses all three brand colours together, not one: green for actions and completion, soft pink for money and rewards, purple for the game and platform. The at-a-glance figures, trust chips and four steps each carry a different colour, and the FAQ cycles green, pink and purple question by question.
 
@@ -177,16 +177,16 @@ Android builds its launch screen from the manifest's `any` icons, so those are p
 
 ## Recommended wallet: Phantom
 
-The landing page's wallet card recommends **Phantom**, in Phantom's own lavender (#ab9ff2) with its ghost mark, linking to phantom.com/download. The set-up steps, the four start steps and the FAQ name Phantom. Solflare and Backpack are mentioned as also working, and the wallet page offers Get Phantom first.
+The landing page's wallet card recommends **Phantom**, in Phantom's own lavender (#ab9ff2) with its ghost mark, linking to phantom.com/download. The set-up steps, the four start steps and the FAQ name Phantom. Ryvo recommends Phantom only: Solflare isn't mentioned anywhere in the app.
 
-## P2P market (USDC and SOL)
+## Merchant market (float held by Ryvo)
 
-`/wallet/p2p` is an exchange-style P2P desk:
-- **Players:** Buy and Sell tabs (Sell explains that escrow cash-out is coming); USDC, SOL and RYVO Credit (the existing credit market); a currency picker and an amount filter. Ads come only from approved merchants and show orders, 30-day completion, release time, price per coin, available amount, limits and payment method.
-- **Orders:** an order reserves the amount and shows steps (Pay the merchant, Merchant releases, Received), a countdown, bank details with copy buttons and a transfer note, plus I've paid, Cancel and Appeal.
-- **Merchants:** the studio's **USDC & SOL** section posts one ad per coin and currency. Release builds the exact transfer from the merchant's connected wallet to the buyer's (`/api/p2p/release`), and the order completes only after Solana confirms it.
-- **Admin:** **P2P appeals** lets admins cancel an appealed order.
-- **Database:** migration 202611210009 (`ryvo_p2p`); tests in `npm run test:p2p`.
-- **No escrow:** coins aren't held in escrow, so buyers pay first and appeals are the safeguard.
+Merchants work through a USDC float that Ryvo holds in the treasury (the same address entry payments go to). Migration 202611270011 (`ryvo_merchant_market`); USDC in and out of the treasury goes through `/api/treasury`, which builds and checks every transfer. Tests: `npm run test:merchants`.
+- **Float:** in the studio's **USDC desk**, a merchant adds USDC from Phantom. It shows as their float once it confirms on Solana. They set their currency, what players pay per $1, what they pay players per $1, the most they'll buy per order, their Phantom username and the Phantom wallet address Ryvo pays them at, and go online. Float withdrawals are queued for an admin.
+- **Buying (checkout):** joining or launching offers USDC wallet or Bank transfer. Bank transfer lists online merchants whose free float covers the amount. Choosing one reserves the float and opens a 30-minute order with the merchant's bank details and a transfer note. The player taps I've sent it; the merchant confirms the money arrived, and the float pays the competition. If the competition filled meanwhile, the amount goes to the player's Ryvo earnings.
+- **Selling (P2P):** `/wallet/p2p` is sell-only. A player sells from Ryvo earnings or from their Phantom wallet (sent to the treasury first), $2 minimum, to an approved merchant, and adds their bank details. The merchant pays them and taps I've sent it; the player confirms they were paid, and the USDC is queued for an admin to send to the merchant's Phantom wallet. Declines, cancellations and unpaid orders after 60 minutes give the USDC back (earnings return; wallet USDC is queued back to the wallet).
+- **Rewards:** each counted transaction earns the merchant 0.5 RYVO Token. Every 100th adds $10, withdrawable once it reaches $10; the count then starts again. Counted means completed, $2 or more, not the merchant's own account, wallet or bank, and at most 3 per player per merchant a day. Orders an admin completes after an appeal don't count.
+- **Appeals and payouts (admin Treasury):** admins resolve appeals (complete or cancel/refund) and send queued payouts from the treasury wallet — connected here and approved in Phantom, or sent in the Phantom app and recorded by transaction signature, which is checked on Solana.
+- The old wallet-to-wallet P2P market (migration 202611210009) is retired; its ads are switched off.
 
 Competition payments go to the treasury `9PnBeTXp…R75mV`.

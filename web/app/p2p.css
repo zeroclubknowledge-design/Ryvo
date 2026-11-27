@@ -116,3 +116,45 @@
 .mcd-toggle input { accent-color: var(--ryvo-green); width: 18px; height: 18px; }
 .mcd-ad-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 @media (max-width: 640px) { .mcd-order { grid-template-columns: 1fr auto; } .mcd-order-actions { grid-column: 1 / -1; } }
+
+/* Merchant market: pay a merchant at checkout (mp-), the float desk (mcd-). */
+.mp-tabs { margin-bottom: 4px; }
+.mp { display: grid; gap: 12px; }
+.mp-lede, .mp-notice { margin: 0; font-size: 13px; line-height: 1.5; color: #b4b8b0; }
+.mp-notice { padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ryvo-pink) 10%, #111211); color: var(--ryvo-pink-soft); }
+.mp-offers { display: grid; gap: 8px; }
+.mp-offer { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: #111211; }
+.mp-offer-copy { display: grid; gap: 3px; min-width: 0; }
+.mp-offer-copy b { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: #f5f5f3; }
+.mp-offer-copy span { font-size: 12px; color: #8d9189; }
+.mp-offer .primary { min-height: 44px; white-space: nowrap; }
+.mp-fund-row { text-decoration: none; }
+.px-sell { padding: 18px; border-radius: 22px; background: #0c0d0c; }
+.px-sell .px-filter-row { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.px-status.is-completed { background: color-mix(in srgb, var(--ryvo-green) 18%, transparent); color: var(--ryvo-green); }
+.px-status.is-awaiting_deposit, .px-status.is-awaiting_merchant { background: color-mix(in srgb, var(--ryvo-pink) 16%, transparent); color: var(--ryvo-pink-soft); }
+.px-status.is-fiat_sent { background: color-mix(in srgb, var(--ryvo-create) 30%, transparent); color: var(--ryvo-purple-soft); }
+.px-status.is-refunded, .px-status.is-expired, .px-status.is-cancelled { background: #ffffff10; color: #a0a29e; }
+.mcd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.mcd-big { display: block; font-size: clamp(30px, 5vw, 42px); font-weight: 800; letter-spacing: -.02em; color: #f5f5f3; }
+.mcd-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 12px; }
+.mcd-inline .lc-field { flex: 1 1 180px; }
+.mcd-inline > p { flex: 1 1 180px; margin: 0; }
+.mcd-notice { margin: 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ryvo-green) 12%, #0c0d0c); color: var(--ryvo-green); font-size: 13px; font-weight: 700; }
+.mcd-reward-row strong { display: block; font-size: 36px; font-weight: 800; color: var(--ryvo-pink-soft); }
+.mcd-reward-row span { font-size: 12.5px; color: #8d9189; }
+.mcd-cycle { display: grid; gap: 8px; margin-top: 14px; }
+.mcd-cycle > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #b4b8b0; }
+.mcd-cycle b { color: #f5f5f3; }
+.mcd-cycle progress { width: 100%; height: 10px; border: 0; border-radius: 999px; overflow: hidden; background: #1d1f1d; appearance: none; }
+.mcd-cycle progress::-webkit-progress-bar { background: #1d1f1d; }
+.mcd-cycle progress::-webkit-progress-value { background: var(--ryvo-create); border-radius: 999px; }
+.mcd-cycle progress::-moz-progress-bar { background: var(--ryvo-create); border-radius: 999px; }
+.mcd .mcd-order { grid-template-columns: 1fr; }
+.mcd .mcd-order-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.mcd .mcd-order-main > div { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.mcd .mcd-order-actions { flex-wrap: wrap; align-items: center; }
+.mcd-sig { flex: 1 1 200px; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid #2a2c2a; background: #0c0d0c; color: #f5f5f3; font-size: 13px; }
+.mcd-float-value { font-size: 13px; font-weight: 750; color: #f5f5f3; white-space: nowrap; }
+.mcd-reason { margin: 0; font-size: 12.5px; color: #b4b8b0 !important; }
+@media (max-width: 640px) { .mp-offer { grid-template-columns: auto 1fr; } .mp-offer .primary { grid-column: 1 / -1; } }
