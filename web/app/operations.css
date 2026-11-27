@@ -55,3 +55,13 @@
 
 .ops-application-detail>.back-pill{margin-bottom:30px}.ops-application-detail-heading{display:flex;gap:16px;align-items:center}.ops-application-detail-heading h2{font-size:28px;margin-bottom:12px;overflow-wrap:anywhere}.ops-application-detail-heading>div{min-width:0}.ops-application-fields{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:30px 0;padding:24px;background:#1a1d17;border-radius:18px}.ops-application-fields dt{font-size:11px;color:#a0a29e;margin-bottom:10px}.ops-application-fields dd{font-size:15px;line-height:1.6;margin:0;color:#f5f5f3;overflow-wrap:anywhere}.ops-application-account{grid-column:1/-1}.ops-application-account dd{font-size:12px}
 @media(max-width:640px){.ops-application-fields{grid-template-columns:1fr;padding:20px}.ops-application-detail-heading h2{font-size:24px}}
+
+/* The blur is a sibling so it cannot create scrollable space inside the taskbar. */
+.ops-navigation-backdrop{display:none}
+@media(max-width:700px){
+ .ops-navigation{height:76px;min-height:76px;overflow:clip;flex-wrap:nowrap;overscroll-behavior:none}
+ .ops-navigation::before{display:none}
+ .ops-navigation>a,.ops-navigation .ops-more-trigger{height:62px;min-height:62px;flex-shrink:0;line-height:1.2;padding:8px 4px}
+ .ops-navigation>a svg{flex-shrink:0}
+ .ops-navigation-backdrop{display:block;position:fixed;z-index:39;pointer-events:none;left:0;right:0;bottom:0;height:calc(104px + env(safe-area-inset-bottom));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:linear-gradient(0deg,#050505,transparent);mask-image:linear-gradient(0deg,#000 55%,transparent)}
+}
