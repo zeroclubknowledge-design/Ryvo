@@ -23,6 +23,29 @@ for (const [id, name] of [[admin, 'admin'], [merchant, 'ada'], [player, 'bola'],
 await db.query(`insert into public.ryvo_staff(user_id,role) values($1,'admin')`, [admin]);
 await db.query(`insert into public.ryvo_merchants(user_id,name,status,bank_name,account_name,account_number) values($1,'Ada Exchange','approved','Ryvo Bank','Ada Ventures','0123456789'),($2,'Not yet','pending','Bank','Name','1234567890')`, [merchant, pending]);
 
+// Regression: onboarding must remain available after credit trading is retired.
+const applicant = uid(7);
+await db.query('insert into auth.users(id,email) values($1,$2)', [applicant, 'applicant@example.invalid']);
+const operation = async (id, action, payload = {}) => {
+  await db.exec('set role authenticated');
+  await db.query(`select set_config('request.jwt.claim.sub',$1,false)`, [id]);
+  try { return (await db.query('select public.ryvo_operation($1,$2::jsonb) as data', [action, JSON.stringify(payload)])).rows[0].data; }
+  finally { await db.exec('reset role'); }
+};
+const application = { name: 'New Merchant', bank_name: 'Local Bank', account_name: 'New Merchant Ltd', account_number: '0123456789' };
+await assert.rejects(() => operation(applicant, 'apply-merchant', { ...application, account_number: '123' }), /complete bank details/);
+await operation(applicant, 'apply-merchant', application);
+assert.equal((await operation(applicant, 'workspace')).merchant.status, 'pending', 'Applying must not approve the merchant automatically');
+await assert.rejects(() => operation(applicant, 'apply-merchant', application), /already registered/);
+await assert.rejects(() => operation(applicant, 'review-merchant', { user_id: applicant, status: 'approved' }), /Administrator/);
+for (const action of ['save-offer', 'request-stock', 'save-settings', 'complete-order'])
+  await assert.rejects(() => operation(applicant, action), /retired/, `${action} must remain retired`);
+await db.exec('set role anon');
+await assert.rejects(() => db.query(`select public.ryvo_operation('apply-merchant','{}')`), /permission denied/);
+await db.exec('reset role');
+await operation(admin, 'review-merchant', { user_id: applicant, status: 'approved' });
+assert.equal((await operation(applicant, 'workspace')).merchant.status, 'approved');
+
 const b58 = () => { const a = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'; return Array.from({ length: 44 }, () => a[Math.floor(Math.random() * 58)]).join(''); };
 const merchantWallet = b58(), playerWallet = b58();
 const as = async (id, action, payload = {}) => { await db.exec('set role authenticated'); await db.query(`select set_config('request.jwt.claim.sub',$1,false)`, [id]); try { return (await db.query('select public.ryvo_merchant_market($1,$2::jsonb) as data', [action, JSON.stringify(payload)])).rows[0].data; } finally { await db.exec('reset role'); } };
