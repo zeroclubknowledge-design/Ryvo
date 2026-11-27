@@ -21,7 +21,7 @@ export const MIN_MICRO = 2_000_000;
 
 export async function market<T>(action: string, payload: Record<string, unknown> = {}) {
   const { data, error } = await supabase().rpc("ryvo_merchant_market", { action, payload });
-  if (error) throw Error(error.code === "PGRST202" ? "The merchant market needs the latest database update." : error.message);
+  if (error) throw Error(error.code === "PGRST202" ? "The merchant market needs the latest database update." : error.code === "42501" ? "Sign in to sell USDC or pay a merchant." : error.message);
   return data as T;
 }
 
