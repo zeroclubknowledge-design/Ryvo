@@ -11,6 +11,7 @@ import { BackLink } from "@/components/back-button";
 import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionOpening } from "@/components/collection-opening";
 import { WalletPage } from "@/components/wallet-page";
+import { PlayerCommunity, PlayerNotificationBell, FollowingUpdates } from "@/components/player-community";
 import { P2PMarket } from "@/components/p2p-market";
 import { JoinCompetition } from "@/components/join-competition";
 import { LiveCreate } from "@/components/live-create";
@@ -44,6 +45,7 @@ type View =
   | "referrals"
   | "p2p"
   | "notifications"
+  | "players"
   | "profile"
   | "create"
   | "edit-profile";
@@ -70,10 +72,12 @@ export function LiveRyvoApp({
   initialView = "explore",
   collectionId,
   boardView = false,
+  playerId,
 }: {
   initialView?: View;
   collectionId?: string;
   boardView?: boolean;
+  playerId?: string;
 }) {
   const router = useRouter();
   // Last known account, read through an external store so navigating between
@@ -189,7 +193,7 @@ export function LiveRyvoApp({
     </p>
   );
 
-  const active = initialView === "edit-profile" ? "profile" : initialView;
+  const active = initialView === "edit-profile" || initialView === "players" ? "profile" : initialView;
 
   return (
     <div className="app-shell">
@@ -228,9 +232,7 @@ export function LiveRyvoApp({
               <span className="currency-symbol">r/</span>
               {price}
             </Link>
-            <Link href="/notifications" className="icon-button notification" aria-label="Open notifications">
-              <Icon name="bell" />
-            </Link>
+            <PlayerNotificationBell userId={user?.id??null}/>
             <Link href="/profile" className="avatar" aria-label="Open your profile">
               <PlayerAvatar user={user} />
             </Link>
@@ -412,7 +414,7 @@ export function LiveRyvoApp({
                   <div className="page-heading">
                     <div>
                       <h1>{initialView === "p2p" ? "P2P." : "Your wallet."}</h1>
-                      <p className="subheading">{initialView === "p2p" ? "Sell USDC to an approved merchant for cash in your bank." : "Your Solana wallet, RYVO Credit and earnings."}</p>
+                      <p className="subheading">{initialView === "p2p" ? "Buy and sell USDC, SOL and RYVO Credit with approved merchants." : "Your Solana wallet, RYVO Credit and earnings."}</p>
                     </div>
                   </div>
                   {initialView === "p2p" ? (
@@ -446,6 +448,7 @@ export function LiveRyvoApp({
                     text="Your latest updates, together in one place."
                     theme="bloom"
                   />
+                  <FollowingUpdates userId={user?.id??null}/>
                   {ledger.length ? (
                     <section className="ops-panel">
                       {ledger.map(entry => (
@@ -463,10 +466,12 @@ export function LiveRyvoApp({
                       ))}
                     </section>
                   ) : (
-                    <Empty title="You’re all caught up." text="New account and competition updates will appear here." />
+                    <Empty title="No wallet updates yet." text="Your wallet activity will appear here." />
                   )}
                 </>
               )}
+
+              {initialView === "players" && <PlayerCommunity key={user?.id??'guest'} userId={user?.id??null} playerId={playerId}/>}
 
               {initialView === "profile" && (
                 <PlayerProfile

@@ -1,3 +1,4 @@
+import { assetInstructions, buildAssetTransfer, findAssetTransfer } from '@/lib/server/asset-transfer';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { requestUser, serviceClient } from '@/lib/server/solana';
 import { KnownError, buildTransfer, connection, findTransfer, sendExact, treasury, usdcTransfer } from '@/lib/server/usdc';
@@ -22,7 +23,7 @@ const fail = (message: string, status = 400) => Response.json({ error: message }
 const uuid = (v: unknown) => { if (typeof v !== 'string' || !/^[0-9a-f-]{36}$/.test(v)) throw new KnownError('Invalid request.'); return v; };
 
 type Deposit = { id: string; user_id: string; amount_micro: number; reference: string; status: string };
-type Payout = { id: string; amount_micro: number; wallet: string; reference: string | null; status: string };
+type Payout = { id: string; asset: string; amount_micro: number; wallet: string; reference: string | null; status: string };
 
 async function rpc<T>(fn: string, args: Record<string, unknown>) {
   const { data, error } = await serviceClient().rpc(fn, args);
@@ -35,7 +36,7 @@ async function loadDeposit(id: unknown, userId: string) {
   return data as Deposit;
 }
 async function loadPayout(id: unknown) {
-  const { data } = await serviceClient().from('ryvo_treasury_payouts').select('id,amount_micro,wallet,reference,status').eq('id', uuid(id)).maybeSingle();
+  const { data } = await serviceClient().from('ryvo_treasury_payouts').select('id,asset,amount_micro,wallet,reference,status').eq('id', uuid(id)).maybeSingle();
   if (!data) throw new KnownError('Payout not found.');
   return data as Payout;
 }
@@ -94,17 +95,17 @@ export async function POST(req: Request) {
         if (!payer.equals(treasury)) return fail(`Connect the Ryvo treasury wallet (${treasury.toBase58().slice(0, 4)}…${treasury.toBase58().slice(-4)}) to send payouts.`);
         const reference = Keypair.generate().publicKey;
         await rpc('ryvo_treasury_payout_ref', { payout: payout.id, admin: user.id, ref: reference.toBase58() });
-        return Response.json(await buildTransfer(treasury, to, amount, reference), { headers });
+        return Response.json(await buildAssetTransfer(payout.asset, treasury, to, amount, reference), { headers });
       }
       if (body.action === 'payout-submit') {
         if (!payout.reference) return fail('Prepare this payout again.');
-        const sent = await sendExact(String(body.transaction ?? ''), Number(body.lastValidBlockHeight), () => usdcTransfer(treasury, to, amount, new PublicKey(payout.reference!)), treasury);
+        const sent = await sendExact(String(body.transaction ?? ''), Number(body.lastValidBlockHeight), () => assetInstructions(payout.asset, treasury, to, amount, new PublicKey(payout.reference!)), treasury);
         return Response.json({ ...(await rpc<Record<string, unknown>>('ryvo_treasury_payout_paid', { payout: payout.id, admin: user.id, sig: sent.signature })), signature: sent.signature }, { headers });
       }
       const signature = String(body.signature ?? '').trim();
       if (!/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(signature)) return fail('Paste the transaction signature from Phantom.');
-      const from = await findTransfer(signature, to, amount, { from: treasury });
-      if (from !== treasury.toBase58()) return fail(`That transaction isn't a ${(Number(amount) / 1e6).toFixed(2)} USDC transfer from the treasury to this wallet.`);
+      const from = await findAssetTransfer(payout.asset, signature, to, amount, { from: treasury });
+      if (from !== treasury.toBase58()) return fail(`That transaction isn't a ${(Number(amount) / (payout.asset==='SOL'?1e9:1e6)).toFixed(payout.asset==='SOL'?9:2)} ${payout.asset} transfer from the treasury to this wallet.`);
       return Response.json(await rpc<Record<string, unknown>>('ryvo_treasury_payout_paid', { payout: payout.id, admin: user.id, sig: signature }), { headers });
     }
 

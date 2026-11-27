@@ -56,3 +56,17 @@ The app validates the selected image, crops it to a square, resizes it to 640×6
 The shared player cover is configured in `web/lib/profile-media.ts`. Add the supplied banner assets there; all players receive the same banner each UTC day. The current cover remains until more artwork is supplied. Banner dimensions stay fixed as images change.
 
 Run `npm run test:profile` from `web` for photo validation and database storage-policy checks.
+
+
+## Player following and the multi-asset merchant market
+
+Run `migrations/202611270013_player_following.sql`, then `migrations/202611270014_multi_asset_p2p.sql`, in the SQL Editor after the earlier migrations. Both are required for this release. Existing balances, offers and open orders are preserved; existing USDC desk prices seed the new market.
+
+- Profile → **Find players & following** opens `/players`; player profiles live at `/players/<account UUID>`. Follow/unfollow and Followers/Following lists use protected shared records. Notifications are inserted in the same database transaction as a published launch or confirmed entry, never from browser claims. They start after following; historical events are not backfilled. The bell/feed refresh every 15 seconds while visible. Notifications are in-app; this does not enable email or OS push.
+- P2P offers have a player-facing **Buy/Sell** direction, asset, currency, merchant price, limits and instructions. Merchants publish them in **USDC desk → Your P2P markets**. No example merchants or balances are seeded.
+- USDC buys reserve the merchant's existing treasury float. SOL buys reserve separate SOL stock, funded by verified wallet deposits. Credit stock is supplied explicitly from free USDC float at **1 USDC = 1,000 r/**; RYVO Credit is an internal ledger balance, not an SPL token. A credit sale holds the player's credit until confirmed or refunded. This replaces the earlier closed-loop-only rule at the user's request.
+- A merchant verifies bank receipt before a buy is released. Credits arrive in the in-app balance; USDC/SOL delivery is queued for an admin to sign from the treasury. Solana transactions are built and checked for the correct asset, units, wallet and one-off reference. Configure the same service-role key and treasury/RPC settings used by `/api/treasury`; private keys are never accepted from the browser.
+- On a sell, the merchant accepts a funded order before paying fiat; once accepted it cannot be cancelled by the player. The player confirms actual bank receipt, or appeals. Refunds for wallet deposits are queued to the original wallet; late deposits after cancellation are also refunded. Bank refunds following an admin cancellation require manual handling.
+- The existing checkout/merchant reward system is preserved; new multi-asset exchange orders are tracked separately and currently do not add checkout reward points. No automatic bank-transfer confirmation or on-chain escrow deployment is implied.
+
+Checks: `npm run test:following`, `npm run test:exchange`, `npm run test:merchants`, TypeScript, lint and production build. Database tests run in an isolated local PostgreSQL instance; they do not send real funds. Test with small controlled transfers before enabling offers for players.

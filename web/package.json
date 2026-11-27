@@ -14,7 +14,9 @@
     "test:economy": "node scripts/check-economy.mjs",
     "test:referrals": "node scripts/check-referrals.mjs",
     "test:merchants": "node scripts/check-merchants.mjs",
-    "test:wallet": "node scripts/check-wallet-connection.mjs"
+    "test:wallet": "node scripts/check-wallet-connection.mjs",
+    "test:following": "node scripts/check-following.mjs",
+    "test:exchange": "node scripts/check-exchange.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

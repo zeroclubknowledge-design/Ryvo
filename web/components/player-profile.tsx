@@ -51,7 +51,7 @@ export function PlayerProfile({user,loading,boards,completed,level,progress,toke
     <div className="player-identity-stats"><span><b>{boards}</b> Boards</span><span><b>{completed}</b> Completed</span><span><b>{tokens.toLocaleString()}</b> RYVO tokens</span></div>
    </>:<div className="player-profile-signin"><h1>Your game starts with you.</h1><p>Sign in to build your player profile and add your photo.</p><Link href="/signin?next=/profile" className="primary">Sign in<Icon name="arrow"/></Link></div>}
    <div aria-live="polite">{photo.uploading&&<p className="player-photo-message">Uploading your photo…</p>}{photo.notice&&<p className="player-photo-message">{photo.notice}</p>}</div>{photo.error&&<p className="error" role="alert">{photo.error}</p>}
-   {user&&<div className="player-profile-links"><Link href="/boards" className="primary">View my boards<Icon name="arrow"/></Link><Link href="/merchant">Open merchant studio<Icon name="arrow" size={15}/></Link></div>}
+   {user&&<div className="player-profile-links"><Link href="/boards" className="primary">View my boards<Icon name="arrow"/></Link><Link href="/players">Find players &amp; following<Icon name="referrals" size={15}/></Link><Link href="/merchant">Open merchant studio<Icon name="arrow" size={15}/></Link></div>}
   </section>
  </div>;
 }

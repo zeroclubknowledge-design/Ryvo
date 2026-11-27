@@ -3,6 +3,8 @@
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { assetAmount } from "@/lib/exchange";
+import { ExchangeMerchantDesk } from "@/components/exchange-merchant-desk";
 import { RyvoSelect } from "@/components/ryvo-select";
 import { WalletConnectOptions } from "@/components/wallet-page";
 import { depositToTreasury, market, OPEN, orderStatus, recordPayout, sendPayout, transferLabel, usdc, type MerchantOrder, type Payout, type TransferStage } from "@/lib/merchant-market";
@@ -96,10 +98,11 @@ function FloatDesk() {
             <p className="ops-context">{Number(d.bonus_micro) >= 10_000_000 ? `${usdc(d.bonus_micro)} ready to withdraw.` : "Withdraw once it reaches $10."}</p>
             <button className="primary" disabled={!!busy || Number(d.bonus_micro) < 10_000_000} onClick={() => void run("bonus", () => market("withdraw-bonus"), "Reward requested. Ryvo will send it to your Phantom wallet.")}>Withdraw {usdc(d.bonus_micro)}</button>
           </div>
-          <small className="ops-context">Completed transactions of $2 or more count. Your own accounts don’t, and each player counts for up to 3 a day.</small>
+          <small className="ops-context">Eligible checkout transactions and earlier USDC cash-outs of $2 or more count. Your own accounts don’t, and each player counts for up to 3 a day. New multi-asset P2P trades do not earn these rewards yet.</small>
         </section>
       </div>
 
+      <ExchangeMerchantDesk/>
       <DeskSettings desk={d} busy={busy === "save"} onSave={(payload) => void run("save", () => market("save-desk", payload), "Desk saved.")} />
 
       <section className="ops-panel">
@@ -113,7 +116,7 @@ function FloatDesk() {
           <div className="ops-panel-heading"><h2>History</h2></div>
           <div className="px-history">
             {data.payouts.map((p) => (
-              <div key={p.id} className="px-history-row"><div><b>{payoutLabel[p.kind]} · {usdc(p.amount_micro)}</b><span>To {shortAddress(p.wallet)} · {when(p.created_at)}</span></div><span className={`px-status is-${p.status === "paid" ? "completed" : "paid"}`}>{p.status === "paid" ? "Sent" : "Queued"}</span></div>
+              <div key={p.id} className="px-history-row"><div><b>{payoutLabel[p.kind]} · {assetAmount(p.amount_micro,p.asset??"USDC")}</b><span>To {shortAddress(p.wallet)} · {when(p.created_at)}</span></div><span className={`px-status is-${p.status === "paid" ? "completed" : "paid"}`}>{p.status === "paid" ? "Sent" : "Queued"}</span></div>
             ))}
             {data.orders.filter((o) => !OPEN.includes(o.status)).map((o) => (
               <div key={o.id} className="px-history-row"><div><b>{o.kind === "fund" ? o.purpose : `Bought ${usdc(o.amount_micro)}`}</b><span>{o.player} · {localMoney(Number(o.fiat_minor), o.currency)} · {when(o.created_at)}</span></div><span className={`px-status is-${o.status}`}>{orderStatus(o, "merchant")}</span></div>
@@ -220,6 +223,7 @@ function TreasuryDesk() {
   return (
     <div className="mcd">
       {error && <div className="ops-alert" role="alert"><div><b>Something needs attention.</b><p>{error}</p></div></div>}
+      <ExchangeMerchantDesk admin/>
       <section className="ops-panel">
         <div className="ops-panel-heading"><h2>Payouts to send</h2></div>
         <p className="ops-context">Send each payout from the treasury wallet ({shortAddress(TREASURY_ADDRESS)}). Connect it here and approve in Phantom, or send in the Phantom app (by username or address) and paste the transaction signature.</p>
@@ -229,7 +233,7 @@ function TreasuryDesk() {
             {data.payouts.map((p) => (
               <article className="mcd-order" key={p.id}>
                 <div className="mcd-order-main">
-                  <div><b>{usdc(p.amount_micro)} to {p.name}</b><span>{payoutLabel[p.kind]} · {p.phantom_username ? `@${p.phantom_username} · ` : ""}{p.wallet} · {when(p.created_at)}</span></div>
+                  <div><b>{assetAmount(p.amount_micro,p.asset??"USDC")} to {p.name}</b><span>{payoutLabel[p.kind]} · {p.phantom_username ? `@${p.phantom_username} · ` : ""}{p.wallet} · {when(p.created_at)}</span></div>
                   <span className="px-status is-paid">Queued</span>
                 </div>
                 <div className="mcd-order-actions">
@@ -275,7 +279,7 @@ function TreasuryDesk() {
             ))}
           </div>
         )}
-        {data && data.paid.length > 0 && <p className="ops-context">Last sent: {data.paid.slice(0, 5).map((p) => `${usdc(p.amount_micro)} (${p.signature?.slice(0, 8)}…)`).join(" · ")}</p>}
+        {data && data.paid.length > 0 && <p className="ops-context">Last sent: {data.paid.slice(0, 5).map((p) => `${assetAmount(p.amount_micro,p.asset??"USDC")} (${p.signature?.slice(0, 8)}…)`).join(" · ")}</p>}
       </section>
     </div>
   );

@@ -190,3 +190,10 @@ Merchants work through a USDC float that Ryvo holds in the treasury (the same ad
 - The old wallet-to-wallet P2P market (migration 202611210009) is retired; its ads are switched off.
 
 Competition payments go to the treasury `9PnBeTXp…R75mV`.
+
+
+## Multi-asset P2P and player following
+
+P2P now uses the same black canvas, Montserrat, neutral borderless cards and rounded controls as the wallet. A Buy/Sell pill comes first (green Buy, soft pink Sell), followed by USDC, SOL and RYVO Credit asset chips, an amount/currency/search filter, and merchant cards with price, limits, availability and a clear trade action. Currency uses the custom dropdown. On narrow phones the price has its own full-width row so amounts never split into digits. Review opens inline, with the quote and bank/wallet destination before order creation. Only actual approved merchant offers appear; missing markets and errors have explicit states. The merchant desk uses the same asset and player-direction labels.
+
+Profile links to Players, with Discover, Following and Followers filters. Public player cards lead to a shared-cover profile with a Follow/Following control and counts. Public data is limited to name, username, bio and an owned photo. The Notifications page includes a dedicated following feed linking to the player and competition, with unread indicators and mark-read controls. The header bell shows the unread count. Following persists in Supabase; confirmed join and launch events generate notifications atomically.

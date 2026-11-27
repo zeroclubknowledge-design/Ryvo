@@ -14,7 +14,7 @@ export type MerchantOrder = {
   created_at: string; expires_at: string; paid_at: string | null; completed_at: string | null;
   merchant?: string; player?: string; competitionId?: string | null; counted?: boolean;
 };
-export type Payout = { id: string; user_id: string; kind: "cashout" | "float" | "bonus" | "refund"; amount_micro: number; wallet: string; phantom_username: string | null; status: string; signature: string | null; created_at: string; paid_at: string | null; name?: string };
+export type Payout = { id: string; asset?: "USDC" | "SOL"; exchange_order_id?:string|null; user_id: string; kind: "cashout" | "float" | "bonus" | "refund"; amount_micro: number; wallet: string; phantom_username: string | null; status: string; signature: string | null; created_at: string; paid_at: string | null; name?: string };
 
 export const OPEN = ["awaiting_payment", "paid", "awaiting_deposit", "awaiting_merchant", "fiat_sent", "disputed"];
 export const MIN_MICRO = 2_000_000;
