@@ -289,7 +289,7 @@ export function WalletConnectOptions() {
                     <img src={item.adapter.icon} alt="" width={40} height={40} />
                   )}
                   <span className="wl-option-copy">
-                    <b>{mobile ? "Open my wallet app" : item.adapter.name}</b>
+                    <b>{mobile ? "Open my wallet app" : `Connect ${item.adapter.name}`}</b>
                     <span>{busy ? "Approve in your wallet…" : mobile ? "Phantom recommended" : "Detected in this browser"}</span>
                   </span>
                   <span className="wl-chevron" aria-hidden="true"><ChevronGlyph /></span>
@@ -299,9 +299,13 @@ export function WalletConnectOptions() {
           </div>
         ) : (
           <div className="wl-no-wallet">
-            <p>No Solana wallet was found here. On a phone, open Ryvo in your wallet app’s browser. On a computer, add a wallet extension and refresh.</p>
+            <p>Connect your Solana wallet to continue. If Phantom is installed, unlock it and allow access to this site. On a phone, open Ryvo in Phantom’s browser.</p>
             <div>
-              <a className="wl-chip wl-chip-phantom" href="https://phantom.com/download" target="_blank" rel="noreferrer">Get Phantom ↗</a>
+              <button type="button" className="wl-chip wl-chip-phantom" disabled={connecting || requested} onClick={() => {
+                const phantom = wallets.find(item => item.adapter.name === 'Phantom' && item.adapter.readyState === WalletReadyState.Installed);
+                if (phantom) choose(phantom.adapter.name);
+                else setProblem('Phantom is not available to this page yet. Check the extension’s site access and refresh Ryvo.');
+              }}>Connect wallet</button>
             </div>
           </div>
         )}
