@@ -84,13 +84,15 @@ export function MerchantPay({ kind, competitionId, draft, amountMicro, disabled,
         <div className="px-empty small"><p>{error || "No merchant can cover this amount right now. Pay with your USDC wallet, or check back soon."}</p></div>
       ) : (
         <div className="mp-offers">
+          <p className="mp-hint">Each merchant sets their own price. Cheapest first.</p>
           {offers.map((m) => (
             <article className="mp-offer" key={m.id}>
               <span className="px-monogram" aria-hidden="true">{m.name.slice(0, 1).toUpperCase()}</span>
               <div className="mp-offer-copy">
                 <b>{m.name} <span className="px-badge" title="Approved by Ryvo"><Icon name="check" size={12} /></span></b>
-                <span>{Number(m.completed).toLocaleString()} completed{m.minutes != null ? ` · ~${Math.max(1, Number(m.minutes))} min` : ""} · {localMoney(m.rate, m.currency)} per $1</span>
+                <span>{Number(m.completed).toLocaleString()} completed{m.minutes != null ? ` · ~${Math.max(1, Number(m.minutes))} min` : ""}</span>
               </div>
+              <div className="mp-price"><strong>{localMoney(m.rate, m.currency)}</strong><span>per 1 USDC</span></div>
               <button className="primary" disabled={disabled || !!busy} onClick={() => void open(m.id)}>
                 {busy === m.id ? "Starting…" : `Pay ${localMoney(Number(m.fiatMinor), m.currency)}`}
               </button>

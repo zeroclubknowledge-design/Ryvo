@@ -112,13 +112,15 @@ export function P2PMarket() {
           <div className="px-empty small"><p>No merchant is buying that amount right now. Try a smaller amount or check back soon.</p></div>
         ) : (
           <div className="mp-offers">
+            <p className="mp-hint">Each merchant sets their own price. Best payout first.</p>
             {offers.map((m) => (
               <article className="mp-offer" key={m.id}>
                 <span className="px-monogram" aria-hidden="true">{m.name.slice(0, 1).toUpperCase()}</span>
                 <div className="mp-offer-copy">
                   <b>{m.name} <span className="px-badge" title="Approved by Ryvo"><Icon name="check" size={12} /></span></b>
-                  <span>{Number(m.completed).toLocaleString()} completed · {localMoney(m.rate, m.currency)} per $1</span>
+                  <span>{Number(m.completed).toLocaleString()} completed</span>
                 </div>
+                <div className="mp-price"><strong>{localMoney(m.rate, m.currency)}</strong><span>per 1 USDC</span></div>
                 <button className="primary" disabled={!!busy || !bankReady || (source === "wallet" && (!connected || !signTransaction))} onClick={() => void sell(m.id)}>
                   {busy === m.id ? (stage ? transferLabel(stage) : "Starting…") : `Get ${localMoney(Number(m.fiatMinor), m.currency)}`}
                 </button>

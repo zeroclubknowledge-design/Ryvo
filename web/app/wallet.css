@@ -170,7 +170,7 @@ a.wl-row:active, button.wl-row:active { transform: scale(.985); }
 .wl-pill { padding: 6px 11px; border-radius: 999px; background: color-mix(in srgb, var(--ryvo-green) 12%, transparent); color: var(--ryvo-green); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .wl-earnings-value { margin-top: 6px; font-size: clamp(36px, 7vw, 46px); font-weight: 800; letter-spacing: -.04em; line-height: 1.05; color: #f5f5f3; font-variant-numeric: tabular-nums; }
 .wl-earnings p { margin: 4px 0 14px; font-size: 12.5px; line-height: 1.55; color: #8d9189; max-width: 44ch; }
-.wl-earnings-action { justify-self: start; min-height: 46px; padding: 0 20px; border-radius: 999px; background: var(--ryvo-green); color: #112206; font-size: 13px; font-weight: 750; }
+.wl-earnings-action { justify-self: start; display: inline-flex; align-items: center; justify-content: center; text-align: center; line-height: 1.2; text-decoration: none; min-height: 46px; padding: 0 20px; border-radius: 999px; background: var(--ryvo-green); color: #112206; font-size: 13px; font-weight: 750; }
 .wl-earnings-action:disabled { background: #ffffff10; color: #a0a29e; cursor: not-allowed; }
 
 /* ---------- Menu ---------- */

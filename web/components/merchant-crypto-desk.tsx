@@ -144,14 +144,14 @@ function DeskSettings({ desk: d, busy, onSave }: { desk: Desk; busy: boolean; on
       <div className="ops-panel-heading"><h2>Your desk</h2></div>
       <div className="mcd-ad-grid">
         <label className="lc-field"><span>Currency</span><RyvoSelect label="Currency" value={currency} onValueChange={setCurrency} options={currencies.map((c) => ({ value: c, label: c }))} /></label>
-        <label className="lc-field"><span>Players pay you, per $1</span><input inputMode="decimal" value={buy} placeholder="1600" onChange={(e) => setBuy(e.target.value.replace(/[^\d.]/g, ""))} /></label>
-        <label className="lc-field"><span>You pay players, per $1</span><input inputMode="decimal" value={sell} placeholder="1500" onChange={(e) => setSell(e.target.value.replace(/[^\d.]/g, ""))} /></label>
+        <label className="lc-field"><span>Your selling price ({currency} per 1 USDC)</span><input inputMode="decimal" value={buy} placeholder="1550" onChange={(e) => setBuy(e.target.value.replace(/[^\d.]/g, ""))} /></label>
+        <label className="lc-field"><span>Your buying price ({currency} per 1 USDC)</span><input inputMode="decimal" value={sell} placeholder="1450" onChange={(e) => setSell(e.target.value.replace(/[^\d.]/g, ""))} /></label>
         <label className="lc-field"><span>Most you’ll buy per order (USDC)</span><input inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value.replace(/[^\d.]/g, ""))} /></label>
         <label className="lc-field"><span>Phantom username</span><input value={username} placeholder="@yourname" autoComplete="off" onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))} /></label>
         <label className="lc-field"><span>Phantom wallet address</span><input value={wallet} placeholder="Where Ryvo pays you" autoComplete="off" spellCheck={false} onChange={(e) => setWallet(e.target.value.trim())} /></label>
       </div>
       {publicKey && wallet !== publicKey.toBase58() && <button className="mcd-link" onClick={() => setWallet(publicKey.toBase58())}>Use my connected wallet ({shortAddress(publicKey.toBase58())})</button>}
-      <p className="ops-context">Your Phantom username helps Ryvo send cash-out releases, float withdrawals and rewards to you fast. Payouts always go to the wallet address above.</p>
+      <p className="ops-context">You choose your own prices. Players see every online merchant’s price and pick who to pay: your selling price is what a player pays you for each 1 USDC when they join or launch, your buying price is what you pay them for each 1 USDC they cash out. Your Phantom username helps Ryvo send cash-out releases, float withdrawals and rewards to you fast. Payouts always go to the wallet address above.</p>
       <div className="mcd-ad-actions">
         <label className="mcd-toggle"><input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} /> Online — show me to players</label>
         <button className="primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save desk"}</button>
