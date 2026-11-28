@@ -64,7 +64,7 @@ export function AtAGlance() {
 
 export function SolanaSection() {
   const points = [
-    { glyph: glyphs.dollar, title: "Pay in digital dollars", text: "Entries and prizes use USDC. 1 USDC is always worth $1 — no price swings to worry about." },
+    { glyph: glyphs.dollar, title: "Pay in digital dollars", text: "Entries and prizes use USDC. USDC is designed to track the US dollar. Wallet payments run on Solana." },
     { glyph: glyphs.bolt, title: "Done in seconds", text: "Payments confirm on Solana in a few seconds, any time of day. No bank queues, no waiting." },
     { glyph: glyphs.coin, title: "Fees under a cent", text: "Each payment costs a fraction of a cent in network fees, paid in a tiny amount of SOL." },
     { glyph: glyphs.key, title: "Your wallet, your money", text: "You approve every payment in your own wallet. Ryvo never sees your keys or recovery phrase." },
@@ -144,11 +144,16 @@ export function StartSteps() {
 export function LandingFaq() {
   const faqs: [string, ReactNode][] = [
     ["Do I need to know crypto?", "No. Pay with USDC from a wallet like Phantom, or choose Bank transfer at checkout and pay an approved Ryvo merchant in your own currency. Ryvo shows every amount in dollars."],
-    ["What is USDC?", "A digital dollar. 1 USDC is designed to always equal $1, so your entry and your winnings don’t rise or fall in value."],
-    ["What is RYVO Credit?", "The in-game credit you use to draw pieces and buy from other players. Every entry gives you 1,000 r/ for each $1 you pay. It stays inside Ryvo."],
-    ["How do I win, and how much?", "Be among the first players to complete the board within the month. Each competition’s prize pool is 10% to 40% of its entries — the more winner slots it has, the bigger the share — split across those winners. You can see the exact pool on every challenge before you join."],
-    ["How are prizes paid?", "Prize shares and sale proceeds are recorded in your Ryvo earnings in USDC. Cash them out through an approved merchant on P2P, paid straight to your bank."],
-    ["What does it cost to create a challenge?", "A one-off launch fee set by the size of your game — from about $1 for a small one. You earn 10% of every entry."],
+    ["What is USDC?", "USDC is a digital asset designed to track the US dollar. Ryvo uses USDC on Solana for entries and eligible earnings. You approve wallet transactions in Phantom."],
+    ["What is RYVO Credit?", "The in-game credit you use to draw pieces and buy from other players. Every paid entry issues 1,000 r/ per $1. You can also buy or sell RYVO Credit through participating P2P merchants. Credit is an in-app balance, separate from RYVO Token."],
+    ["How do I win, and how much?", "Be among the first players to complete the board within the month. The winners pool receives 30% of entry payments while Ryvo has up to 10,000 registered players, and 40% from 10,001 players onward. Winner slots determine how many players share that pool, not the allocation percentage. Check each challenge’s pool and rules before joining."],
+    ["How are prizes paid?", "Eligible earnings are recorded in USDC. On P2P, choose a merchant, sell from your earnings or wallet, and receive a bank payment. Ryvo holds the asset until you confirm receipt; wallet deliveries and refunds are sent through the treasury payout queue."],
+    ["What does it cost to create a challenge?", "A one-off launch fee set by the size of your game — from about $1 for a small one. The creator marketing fee is 10% of each confirmed entry, credited to the creator’s USDC earnings. The launch fee is separate."],
+    ["How do referral rewards change as Ryvo grows?", "Referrals receive 50% of the full entry payment at 1–1,000 platform players, 40% at 1,001–10,000, 30% at 10,001–100,000, 20% at 100,001–1,000,000, then 10%. The phase at confirmed payment determines the rate. Without an eligible referrer, that allocation goes to RYVO."],
+    ["Can I buy and sell on P2P?", "Yes. Select Buy or Sell, choose USDC, SOL or RYVO Credit, then compare approved merchants’ prices, limits and payment instructions. Offers depend on merchant availability. USDC and SOL go to your connected wallet; RYVO Credit goes to your in-app balance. Bank transfers are verified manually."],
+    ["Can I follow other players?", "Open Find players from your profile, visit a player and tap Follow. Their confirmed competition joins and launches appear in your in-app notifications. Following does not expose their email, bank details or wallet balances."],
+    ["When does a competition start?", "A paid creator launch opens registration immediately. Play begins when that competition fills its own player capacity, and the round lasts one month. Piece purchases and trading stay locked until registration fills."],
+    ["Can I instantly swap RYVO Credit to USDC?", "Instant Swap is not available. Use a participating P2P merchant to buy or sell credit at their published price. RYVO Token is separate and remains pre-launch."],
     ["Is my money safe?", "You keep your own wallet and approve every payment yourself. Ryvo never asks for your recovery phrase — anyone who does is a scammer."],
   ];
   return (

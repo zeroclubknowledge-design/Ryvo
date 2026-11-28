@@ -17,7 +17,7 @@ const COLS = 4, ROWS = 3, COUNT = COLS * ROWS;
 const IMAGE = "/other-side-puzzle.webp";
 // Example reward, from Ryvo's real rules: a $10, 100-player challenge with 10 winners.
 const EXAMPLE = { fee: 10, players: 100, winners: 10, tokens: 100 };
-const examplePrize = (EXAMPLE.fee * EXAMPLE.players * winnerSharePercent(EXAMPLE.players, EXAMPLE.winners)) / 100 / EXAMPLE.winners;
+const examplePrize = (EXAMPLE.fee * EXAMPLE.players * winnerSharePercent(1)) / 100 / EXAMPLE.winners;
 
 type Home = { cell: number; jx: number; jy: number; rot: number; drift: number };
 type Layout = {
@@ -184,7 +184,7 @@ export function LandingPuzzle() {
                   <span className="lp-win-badge"><Icon name="check" size={16} /> Board complete</span>
                   <p className="lp-win-title">You’d win</p>
                   <div className="lp-win-rewards">
-                    <div><b>${examplePrize.toFixed(2)}</b><span>prize share</span></div>
+                    <div><b>${examplePrize.toFixed(2)}</b><span>phase 1 prize share</span></div>
                     <i aria-hidden="true">+</i>
                     <div><b>{EXAMPLE.tokens}</b><span>RYVO tokens</span></div>
                   </div>

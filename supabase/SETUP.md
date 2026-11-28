@@ -70,3 +70,24 @@ Run `migrations/202611270013_player_following.sql`, then `migrations/20261127001
 - The existing checkout/merchant reward system is preserved; new multi-asset exchange orders are tracked separately and currently do not add checkout reward points. No automatic bank-transfer confirmation or on-chain escrow deployment is implied.
 
 Checks: `npm run test:following`, `npm run test:exchange`, `npm run test:merchants`, TypeScript, lint and production build. Database tests run in an isolated local PostgreSQL instance; they do not send real funds. Test with small controlled transfers before enabling offers for players.
+
+
+## Five-phase entry economics — required update
+
+After migrations 13 and 14, run `supabase/migrations/202611280015_economic_phases.sql` in the SQL Editor. This replaces the earlier winner-ratio formula and referral percentage-of-RYVO-share calculations for future payments. It also enables a safe public total-player/phase query without exposing player records.
+
+All shares apply to the full confirmed entry payment:
+
+| Registered platform users | Referrals | Winners pool | Creator marketing fee | RYVO |
+|---|---:|---:|---:|---:|
+| 1–1,000 | 50% | 30% | 10% | 10% |
+| 1,001–10,000 | 40% | 30% | 10% | 20% |
+| 10,001–100,000 | 30% | 40% | 10% | 20% |
+| 100,001–1,000,000 | 20% | 40% | 10% | 30% |
+| 1,000,001+ | 10% | 40% | 10% | 40% |
+
+The phase follows the platform user count at each confirmed entry. Entries without an eligible referrer add that allocation to RYVO’s share. These are explicit settings in the protected `ryvo_economic_policy` table (`phase_timing='entry'`, `unassigned_referrals='ryvo'`). Only a trusted SQL operator can change them; players cannot edit the policy or splits. The migration preserves all settled historical allocations and balances. Future creator marketing fees credit the creator’s earnings. Launch fees remain separate; new entries do not allocate an extra token launch pool.
+
+Open competition prize projections use the funded winner amount plus remaining entries at the current phase. Once full, the prize reflects the actual funded amount, including entries paid in different phases. Admin Economy reports the current phase, referral budget, paid commissions and reserve separately; historical token launch allocations remain visible.
+
+Run `npm run test:phases`, `npm run test:economy`, `npm run test:referrals` and `npm run test:competitions` for local accounting checks. After applying SQL, confirm the phase and user count in Admin → Economy before accepting new entry payments.

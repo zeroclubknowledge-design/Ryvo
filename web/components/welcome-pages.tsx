@@ -20,6 +20,7 @@ import { Artwork, Icon } from "@/components/collection-art";
 
 import { ClosingStage } from "@/components/premium/closing-stage";
 
+import { LandingEconomics } from "@/components/economic-phases";
 import { AtAGlance, LandingFaq, SolanaSection, StartSteps, TrustRow } from "@/components/landing-sections";
 
 import { LiquidGlass } from "@/components/premium/liquid-glass";
@@ -80,9 +81,11 @@ export function LandingPage(){const start=useStartHref();return <LandingFrame>
 
  <SolanaSection/>
 
- <section className="ryvo-play-section"><div className="ryvo-section-title"><h2>MORE THAN<br/>A COLLECTION.</h2><p>Every artwork is a race. Every piece is a move. Your board is yours to complete.</p></div><div className="ryvo-feature-grid"><Link className="ryvo-feature-tile tile-board" href="/how-it-works"><h3>THE PICTURE<br/>COMES TOGETHER.</h3><div className="landing-live-board"><Artwork theme="bloom"/><div>{Array.from({length:12},(_,i)=><i key={i} className={[2,6,9].includes(i)?"missing":""}/>)}</div></div><p>Draw pieces, keep the ones you need, and find a place for every fragment.</p><Icon name="arrow"/></Link><Link className="ryvo-feature-tile tile-trade" href="/discover"><h3>EXTRA PIECES.<br/>NEW POSSIBILITIES.</h3><div className="landing-trade-preview"><div><Artwork theme="explorer"/><b>Piece #04<small>Available to trade</small></b><Icon name="arrow" size={19}/></div><div><Artwork theme="bloom"/><b>Piece #09<small>Find your missing piece</small></b><Icon name="arrow" size={19}/></div></div><p>List your duplicates at your price. Trade with players in your competition.</p><Icon name="arrow"/></Link><Link className="ryvo-feature-tile tile-create" href="/create"><Image src="/ryvo-logo.png" alt="" width={48} height={48}/><h3>YOUR ART.<br/>EVERYONE’S NEXT GAME.</h3><p>Choose 10–50 pieces, set the player count, and open registration immediately.</p><span>Create a challenge <Icon name="arrow" size={19}/></span></Link><Link className="ryvo-feature-tile tile-invite" href="/referrals"><h3>BRING YOUR SQUAD.<br/>SHARE THE REWARDS.</h3><p>Earn 50% on eligible referred entry payments during Ryvo’s first 10,000-player phase.</p><span>See referral rewards <Icon name="arrow" size={19}/></span></Link></div></section>
+ <section className="ryvo-play-section"><div className="ryvo-section-title"><h2>MORE THAN<br/>A COLLECTION.</h2><p>Every artwork is a race. Every piece is a move. Your board is yours to complete.</p></div><div className="ryvo-feature-grid"><Link className="ryvo-feature-tile tile-board" href="/how-it-works"><h3>THE PICTURE<br/>COMES TOGETHER.</h3><div className="landing-live-board"><Artwork theme="bloom"/><div>{Array.from({length:12},(_,i)=><i key={i} className={[2,6,9].includes(i)?"missing":""}/>)}</div></div><p>Draw pieces, keep the ones you need, and find a place for every fragment.</p><Icon name="arrow"/></Link><Link className="ryvo-feature-tile tile-trade" href="/discover"><h3>EXTRA PIECES.<br/>NEW POSSIBILITIES.</h3><div className="landing-trade-preview"><div><Artwork theme="explorer"/><b>Piece #04<small>Available to trade</small></b><Icon name="arrow" size={19}/></div><div><Artwork theme="bloom"/><b>Piece #09<small>Find your missing piece</small></b><Icon name="arrow" size={19}/></div></div><p>List your duplicates at your price. Trade with players in your competition.</p><Icon name="arrow"/></Link><Link className="ryvo-feature-tile tile-create" href="/create"><Image src="/ryvo-logo.png" alt="" width={48} height={48}/><h3>YOUR ART.<br/>EVERYONE’S NEXT GAME.</h3><p>Choose 10–50 pieces, set the player count, and open registration immediately.</p><span>Create a challenge <Icon name="arrow" size={19}/></span></Link><Link className="ryvo-feature-tile tile-invite" href="/referrals"><h3>BRING YOUR SQUAD.<br/>SHARE THE REWARDS.</h3><p>Earn 50% of eligible referred entry payments while Ryvo has up to 1,000 players. The rate steps down through five growth phases.</p><span>See referral rewards <Icon name="arrow" size={19}/></span></Link></div></section>
 
  <StartSteps/>
+
+ <LandingEconomics/>
 
  <LandingFaq/>
 

@@ -2,16 +2,18 @@
 
 import { useEffect, useState } from "react";
 
+import { EconomicPhaseTable } from "@/components/economic-phases";
+import type { CurrentEconomics } from "@/lib/economics";
 import { supabase } from "@/lib/supabase";
 
 /* Admin money monitor: token launch pool, the entry split, launch fees,
    refunds due, Universal piece activity and the settings that drive it.
    Reads ryvo_economy (admin-only in the database). */
 
-type Totals = { entries: number; collected: number; winners: number; creators: number; ryvo: number; referrals: number; pool: number };
-type Row = { id: string; title: string; status: string; joined: number; capacity: number; winners: number; winnerShare: number; collected: number; winnersMicro: number; creatorMicro: number; ryvoMicro: number; poolMicro: number };
+type Totals = { entries: number; collected: number; winners: number; creators: number; ryvo: number; referrals: number; referralReserve:number; referralBudget:number; pool: number };
+type Row = { id: string; title: string; status: string; joined: number; capacity: number; winners: number; winnerShare: number; collected: number; winnersMicro: number; creatorMicro: number; ryvoMicro: number; poolMicro: number; referralMicro:number; reserveMicro:number };
 type Report = {
-  totals: Totals; launchFees: number; refundsDue: { count: number; amount: number }; competitions: Row[];
+  current:CurrentEconomics; totals: Totals; launchFees: number; refundsDue: { count: number; amount: number }; competitions: Row[];
   universal: { tokenRate: number; tokenSwaps24h: number; tokenMicro: number; usdMicro: number; activeListings: number; sold: number };
   settings: { universalUsdCents: number; tokenDemandTarget: number };
 };
@@ -21,7 +23,7 @@ const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 4 
 
 async function economy(action: string, payload: Record<string, unknown> = {}) {
   const { data, error } = await supabase().rpc("ryvo_economy", { action, payload });
-  if (error) throw Error(error.code === "PGRST202" ? "Run migration 202611190007_competition_economy.sql to turn on the economy monitor." : error.message);
+  if (error) throw Error(error.code === "PGRST202" ? "Apply the latest economic phases database update to open this monitor." : error.message);
   return data as Report;
 }
 
@@ -43,6 +45,7 @@ export function EconomyPanel() {
 
   if (!report) return <section className="ops-panel econ-empty"><h2>Economy</h2><p className="ops-context">{error || "Loading the money picture…"}</p></section>;
 
+  if(!report.current)return <section className="ops-panel"><h2>Economic phases update needed</h2><p className="ops-context">Apply 202611280015_economic_phases.sql in Supabase to activate the new programme.</p></section>;
   const t = report.totals;
   const u = report.universal;
   const s = report.settings;
@@ -60,23 +63,17 @@ export function EconomyPanel() {
   }
 
   const split = [
-    { label: "Winners' prize pools", value: t.winners, note: "10–40% of each entry, by winner ratio", tone: "green" },
-    { label: "Creators", value: t.creators, note: "10% of each entry", tone: "purple" },
-    { label: "Ryvo", value: t.ryvo, note: `50% of each entry · ${usd(t.referrals)} of it to referrals`, tone: "pink" },
-    { label: "Token launch pool", value: t.pool, note: "Unused winner share", tone: "gold" },
+    { label: "Winners' prize pools", value: t.winners, note: "30% in phases 1–2; 40% in phases 3–5", tone: "green" },
+    { label: "Creator marketing fee", value: t.creators, note: "10% of each entry", tone: "purple" },
+    { label: "Ryvo", value: t.ryvo, note: "Phase share plus unassigned referral allocations", tone: "pink" },
+    { label: "Referral commissions", value: t.referrals, note: "50%, 40%, 30%, 20%, 10% of the full entry", tone: "gold" },
+    { label: "Referral reserve", value: t.referralReserve, note: "Unassigned referral allocations", tone: "purple" },
+    { label: "Historical token launch pool", value: t.pool, note: "Preserved from earlier settled entries only", tone: "gold" },
   ];
 
   return (
     <div className="econ">
-      <section className="econ-pool" aria-labelledby="econ-pool-title">
-        <p className="econ-kicker">RYVO TOKEN LAUNCH POOL</p>
-        <strong id="econ-pool-title">{usd(t.pool)}</strong>
-        <p>Every entry sets aside the part of the 40% winner budget its competition doesn’t use. This pool funds the RYVO token launch. It grows with each registration.</p>
-        <div className="econ-pool-facts">
-          <span><b>{t.entries.toLocaleString()}</b> paid entries</span>
-          <span><b>{t.collected ? ((t.pool / t.collected) * 100).toFixed(1) : "0.0"}%</b> of entries so far</span>
-        </div>
-      </section>
+      <section className="ops-panel"><h2>Phase {report.current.phase} · {report.current.label}</h2><p className="ops-context">{report.current.users.toLocaleString()} registered platform players. Each new entry allocates 100% across referrals, winners, creator marketing and RYVO.</p><EconomicPhaseTable currentPhase={report.current.phase}/><p className="ops-context">Phase timing: {report.current.phaseTiming==='entry'?'at each confirmed payment':'locked at launch'}. Unassigned referrals: {report.current.unassignedPolicy==='reserve'?'held in reserve':report.current.unassignedPolicy==='ryvo'?'added to RYVO':'added to winners'}.</p></section>
 
       <section className="ops-panel" aria-labelledby="econ-split-title">
         <h2 id="econ-split-title">Where entry money went</h2>
@@ -93,7 +90,7 @@ export function EconomyPanel() {
             </article>
           ))}
         </div>
-        <p className="ops-context econ-note">Referral rewards are a percentage of Ryvo’s 50%. They show as $0.00 until sign-up records who referred each player.</p>
+        <p className="ops-context econ-note">Referral commissions are an independent share of the full entry payment. Unassigned amounts are shown separately. Historical entries retain their recorded split, with old referral payments removed from historical RYVO totals to avoid counting them twice.</p>
       </section>
 
       <div className="econ-grid econ-grid-wide">
@@ -127,14 +124,14 @@ export function EconomyPanel() {
         {report.competitions.length ? (
           <div className="ops-table-wrap">
             <table>
-              <thead><tr><th>Competition</th><th>Players</th><th>Winner share</th><th>Collected</th><th>Winners</th><th>Creator</th><th>Ryvo</th><th>Launch pool</th></tr></thead>
+              <thead><tr><th>Competition</th><th>Players</th><th>Winner share</th><th>Collected</th><th>Winners</th><th>Creator</th><th>RYVO</th><th>Referrals</th><th>Referral reserve</th><th>Historical launch pool</th></tr></thead>
               <tbody>
                 {report.competitions.map((r) => (
                   <tr key={r.id}>
                     <td><b>{r.title}</b><small>{r.status}</small></td>
                     <td>{r.joined.toLocaleString()} / {r.capacity.toLocaleString()}<small>{r.winners} winner slots</small></td>
                     <td>{Number(r.winnerShare)}%</td>
-                    <td>{usd(r.collected)}</td><td>{usd(r.winnersMicro)}</td><td>{usd(r.creatorMicro)}</td><td>{usd(r.ryvoMicro)}</td><td>{usd(r.poolMicro)}</td>
+                    <td>{usd(r.collected)}</td><td>{usd(r.winnersMicro)}</td><td>{usd(r.creatorMicro)}</td><td>{usd(r.ryvoMicro)}</td><td>{usd(r.referralMicro)}</td><td>{usd(r.reserveMicro)}</td><td>{usd(r.poolMicro)}</td>
                   </tr>
                 ))}
               </tbody>

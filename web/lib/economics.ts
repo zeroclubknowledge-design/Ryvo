@@ -1,30 +1,15 @@
-/**
- * Where every entry goes. Mirrors the database (migration 202611190007:
- * ryvo_winner_share and the split recorded in ryvo_entry_splits).
- *
- *   Winners   10–40%, set by the winner ratio (winner slots ÷ players):
- *             10% + 30% × √(min(ratio, 50%) ÷ 50%), to one decimal.
- *   Creator   10%
- *   Ryvo      50%  — referral rewards are paid from this half
- *   Token launch pool  the rest: 40% − the winners' share
- */
-export const CREATOR_PERCENT = 10;
-export const RYVO_PERCENT = 50;
-
-export function winnerSharePercent(players: number, winners: number) {
-  const ratio = Math.min(Math.max(winners, 0) / Math.max(players, 1), 0.5);
-  return Math.round((10 + 30 * Math.sqrt(ratio / 0.5)) * 10) / 10;
-}
-
-export function entrySplit(players: number, winners: number) {
-  const winnersPct = winnerSharePercent(players, winners);
-  return {
-    winners: winnersPct,
-    creator: CREATOR_PERCENT,
-    ryvo: RYVO_PERCENT,
-    pool: Math.round((100 - winnersPct - CREATOR_PERCENT - RYVO_PERCENT) * 10) / 10,
-  };
-}
-
-/** Referral rewards are a percentage of Ryvo's 50% share. */
-export const referralShareOfEntry = (referralRate: number) => (RYVO_PERCENT * referralRate) / 100;
+/** Entry allocations are percentages of the full paid entry, never of Ryvo’s share. */
+export type EconomicPhase={phase:number;from:number;to:number|null;label:string;referrals:number;winners:number;creator:number;ryvo:number};
+export const ECONOMIC_PHASES:readonly EconomicPhase[]=[
+ {phase:1,from:1,to:1000,label:'1–1,000 players',referrals:50,winners:30,creator:10,ryvo:10},
+ {phase:2,from:1001,to:10000,label:'1,001–10,000 players',referrals:40,winners:30,creator:10,ryvo:20},
+ {phase:3,from:10001,to:100000,label:'10,001–100,000 players',referrals:30,winners:40,creator:10,ryvo:20},
+ {phase:4,from:100001,to:1000000,label:'100,001–1,000,000 players',referrals:20,winners:40,creator:10,ryvo:30},
+ {phase:5,from:1000001,to:null,label:'1,000,001+ players',referrals:10,winners:40,creator:10,ryvo:40},
+];
+export const CREATOR_PERCENT=10;
+export function economicPhaseFor(users:number){const count=Math.max(1,Math.floor(Number.isFinite(users)?users:1));return ECONOMIC_PHASES.find(p=>p.to===null||count<=p.to)!;}
+export function entrySplit(platformPlayers:number){return economicPhaseFor(platformPlayers);}
+export const winnerSharePercent=(platformPlayers:number)=>economicPhaseFor(platformPlayers).winners;
+export const referralShareOfEntry=(referralRate:number)=>referralRate;
+export type CurrentEconomics=EconomicPhase&{users:number;unassignedPolicy:'reserve'|'ryvo'|'winners';phaseTiming:'entry'|'launch'};

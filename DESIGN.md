@@ -111,7 +111,7 @@ Ryvo is installable: `app/manifest.ts` (standalone, portrait, #050505, opens on 
 
 ## Create and join with USDC
 
-Create (`LiveCreate`) is a three-step flow beside a live board preview: Artwork (artwork upload, optional cover, title, story), Rules (10–50 pieces, players, winner slots, $5/$10/$20 entry, with a live launch-fee line) and Review (entry, projected entries, 20% prize pool, the creator's fixed 10% share, and an itemised launch fee). It ends with one "Pay $X & launch" button. Player and winner boxes are digit-only text fields that may be emptied while typing; they are checked on Continue.
+Create (`LiveCreate`) is a three-step flow beside a live board preview: Artwork (artwork upload, optional cover, title, story), Rules (10–50 pieces, players, winner slots, $5/$10/$20 entry, with a live launch-fee line) and Review (entry, projected entries, current-phase prize pool, the creator's fixed 10% share, and an itemised launch fee). It ends with one "Pay $X & launch" button. Player and winner boxes are digit-only text fields that may be emptied while typing; they are checked on Continue.
 
 The launch fee is set by the size of the game, never chosen by the creator: $1.00 base + $0.01 per player + $0.10 per winner slot + $0.0005 per piece in play (players × pieces), rounded up to the cent. For example, 2 players, 1 winner and 12 pieces cost $1.14; 200 players, 20 winners and 15 pieces cost $6.50; 10,000 players, 1,000 winners and 50 pieces cost $451. The formula lives in `web/lib/launch-fee.ts` and, identically, in `ryvo_prepare_competition_payment` (migration 202611190006). Signed-out creators see a sign-in gate. A paid launch opens registration immediately and appears under Your competitions. Artwork goes to the public `competition-art` Supabase bucket in the creator's own folder and renders through the `art:<path>` theme.
 
@@ -139,24 +139,30 @@ In the installed app only, signed-in players see a splash: the Ryvo ink-pass log
 
 ## Competition economy
 
-Every entry splits four ways (migration 202611190007, mirrored in `web/lib/economics.ts`):
-- **Winners:** 10% + 30% × √(min(winners ÷ players, 50%) ÷ 50%), from 10% to 40%.
-- **Creator:** 10%.
-- **Ryvo:** 50%. Referral rewards are their rate as a percentage of this half.
-- **Token launch pool:** the remainder, 40% minus the winners' share.
+Every confirmed entry uses the registered platform population (migration `202611280015`, mirrored in `web/lib/economics.ts`). All percentages apply to the full entry payment:
+
+| Platform users | Referrals | Winners | Creator marketing | RYVO |
+|---|---:|---:|---:|---:|
+| 1–1,000 | 50% | 30% | 10% | 10% |
+| 1,001–10,000 | 40% | 30% | 10% | 20% |
+| 10,001–100,000 | 30% | 40% | 10% | 20% |
+| 100,001–1,000,000 | 20% | 40% | 10% | 30% |
+| 1,000,001+ | 10% | 40% | 10% | 40% |
+
+Default policies: use the phase at confirmed payment; add the referral allocation to RYVO when no eligible referrer exists. The protected policy table supports launch-phase locking or alternative unassigned allocations if explicitly chosen. Settled historical entries retain their original splits. Creator marketing fees credit creator USDC earnings on each new paid entry. Launch fees are separate. New entries have no separate token launch pool allocation; the historical pool remains visible in reporting. Open competition prize projections combine recorded winner contributions and remaining entries at the current phase; the full competition pool equals the actual funded total.
 
 Each split is recorded in `ryvo_entry_splits`. Universal pieces can be converted to RYVO tokens, sold to Ryvo or listed in a joined competition's marketplace:
 - **To tokens:** 1 token per piece while 24-hour conversions are at or below the admin target. Above it the rate is target ÷ conversions, with a floor of 0.1.
 - **Sold to Ryvo:** at the admin USD price.
 - **Listed:** bought with RYVO Credit; the seller gets USDC earnings at 1,000 r/ = $1, less 0.5%.
 
-Admin → Economy shows the launch pool, the split, launch fees, refunds due, Universal activity and these settings. Tests: `npm run test:economy`.
+Admin → Economy shows the current phase, five-phase table, referral reserve, historical launch pool, launch fees, refunds due, Universal activity and these settings. Tests: `npm run test:economy`.
 
 ## Referral tracking
 
 Invite links (`/onboarding?ref=<username>`) are remembered on the device for 30 days, from any page, and the first invite wins. Sign-up sends the inviter as `referred_by`. The database links the new account to that player once, at creation (trigger `ryvo_link_referral`, migration 202611190008). Later edits can't move a referral, and self-referrals and unknown usernames are ignored.
 
-Each paid entry by a referred player pays the referrer their rate × Ryvo's 50% share, straight to their USDC earnings, and is recorded on the entry's split. There is one programme, set by Ryvo's player count: 50% under 10,000 players, 30% under 100,000, 20% under 1,000,000, then 10% (`ryvo_referral_rate`, migration 202611220010). The old level choice is ignored. A referral qualifies on the referred player's first paid entry, and every fifth qualifying referral issues a Universal piece. The Invite page shows Signed up, Qualifying and Earned from `ryvo_my_referrals`. Tests: `npm run test:referrals`. Sign-ups through the wallet alone don't carry an invite.
+Each paid entry by a referred player pays that phase’s referral percentage of the full entry straight to their USDC earnings and records it on the split. The five population phases above replace the former percentage-of-RYVO-share rule. The old level choice is ignored. A referral qualifies on the referred player’s first paid entry, and every fifth qualifying referral issues a Universal piece. The Invite page shows Signed up, Qualifying and Earned from `ryvo_my_referrals`. Tests: `npm run test:referrals` and `npm run test:phases`.
 
 ## One brand palette
 
@@ -171,7 +177,7 @@ The landing page uses all three brand colours together, not one: green for actio
 
 ## Landing practice board
 
-Inside "Four steps. One complete board." (`LandingPuzzle`), the hero artwork (`/other-side-puzzle.webp`, 960×720) is cut into 12 glass pieces (4 × 3) that drift beside or below a board showing a faint ghost of the picture. Players drag a piece into place, tap a piece and then its spot, or use Enter on a piece and then on a slot. Correct drops snap in with a sheen; wrong drops shake and return, and two misses light up the right spot. Completing the board shows a win card with an example reward from Ryvo's real rules: a $10, 100-player, 10-winner challenge gives a $23.40 prize share (23.4% pool ÷ 10), plus 100 RYVO tokens for early players. It is labelled "Practice board — no real money" and offers Play for real and Play again. Reduced motion stops the drift.
+Inside "Four steps. One complete board." (`LandingPuzzle`), the hero artwork (`/other-side-puzzle.webp`, 960×720) is cut into 12 glass pieces (4 × 3) that drift beside or below a board showing a faint ghost of the picture. Players drag a piece into place, tap a piece and then its spot, or use Enter on a piece and then on a slot. Correct drops snap in with a sheen; wrong drops shake and return, and two misses light up the right spot. Completing the board shows a win card with an example reward from Ryvo's real rules: a $10, 100-player, 10-winner challenge gives a $30 prize share (phase 1: 30% pool ÷ 10), plus 100 RYVO tokens for early players. It is labelled "Practice board — no real money" and offers Play for real and Play again. Reduced motion stops the drift.
 
 Android builds its launch screen from the manifest's `any` icons, so those are plain canvas-black tiles (`icon-launch-*.png`). The system screen reveals nothing and flows into Ryvo's splash, where the ink pass draws the logo. The logo lives in the `maskable` icons (Android home screen), the favicon and the Apple touch icon. Trade-off: places that use the `any` icon, such as a desktop install, show the plain tile.
 

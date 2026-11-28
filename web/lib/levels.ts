@@ -1,3 +1,4 @@
+import {ECONOMIC_PHASES,economicPhaseFor} from "@/lib/economics";
 import type { Competition, DemoState } from "@/lib/demo";
 
 /**
@@ -86,19 +87,9 @@ export type PopulationTier = {
  * platform grows. The rate is tied to Ryvo's total player count, not to how
  * many players one person invited.
  */
-export const POPULATION_TIERS: PopulationTier[] = [
-  { from: 0, label: "First 10,000 players", rate: 50 },
-  { from: 10_000, label: "10,001–100,000 players", rate: 30 },
-  { from: 100_000, label: "100,001–1,000,000 players", rate: 20 },
-  { from: 1_000_000, label: "More than 1,000,000 players", rate: 10 },
-];
-
-export function populationTierFor(players: number) {
-  let current = POPULATION_TIERS[0];
-  for (const tier of POPULATION_TIERS) if (players >= tier.from) current = tier;
-  return current;
-}
+export const POPULATION_TIERS: PopulationTier[] = ECONOMIC_PHASES.map(p=>({from:p.from,label:p.label,rate:p.referrals}));
+export function populationTierFor(players:number){const phase=economicPhaseFor(players);return {from:phase.from,label:phase.label,rate:phase.referrals};}
 
 export function referralRate(scheme: ReferralScheme, level: PlayerLevel, players: number) {
-  return scheme === "level" ? level.rate : populationTierFor(players).rate;
+  void scheme;void level;return populationTierFor(players).rate;
 }

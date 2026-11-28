@@ -26,13 +26,8 @@ const universal = (id, action, payload = {}) => as(id, 'select public.ryvo_unive
 const economy = (id, action, payload = {}) => as(id, 'select public.ryvo_economy($1,$2::jsonb) as data', [action, JSON.stringify(payload)]);
 const share = async (p, w) => Number((await db.query('select public.ryvo_winner_share($1,$2) v', [p, w])).rows[0].v);
 
-// Winners' share rises with the winner ratio, from 10% to a 40% ceiling at half the players.
-assert.equal(await share(1000, 10), 14.2);
-assert.equal(await share(100, 10), 23.4);
-assert.equal(await share(4, 1), 31.2);
-assert.equal(await share(2, 1), 40);
-assert.equal(await share(10, 9), 40, 'Capped at 40%');
-
+// Prize allocation follows the platform phase, independent of winner count.
+for(const [players,winners] of [[1000,10],[100,10],[4,1],[2,1],[10,9]])assert.equal(await share(players,winners),30);
 // Launch a 4-player, 1-winner, $10 competition and fill it.
 const id = `custom-${crypto.randomUUID()}`;
 const art = `${creator}/${crypto.randomUUID()}.jpg`;
@@ -40,20 +35,20 @@ const launch = await service('select public.ryvo_prepare_competition_payment($1,
   [creator, 'launch', id, JSON.stringify({ title: 'Harbour at dusk', description: 'A quiet harbour painted at the last light of day.', artist: 'Ada', fee: 1000, capacity: 4, winners: 1, total: 12, artworkPath: art, coverPath: art }), b58()]);
 await service('select public.ryvo_settle_competition_payment($1,$2,$3) as data', [launch.id, b58() + b58(), b58()]);
 const def = (await db.query('select definition from public.competitions where id=$1', [id])).rows[0].definition;
-assert.equal(Number(def.winnerShare), 31.2); assert.equal(def.prize, 1248, 'Prize pool is 31.2% of $10 × 4 = $12.48');
+assert.equal(Number(def.winnerShare), 30); assert.equal(def.prize, 1200, 'Phase 1 prize pool is 30% of $40 = $12');
 for (const player of [seller, buyer]) {
   const entry = await service('select public.ryvo_prepare_competition_payment($1,$2,$3,null,$4) as data', [player, 'entry', id, b58()]);
   await service('select public.ryvo_settle_competition_payment($1,$2,$3) as data', [entry.id, b58() + b58(), b58()]);
 }
 const [split] = (await db.query('select * from public.ryvo_entry_splits limit 1')).rows;
-assert.deepEqual([split.amount_micro, split.winners_micro, split.creator_micro, split.ryvo_micro, split.pool_micro].map(Number),
-  [10_000_000, 3_120_000, 1_000_000, 5_000_000, 880_000], '$10 entry: winners 31.2%, creator 10%, Ryvo 50%, pool 8.8%');
+assert.deepEqual([split.amount_micro, split.winners_micro, split.creator_micro, split.ryvo_micro, split.referral_reserve_micro, split.pool_micro].map(Number),
+  [10_000_000, 3_000_000, 1_000_000, 6_000_000, 0, 0], '$10 entry: 30% winners, 10% creator, 10% RYVO + 50% unassigned referrals to RYVO');
 
 // Admin report: only admins, with the totals that add up.
 await assert.rejects(() => economy(creator, 'report'), /Administrator/);
 const report = await economy(admin, 'report');
-assert.equal(report.totals.entries, 2); assert.equal(report.totals.pool, 1_760_000); assert.equal(report.launchFees, launch.amountMicro);
-assert.equal(report.competitions[0].poolMicro, 1_760_000);
+assert.equal(report.totals.entries, 2); assert.equal(report.totals.pool, 0); assert.equal(report.launchFees, launch.amountMicro);
+assert.equal(report.competitions[0].poolMicro, 0);
 
 // Universal pieces: everyone has a welcome piece; give the seller two more.
 for (const n of [1, 2]) await db.query(`insert into public.ryvo_universal_entitlements(user_id,source,source_reference,issued_at,expires_at) values($1,'referral',$2,now(),now()+interval '720 hours')`, [seller, `test:${n}`]);

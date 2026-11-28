@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
+import { useEconomics } from "@/lib/use-economics";
 import { Icon } from "@/components/collection-art";
 import { POPULATION_TIERS, populationTierFor } from "@/lib/levels";
 import { supabase } from "@/lib/supabase";
@@ -36,7 +37,7 @@ const referralMoney = (value: number) =>
 /**
  * One referral programme for everyone: the rate follows Ryvo's total player
  * count, starting high while the platform is small and stepping down as it
- * grows. Commission is that rate applied to Ryvo's 50% share of each entry.
+ * grows. Commission is that percentage of the full entry payment.
  */
 export function ReferralsPage({ username, players }: { username: string; players: number }) {
   const [origin, setOrigin] = useState("");
@@ -50,14 +51,15 @@ export function ReferralsPage({ username, players }: { username: string; players
   }, []);
 
   const link = origin && username ? `${origin}/onboarding?ref=${encodeURIComponent(username)}` : "";
-  const tier = populationTierFor(players);
+  const {current:economics,error:economicsError}=useEconomics();
+  const tier = populationTierFor(economics?.users??players);
   const rate = tier.rate;
   const next = POPULATION_TIERS.find((t) => t.from > tier.from);
 
   const amount = Number(entry);
   const referrals = Number(count);
   const valid = Number.isSafeInteger(amount) && amount > 0 && amount <= 10000 && Number.isSafeInteger(referrals) && referrals >= 1 && referrals <= 10000;
-  const reward = valid ? (amount * referrals * rate) / 200 : 0;
+  const reward = valid ? (amount * referrals * rate) / 100 : 0;
 
   return (
     <div className="squad-page">
@@ -69,9 +71,11 @@ export function ReferralsPage({ username, players }: { username: string; players
           </h1>
           <p className="subheading">More players in the game. More rewards for you.</p>
         </div>
-        <span className="squad-phase">{tier.label} · {rate}%</span>
+        <span className="squad-phase">{economics?`Phase ${economics.phase} · ${rate}%`:'Loading current phase…'}</span>
       </div>
 
+      {economicsError&&<p className="error" role="alert">{economicsError}</p>}
+      {!economics&&<p className="subheading">The five phases below are the programme rules. The current rate is loading.</p>}
       <section className="squad-hero">
         <div>
           <p className="eyebrow">YOUR REFERRAL RATE</p>
@@ -81,10 +85,10 @@ export function ReferralsPage({ username, players }: { username: string; players
             You earn <em>{rate}%.</em>
           </h2>
           <p>
-            Your rate follows Ryvo’s total player count. We’re in the {tier.label.toLowerCase()} phase, so you earn {rate}% of Ryvo’s share — {rate / 2}% of every entry from players you invite.
-            {next ? ` It becomes ${next.rate}% once Ryvo passes ${next.from.toLocaleString()} players, so early invites earn the most.` : ""}
+            Your rate follows Ryvo’s total player count. In the {tier.label.toLowerCase()} phase{!economics?' (preview)':''}, you earn {rate}% of the full competition entry payment from players you invite.
+            {next ? ` It becomes ${next.rate}% when Ryvo reaches ${next.from.toLocaleString()} players, so early invites earn the most.` : ""}
           </p>
-          <span>Example: a $10 entry → {referralMoney((10 * rate) / 200)} for you, paid in USDC to your earnings.</span>
+          <span>Example: a $10 entry → {referralMoney((10 * rate) / 100)} for you, paid in USDC to your earnings.</span>
           <ReferralStats />
         </div>
         <div className="squad-hero-art">
@@ -96,7 +100,7 @@ export function ReferralsPage({ username, players }: { username: string; players
           <p>
             YOUR REFERRAL
             <br />
-            RATE NOW
+            RATE {economics?"NOW":"PREVIEW"}
           </p>
         </div>
       </section>

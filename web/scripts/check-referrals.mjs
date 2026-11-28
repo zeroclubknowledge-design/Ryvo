@@ -45,18 +45,18 @@ const join = async (n) => { const e = await service('select public.ryvo_prepare_
 for (let n = 10; n < 15; n++) await join(n);
 
 const earned = Number((await db.query('select available_micro from public.ryvo_usdc_earnings where user_id=$1', [referrer])).rows[0].available_micro);
-assert.equal(earned, 5 * 2_500_000, 'Under 10,000 players the rate is 50% of Ryvo’s $5.00 half: $2.50 per $10 entry');
+assert.equal(earned, 5 * 5_000_000, 'Up to 1,000 players the rate is 50% of the full entry: $5.00 per $10 entry');
 const split = (await db.query('select referral_micro, ryvo_micro, referrer_id from public.ryvo_entry_splits where competition_id=$1 limit 1', [id])).rows[0];
-assert.equal(Number(split.referral_micro), 2_500_000); assert.equal(split.referrer_id, referrer);
+assert.equal(Number(split.referral_micro), 5_000_000); assert.equal(split.referrer_id, referrer);
 const pieces = (await db.query(`select source_reference from public.ryvo_universal_entitlements where user_id=$1 and source='referral'`, [referrer])).rows;
 assert.equal(pieces.length, 1, 'The fifth qualifying referral earns one Universal piece');
 
 const mine = await as(referrer, 'select public.ryvo_my_referrals() as data');
-assert.deepEqual([mine.joined, mine.qualifying, Number(mine.earnedMicro), mine.rate], [5, 5, 12_500_000, 50]);
+assert.deepEqual([mine.joined, mine.qualifying, Number(mine.earnedMicro), mine.rate], [5, 5, 25_000_000, 50]);
 
 // The level programme is retired: a stored level choice still earns the population rate.
 await db.query(`update auth.users set raw_user_meta_data=raw_user_meta_data||'{"referral_scheme":"level"}' where id=$1`, [uid(2)]);
 await join(15);
 const levelSplit = (await db.query('select referral_micro from public.ryvo_entry_splits s join public.ryvo_competition_payments p on p.id=s.payment_id where p.user_id=$1', [uid(15)])).rows[0];
-assert.equal(Number(levelSplit.referral_micro), 2_500_000, 'The old level choice is ignored: everyone earns the population rate (50% of Ryvo’s half)');
+assert.equal(Number(levelSplit.referral_micro), 5_000_000, 'The old level choice is ignored: everyone earns the population rate (50% of the full entry)');
 console.log('Referral checks passed.');
