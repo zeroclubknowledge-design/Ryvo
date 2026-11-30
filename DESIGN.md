@@ -203,3 +203,13 @@ Competition payments go to the treasury `9PnBeTXp…R75mV`.
 P2P now uses the same black canvas, Montserrat, neutral borderless cards and rounded controls as the wallet. A Buy/Sell pill comes first (green Buy, soft pink Sell), followed by USDC, SOL and RYVO Credit asset chips, an amount/currency/search filter, and merchant cards with price, limits, availability and a clear trade action. Currency uses the custom dropdown. On narrow phones the price has its own full-width row so amounts never split into digits. Review opens inline, with the quote and bank/wallet destination before order creation. Only actual approved merchant offers appear; missing markets and errors have explicit states. The merchant desk uses the same asset and player-direction labels.
 
 Profile links to Players, with Discover, Following and Followers filters. Public player cards lead to a shared-cover profile with a Follow/Following control and counts. Public data is limited to name, username, bio and an owned photo. The Notifications page includes a dedicated following feed linking to the player and competition, with unread indicators and mark-read controls. The header bell shows the unread count. Following persists in Supabase; confirmed join and launch events generate notifications atomically.
+
+## Live board
+
+`/board/<id>` is the live game board (`components/live-board.tsx`). Every rule runs in the database through `ryvo_board` (migration 202611300016); tests in `npm run test:board`.
+- **Supply:** each piece has as many copies as the competition has places. A draw takes a random copy from what's left, so the pool can run out but never goes negative.
+- **Draws:** open when every place is filled and close when the month ends. Price in RYVO Credit: one full set of draws (one per piece) costs exactly the entry's credit (fee × 10 r/). A repeated request is never charged twice.
+- **Board:** owned pieces reveal the artwork; missing ones stay covered. Duplicates are kept for trading, which is the next step (player-to-player piece trading is not live yet).
+- **Universal pieces:** select a missing piece, then use a Universal piece to fill it.
+- **Finish:** the first players to own every piece take the winner slots, in order; later finishers are recorded too. The leaderboard shows places, then progress.
+- While registration is open the board says how many places are left and checks every 20 seconds, so it opens by itself when the round goes live.

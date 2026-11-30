@@ -12,6 +12,7 @@ import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionOpening } from "@/components/collection-opening";
 import { WalletPage } from "@/components/wallet-page";
 import { PlayerCommunity, PlayerNotificationBell, FollowingUpdates } from "@/components/player-community";
+import { LiveBoard } from "@/components/live-board";
 import { P2PMarket } from "@/components/p2p-market";
 import { JoinCompetition } from "@/components/join-competition";
 import { LiveCreate } from "@/components/live-create";
@@ -256,7 +257,9 @@ export function LiveRyvoApp({
                 Getting your game ready…
               </div>
             ) : (
-              <>
+              boardView && detail ? (
+                <LiveBoard competition={detail} user={user} onChanged={() => setRetry(value => value + 1)} />
+              ) : <>
                 <BackLink href="/explore" ariaLabel="Back to explore" />
                 {detail ? (
                   <section className="live-collection">

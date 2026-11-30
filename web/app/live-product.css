@@ -41,3 +41,17 @@
 .squad-rules article:nth-child(1) svg { color: var(--ryvo-green); background: color-mix(in srgb, var(--ryvo-green) 14%, transparent); }
 .squad-rules article:nth-child(2) svg { color: var(--ryvo-pink-soft); background: color-mix(in srgb, var(--ryvo-pink) 14%, transparent); }
 .squad-rules article:nth-child(3) svg { color: var(--ryvo-purple-soft); background: color-mix(in srgb, var(--ryvo-create) 26%, transparent); }
+
+/* Live board (components/live-board.tsx) */
+.app-shell .live-board .board-canvas-grid button.piece-revealed { animation: live-piece-reveal .9s cubic-bezier(.2,.8,.2,1); }
+@keyframes live-piece-reveal { 0% { transform: scale(.6); box-shadow: 0 0 0 0 var(--ryvo-green); } 60% { transform: scale(1.06); box-shadow: 0 0 0 10px color-mix(in srgb, var(--ryvo-green) 0%, transparent); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .app-shell .live-board .board-canvas-grid button.piece-revealed { animation: none; } }
+.app-shell .live-draw-card { margin-top: 18px; }
+.app-shell .live-draw-card .piece-draw-actions .primary:disabled { opacity: .7; }
+.app-shell .live-leaders { margin-top: 18px; }
+.live-leader-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.live-leader-list li { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #111211; color: #d9dcd5; font-size: 14px; }
+.live-leader-list li.is-you { background: color-mix(in srgb, var(--ryvo-green) 10%, #111211); }
+.live-leader-list b { color: #f5f5f3; }
+.live-leader-rank { font-weight: 800; color: var(--ryvo-pink-soft); }
+.live-trade-note { margin: 14px 0 0; }
