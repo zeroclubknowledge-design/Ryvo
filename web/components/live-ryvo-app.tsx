@@ -258,7 +258,7 @@ export function LiveRyvoApp({
               </div>
             ) : (
               boardView && detail ? (
-                <LiveBoard competition={detail} user={user} registered={Boolean(state?.boards[detail.id])} onChanged={() => setRetry(value => value + 1)} />
+                <LiveBoard key={`${detail.id}:${user?.id ?? "guest"}`} competition={detail} user={user} registered={Boolean(state?.boards[detail.id])} onChanged={() => setRetry(value => value + 1)} />
               ) : <>
                 <BackLink href="/explore" ariaLabel="Back to explore" />
                 {detail ? (
@@ -327,7 +327,7 @@ export function LiveRyvoApp({
                         the next challenge.
                       </h2>
                       <p>Your artwork. Your community. One complete picture.</p>
-                      <Link href="/create">
+                      <Link className="pill-link" href="/create">
                         Create a competition
                         <Icon name="arrow" />
                       </Link>
@@ -362,7 +362,7 @@ export function LiveRyvoApp({
                             {competition.joined} / {competition.capacity} players · {competition.total} pieces
                           </p>
                           <b>{money(competition.prize)} prize pool</b>
-                          <span>
+                          <span className="pill-link">
                             View challenge <Icon name="arrow" />
                           </span>
                         </Link>
@@ -395,7 +395,7 @@ export function LiveRyvoApp({
                         <Link className="live-game-card" href={`/board/${id}`} key={id}>
                           <h2>{catalog.find(competition => competition.id === id)?.title ?? "Your competition"}</h2>
                           <p>{pieces.length} unique pieces collected</p>
-                          <span>
+                          <span className="pill-link">
                             View board <Icon name="arrow" />
                           </span>
                         </Link>

@@ -90,7 +90,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
   }
 
   // Not registered yet (or signed out): registering and paying comes first.
-  const inGame = registered || !!state?.joined;
+  const inGame = state ? state.joined : registered;
   if (!user || !inGame) {
     return (
       <div className="dedicated-board-page live-board">
@@ -102,7 +102,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
           <div className="live-board-join-art"><Artwork theme={c.theme} /><span><Icon name="boards" /> {c.total} pieces · {c.winners.toLocaleString()} winner slots</span></div>
           <JoinCompetition competition={c} user={user} joined={false} onJoined={() => { refresh(); onChanged(); }} />
         </div>
-        <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
+        <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link className="pill-link" href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
       </div>
     );
   }
@@ -204,7 +204,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
         </section>
       )}
       <p className="piece-inventory-note live-trade-note">Trading extra pieces with other players is coming next. Keep your duplicates — they’ll be tradeable on this board.</p>
-      <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
+      <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link className="pill-link" href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
     </div>
   );
 }

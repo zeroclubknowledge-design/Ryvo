@@ -56,8 +56,8 @@ export async function payCompetition(
 }
 
 /** Finishes a payment the wallet already sent (e.g. while Ryvo was in the background). */
-export const resumeCompetitionPayment = (competitionId?: string) =>
-  post({ action: "resume", competitionId }) as Promise<{ status: string; competitionId?: string; credits?: number }>;
+export const resumeCompetitionPayment = (competitionId?: string, kind: "entry" | "launch" = "launch") =>
+  post({ action: "resume", competitionId, kind }) as Promise<{ status: string; competitionId?: string; credits?: number }>;
 
 export const stageLabel = (stage: PayStage | null) =>
   stage === "preparing" ? "Preparing payment…" : stage === "signing" ? "Approve in your wallet…" : stage === "confirming" ? "Confirming on Solana…" : "";

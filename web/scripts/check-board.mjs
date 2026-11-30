@@ -34,6 +34,11 @@ await service('select public.ryvo_settle_competition_payment($1,$2,$3) as data',
 const join = async (who) => { const p = await service('select public.ryvo_prepare_competition_payment($1,$2,$3,null,$4) as data', [who, 'entry', id, b58()]); await service('select public.ryvo_settle_competition_payment($1,$2,$3) as data', [p.id, b58() + b58(), b58()]); };
 const c = { competitionId: id };
 
+// An orphan board (or a creator’s artwork) must never grant paid entry.
+await db.query('insert into public.player_boards(user_id,competition_id,pieces) values($1,$2,$3)',[outsider,id,[0]]);
+assert.equal((await board(creator,'state',c)).joined,false,'Paying to launch is not paying to play');
+assert.equal((await board(outsider,'state',c)).joined,false,'Board storage is not proof of registration');
+await db.query('delete from public.player_boards where user_id=$1',[outsider]);
 await join(ada);
 let s = await board(ada, 'state', c);
 assert.deepEqual([s.joined, s.live, s.status, s.price, s.credits], [true, false, 'open', 200, 2000], 'Joined, waiting for places; 2,000 r/ issued, 200 r/ a draw');

@@ -125,7 +125,9 @@ export async function POST(req: Request) {
       let payment: Payment;
       if (body.action === 'resume') {
         // With no competition named, look for the newest unrecorded launch fee from the last day.
-        let query = serviceClient().from('ryvo_competition_payments').select('id,user_id,amount_micro,reference,status,competition_id,kind').eq('user_id', user.id);
+        // A creator’s paid launch is not a player’s paid entry. Recover only the requested purpose.
+        const kind = body.kind === 'launch' || body.kind === 'entry' ? body.kind : body.competitionId ? 'entry' : 'launch';
+        let query = serviceClient().from('ryvo_competition_payments').select('id,user_id,amount_micro,reference,status,competition_id,kind').eq('user_id', user.id).eq('kind', kind);
         query = body.competitionId
           ? query.eq('competition_id', String(body.competitionId)).in('status', ['pending', 'paid', 'refund_due'])
           : query.eq('kind', 'launch').eq('status', 'pending').gte('created_at', new Date(Date.now() - 86_400_000).toISOString());

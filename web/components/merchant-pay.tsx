@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/collection-art";
 import type { LaunchDraft } from "@/lib/competition-pay";
 import { market, OPEN, orderStatus, type MerchantOffer, type MerchantOrder } from "@/lib/merchant-market";
+import { supabase } from "@/lib/supabase";
 import { currencyDigits, localMoney } from "@/lib/solana-config";
 
 /* Pay for an entry or a launch by bank transfer to an approved merchant.
@@ -41,8 +42,13 @@ export function MerchantPay({ kind, competitionId, draft, amountMicro, disabled,
     let active = true;
     (async () => {
       try {
-        const mine = await market<MerchantOrder[]>("my-orders");
-        const current = mine.find((o) => o.kind === "fund" && o.competitionId === competitionId);
+        const [mine, payments] = await Promise.all([
+          market<MerchantOrder[]>("my-orders"),
+          supabase().from("ryvo_competition_payments").select("id").eq("competition_id", competitionId).eq("kind", kind),
+        ]);
+        if (payments.error) throw Error("Couldn’t check your registration payments. Please try again.");
+        const ids = new Set((payments.data ?? []).map(p => p.id));
+        const current = mine.find((o) => o.kind === "fund" && o.competitionId === competitionId && o.payment_id && ids.has(o.payment_id));
         if (!active) return;
         if (current && OPEN.includes(current.status)) { setOrder(current); return; }
         if (current?.status === "completed") { setOrder(null); onPaid({ status: current.note ? "refund_due" : "paid", competitionId }); return; }
@@ -56,7 +62,7 @@ export function MerchantPay({ kind, competitionId, draft, amountMicro, disabled,
     })();
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `order` is read only to explain a closed order.
-  }, [competitionId, amountMicro, revision]);
+  }, [competitionId, kind, amountMicro, revision]);
 
   // While an order is open, keep it live.
   useEffect(() => {

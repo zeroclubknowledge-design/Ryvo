@@ -43,7 +43,10 @@ assert.equal(comp.published, true); assert.equal(comp.definition.status, 'open')
 assert.equal(comp.definition.theme, `art:${art}`);
 assert.equal(comp.definition.creatorShare, 10, 'Creators earn a fixed 10% share');
 
+assert.equal((await db.query('select count(*)::int n from public.competition_entries where user_id=$1',[creator])).rows[0].n,0,'A paid creator launch never registers its creator as a player');
 const entry = await prepare(player, 'entry', id);
+assert.equal((await db.query('select count(*)::int n from public.competition_entries where user_id=$1',[player])).rows[0].n,0,'Preparing payment does not register a player');
+assert.equal((await db.query('select count(*)::int n from public.player_boards where user_id=$1',[player])).rows[0].n,0,'Preparing payment does not unlock a board');
 assert.equal(entry.amountMicro, 10000000, '$10 entry is 10 USDC');
 const joined = await settle(entry.id);
 assert.equal(joined.credits, 10000, '$10 issues 10,000 r/');
@@ -59,6 +62,7 @@ const after = (await db.query('select definition from public.competitions where 
 assert.equal(after.joined, 2); assert.equal(after.status, 'active', 'Filling capacity starts the round');
 assert.ok(after.endsAt, 'An active round has an end date');
 assert.equal((await settle(lateB.id)).status, 'refund_due', 'Paying after it filled is held for refund, not joined');
+assert.equal((await db.query('select count(*)::int n from public.competition_entries where user_id=$1',[creator])).rows[0].n,0,'A refund-due payment does not join the player');
 await assert.rejects(() => prepare(creator, 'entry', id), /closed/);
 
 console.log('Competition payment checks passed.');

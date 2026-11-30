@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { BackButton } from "@/components/back-button";
 import { Icon } from "@/components/collection-art";
 import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchant-pay";
 import { WalletConnectOptions } from "@/components/wallet-page";
@@ -16,7 +17,7 @@ type Props = { competition: Competition; user: User | null; joined: boolean; onJ
 
 export function JoinCompetition(props: Props) {
   return (
-<JoinPanel {...props} />
+<JoinPanel key={`${props.competition.id}:${props.user?.id ?? "guest"}`} {...props} />
   );
 }
 
@@ -25,12 +26,13 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
   const [stage, setStage] = useState<PayStage | null>(null);
   const [error, setError] = useState("");
   const [result, setResult] = useState<"joined" | "refund" | null>(null);
+  const [checkout, setCheckout] = useState(false);
   const [method, setMethod] = useState<PayMethod>("wallet");
   // An entry the wallet already sent is finished as soon as the page opens again.
   useEffect(() => {
     if (!user || joined) return;
     let active = true;
-    resumeCompetitionPayment(c.id)
+    resumeCompetitionPayment(c.id, "entry")
       .then((r) => { if (!active) return; if (r.status === "paid") { setResult("joined"); onJoined(); } else if (r.status === "refund_due") setResult("refund"); })
       .catch(() => {});
     return () => { active = false; };
@@ -47,7 +49,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
       if (paid.status === "paid") { setResult("joined"); onJoined(); }
       else if (paid.status === "refund_due") setResult("refund");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Joining failed. No USDC was taken.");
+      setError(e instanceof Error ? e.message : "Registration could not be confirmed. Check your payment status before trying again.");
     } finally {
       setStage(null);
     }
@@ -92,13 +94,21 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
     return (
       <section className="jc">
         {head}{meter}
-        <Link className="primary jc-cta" href={`/signin?next=/collection/${c.id}`}>Sign in to join <Icon name="arrow" /></Link>
+        <Link className="primary jc-cta" href={`/signin?next=/collection/${c.id}`}>Sign in to register <Icon name="arrow" /></Link>
       </section>
     );
   }
+  if (!checkout) return (
+    <section className="jc" aria-labelledby="jc-register-title">
+      <h2 id="jc-register-title" className="jc-title">Make your first move.</h2>
+      {head}{meter}
+      <button type="button" className="primary jc-cta" onClick={() => setCheckout(true)}>Register &amp; pay {money(c.fee)} <Icon name="arrow" /></button>
+      <p className="jc-fine">Choose USDC wallet or bank transfer next. Your board unlocks only after payment is confirmed. Piece draws open when registration fills.</p>
+    </section>
+  );
   return (
     <section className="jc" aria-labelledby="jc-title">
-      <h2 id="jc-title" className="jc-sr">Join {c.title}</h2>
+      <h2 id="jc-title" className="jc-title">Complete your registration.</h2>
       {head}{meter}
       <PayMethodTabs value={method} onChange={(m) => { setError(""); setMethod(m); }} />
       {method === "merchant" ? (
@@ -108,16 +118,17 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
         <>
           <p className="jc-wallet"><span className="lc-dot" aria-hidden="true" />Paying {money(c.fee)} USDC from {shortAddress(publicKey.toBase58())}</p>
           <button className="primary jc-cta" onClick={() => void join()} disabled={!!stage || !signTransaction}>
-            {stage ? stageLabel(stage) : <>Pay {money(c.fee)} & join <Icon name="arrow" /></>}
+            {stage ? stageLabel(stage) : <>Pay {money(c.fee)} & register <Icon name="arrow" /></>}
           </button>
         </>
       ) : (
         <div className="jc-connect">
-          <p>Connect the Solana wallet you’ll pay from.</p>
+          <p>Connect the Solana wallet you’ll pay from, then approve your registration payment.</p>
           <WalletConnectOptions />
         </div>
       )}
       {error && <p className="lc-error" role="alert">{error}</p>}
+      {!stage && <BackButton ariaLabel="Back to registration" onClick={() => setCheckout(false)} />}
       {method === "wallet" && <p className="jc-fine">Paid in USDC on Solana to Ryvo. A small SOL network fee applies.</p>}
     </section>
   );

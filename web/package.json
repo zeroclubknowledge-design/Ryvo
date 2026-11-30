@@ -14,6 +14,7 @@
     "test:economy": "node scripts/check-economy.mjs",
     "test:referrals": "node scripts/check-referrals.mjs",
     "test:merchants": "node scripts/check-merchants.mjs",
+    "test:registration": "node scripts/check-registration.mjs",
     "test:board": "node scripts/check-board.mjs",
     "test:wallet": "node scripts/check-wallet-connection.mjs",
     "test:following": "node scripts/check-following.mjs",

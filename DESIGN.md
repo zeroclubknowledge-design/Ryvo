@@ -213,3 +213,8 @@ Profile links to Players, with Discover, Following and Followers filters. Public
 - **Universal pieces:** select a missing piece, then use a Universal piece to fill it.
 - **Finish:** the first players to own every piece take the winner slots, in order; later finishers are recorded too. The leaderboard shows places, then progress.
 - While registration is open the board says how many places are left and checks every 20 seconds, so it opens by itself when the round goes live.
+
+
+## Paid competition entry
+
+A player sees **Register & pay [amount]** before checkout. Checkout offers USDC wallet and manually verified bank transfer; only a confirmed entry reveals **Open your board**. Creator launch payments are a different purpose and never count as player registrations. Wallet recovery filters both account and purpose; merchant order recovery checks the linked payment purpose too. The board list is built from paid competition entries, not standalone board rows. A direct board URL shows registration until entry is confirmed. Key the entry/board surfaces by competition and account so success cannot carry between players or games. Verify with `npm run test:registration`, `npm run test:competitions`, `npm run test:board` and `npm run test:merchants`.
