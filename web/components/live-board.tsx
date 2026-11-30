@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BackLink } from "@/components/back-button";
 import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionViewSwitch } from "@/components/collection-view-switch";
+import { JoinCompetition } from "@/components/join-competition";
 import { fragmentLayout, money, type Competition } from "@/lib/demo";
 import { supabase } from "@/lib/supabase";
 
@@ -34,7 +35,7 @@ const label = (i: number) => String(i + 1).padStart(2, "0");
 const credit = (n: number) => `${Number(n).toLocaleString()} r/`;
 const daysLeft = (endsAt: string | null) => (endsAt ? Math.max(0, Math.ceil((new Date(endsAt).getTime() - Date.now()) / 86_400_000)) : null);
 
-export function LiveBoard({ competition: c, user, onChanged }: { competition: Competition; user: User | null; onChanged: () => void }) {
+export function LiveBoard({ competition: c, user, registered, onChanged }: { competition: Competition; user: User | null; registered: boolean; onChanged: () => void }) {
   const [state, setState] = useState<BoardState | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"" | "draw" | "universal">("");
@@ -65,7 +66,7 @@ export function LiveBoard({ competition: c, user, onChanged }: { competition: Co
   const unique = counts.filter((n) => n > 0).length;
   const extras = counts.reduce((sum, n) => sum + Math.max(0, n - 1), 0);
   const percent = Math.round((unique / c.total) * 100);
-  const lock = !state ? "Loading your board" : !state.joined ? "Join this competition first" : state.ended ? "This round has ended"
+  const lock = !state ? "Loading your board" : state.ended ? "This round has ended"
     : !state.live ? "Draws open when every place is filled" : state.remaining < 1 ? "Every piece has been drawn" : "";
   const short = state && state.credits < state.price;
   const days = daysLeft(state?.endsAt ?? null);
@@ -88,12 +89,20 @@ export function LiveBoard({ competition: c, user, onChanged }: { competition: Co
     finally { setBusy(""); }
   }
 
-  if (!user) {
+  // Not registered yet (or signed out): registering and paying comes first.
+  const inGame = registered || !!state?.joined;
+  if (!user || !inGame) {
     return (
-      <div className="dedicated-board-page">
-        <BackLink href={`/collection/${c.id}`} ariaLabel="Back to the collectible" />
-        <section className="board-market-empty"><Icon name="boards" /><h3>Sign in to open your board.</h3><p>Your pieces and progress are saved to your account.</p>
-          <Link className="primary" href={`/signin?next=/board/${c.id}`}>Sign in <Icon name="arrow" /></Link></section>
+      <div className="dedicated-board-page live-board">
+        <nav className="collection-breadcrumb" aria-label="Breadcrumb"><BackLink href={`/collection/${c.id}`} ariaLabel="Back to the collectible" /><span>/</span><Link href={`/collection/${c.id}`}>{c.title}</Link><span>/</span><b>Your board</b></nav>
+        <header className="board-page-title">
+          <div><h1>{c.title}<span>.</span></h1><p>Register to get your board and {credit(c.fee * 10)} to collect its {c.total} pieces.</p></div>
+        </header>
+        <div className="live-board-join">
+          <div className="live-board-join-art"><Artwork theme={c.theme} /><span><Icon name="boards" /> {c.total} pieces · {c.winners.toLocaleString()} winner slots</span></div>
+          <JoinCompetition competition={c} user={user} joined={false} onJoined={() => { refresh(); onChanged(); }} />
+        </div>
+        <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
       </div>
     );
   }
@@ -110,7 +119,7 @@ export function LiveBoard({ competition: c, user, onChanged }: { competition: Co
       </header>
 
       {state && !state.live && !state.ended && (
-        <div className="round-waiting-note"><Icon name="time" /><p>{state.joined
+        <div className="round-waiting-note"><Icon name="time" /><p>{inGame
           ? `You’re in. Draws open when all ${c.capacity.toLocaleString()} places fill — ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} so far. Your ${credit(c.fee * 10)} stays in your wallet until then, and the one-month clock starts when the round goes live.`
           : `Registration is open: ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} places filled.`}</p></div>
       )}
@@ -140,7 +149,6 @@ export function LiveBoard({ competition: c, user, onChanged }: { competition: Co
             })}
           </div>
           <div className="board-canvas-footer"><div><span>{unique} collected</span><span>{extras} extra {extras === 1 ? "copy" : "copies"}</span><span>{c.total - unique} missing</span></div></div>
-          {state && !state.joined && <div className="board-preview-note"><p><Link href={`/collection/${c.id}`}>Join this competition</Link> to get {credit(c.fee * 10)} and start collecting.</p></div>}
         </section>
 
         <aside className="board-action-column">

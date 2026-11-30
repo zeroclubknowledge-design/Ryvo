@@ -258,7 +258,7 @@ export function LiveRyvoApp({
               </div>
             ) : (
               boardView && detail ? (
-                <LiveBoard competition={detail} user={user} onChanged={() => setRetry(value => value + 1)} />
+                <LiveBoard competition={detail} user={user} registered={Boolean(state?.boards[detail.id])} onChanged={() => setRetry(value => value + 1)} />
               ) : <>
                 <BackLink href="/explore" ariaLabel="Back to explore" />
                 {detail ? (
