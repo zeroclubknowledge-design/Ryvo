@@ -192,7 +192,7 @@ function WalletHero({ ref, balances, error, loading, refresh, hidden, onToggleHi
                 <Menu.Popup className="wl-menu">
                   <Menu.Item className="wl-menu-item" onClick={onReceive}>Receive</Menu.Item>
                   <Menu.Item className="wl-menu-item" onClick={() => void copy()}>Copy address</Menu.Item>
-                  <Menu.Item className="wl-menu-item" render={<a href={`https://solscan.io/account/${address}${SOLANA_NETWORK === "devnet" ? "?cluster=devnet" : ""}`} target="_blank" rel="noreferrer" />}>View on Solscan ↗</Menu.Item>
+                  <Menu.Item className="wl-menu-item" render={<a href={`https://solscan.io/account/${address}${SOLANA_NETWORK === "devnet" ? "?cluster=devnet" : ""}`} target="_blank" rel="noreferrer" />}>View on Solscan</Menu.Item>
                   <Menu.Item className="wl-menu-item is-danger" onClick={() => void disconnect()}>Disconnect</Menu.Item>
                 </Menu.Popup>
               </Menu.Positioner>

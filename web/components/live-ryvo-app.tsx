@@ -226,7 +226,7 @@ export function LiveRyvoApp({
             <b>Ryvo</b>
           </Link>
           <div className="breadcrumb">
-            Your next round awaits <span>↗</span>
+            Your next round awaits
           </div>
           <div className="top-actions">
             <Link className="balance-pill" href="/wallet">

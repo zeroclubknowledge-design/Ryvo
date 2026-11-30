@@ -112,3 +112,21 @@ html[data-splash="out"] .pwa-splash .ryvo-loader-center { animation: pwa-logo-ou
 /* No preview of the logo: the splash starts blank and the ink pass draws it. */
 .pwa-splash .ryvo-loader-outline { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .pwa-splash .ryvo-loader-outline { opacity: 0; } }
+
+/* Rounded link buttons. Text links ("View challenge", "See all", "View collectible")
+   are pills instead of text with a trailing arrow; buttons centre their label. */
+.pill-link.pill-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: auto; height: auto; min-height: 40px; padding: 0 18px;
+  border-radius: 999px; border: 1px solid rgb(255 255 255 / .16); background: rgb(255 255 255 / .07);
+  color: #f5f5f3; font-size: 13px; font-weight: 650; line-height: 1; letter-spacing: 0;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 120ms ease-out;
+}
+@media (hover: hover) { .pill-link.pill-link:hover { background: rgb(255 255 255 / .13); border-color: rgb(255 255 255 / .26); } }
+a:hover .pill-link.pill-link { background: rgb(255 255 255 / .13); }
+.pill-link.pill-link:active { transform: scale(.97); }
+.pill-link.pill-link:focus-visible { outline: 2px solid var(--ryvo-green); outline-offset: 2px; }
+.live-game-card > .pill-link.pill-link { justify-self: start; align-self: start; width: fit-content; }
+.board-back-to-info .pill-link.pill-link { margin-left: auto; }
+.primary.primary, .secondary.secondary { justify-content: center; }

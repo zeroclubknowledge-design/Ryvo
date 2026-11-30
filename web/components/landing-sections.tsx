@@ -107,7 +107,7 @@ function WalletCard() {
         <li><b>Connect to Ryvo</b><span>Open Ryvo, tap Connect and approve in Phantom.</span></li>
       </ol>
       <a className="lx-wallet-cta" href={PHANTOM_DOWNLOAD} target="_blank" rel="noopener noreferrer">
-        Get Phantom <span aria-hidden="true">↗</span>
+        Get Phantom
       </a>
       <small>Opens phantom.com. Ryvo merchants and payouts use Phantom.</small>
     </aside>
@@ -135,7 +135,7 @@ export function StartSteps() {
       <LandingPuzzle />
       <div className="lx-steps-cta">
         <Link className="primary" href="/explore">Find a challenge <Icon name="arrow" size={18} /></Link>
-        <a className="lx-ghost" href={PHANTOM_DOWNLOAD} target="_blank" rel="noopener noreferrer">Get Phantom ↗</a>
+        <a className="lx-ghost" href={PHANTOM_DOWNLOAD} target="_blank" rel="noopener noreferrer">Get Phantom</a>
       </div>
     </section>
   );
