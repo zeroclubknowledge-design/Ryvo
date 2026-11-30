@@ -21,7 +21,7 @@ export function JoinCompetition(props: Props) {
 }
 
 function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
-  const { publicKey, signTransaction, connected } = useWallet();
+  const {publicKey,signTransaction,sendTransaction, connected}=useWallet();
   const [stage, setStage] = useState<PayStage | null>(null);
   const [error, setError] = useState("");
   const [result, setResult] = useState<"joined" | "refund" | null>(null);
@@ -33,7 +33,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
     if (!publicKey || !signTransaction) return;
     setError("");
     try {
-      const paid = await payCompetition({ kind: "entry", competitionId: c.id, expectedMicro: c.fee * 10000 }, { publicKey, signTransaction }, setStage);
+      const paid = await payCompetition({ kind: "entry", competitionId: c.id, expectedMicro: c.fee * 10000 }, { publicKey, signTransaction, sendTransaction }, setStage);
       if (paid.status === "paid") { setResult("joined"); onJoined(); }
       else if (paid.status === "refund_due") setResult("refund");
     } catch (e) {

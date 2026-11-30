@@ -32,7 +32,7 @@ export function MerchantCryptoDesk({ admin = false }: { admin?: boolean }) {
 /* ---------------------------------------------------------------- merchant */
 
 function FloatDesk() {
-  const { publicKey, signTransaction, connected } = useWallet();
+  const {publicKey,signTransaction,sendTransaction, connected}=useWallet();
   const [data, setData] = useState<DeskData | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -76,7 +76,7 @@ function FloatDesk() {
           {connected && publicKey && signTransaction ? (
             <div className="mcd-inline">
               <label className="lc-field"><span>Add USDC from {shortAddress(publicKey.toBase58())}</span><input inputMode="decimal" value={add} placeholder="100.00" onChange={(e) => setAdd(e.target.value.replace(/[^\d.]/g, ""))} /></label>
-              <button className="primary" disabled={!!busy || addMicro < 1_000_000} onClick={() => void run("add", () => depositToTreasury({ kind: "float", amountMicro: addMicro }, { publicKey, signTransaction }, setStage).then(() => setAdd("")), "Float added. It’s ready to sell.")}>
+              <button className="primary" disabled={!!busy || addMicro < 1_000_000} onClick={() => void run("add", () => depositToTreasury({ kind: "float", amountMicro: addMicro }, { publicKey, signTransaction, sendTransaction }, setStage).then(() => setAdd("")), "Float added. It’s ready to sell.")}>
                 {busy === "add" && stage ? transferLabel(stage) : "Add float"}
               </button>
             </div>
@@ -198,7 +198,7 @@ function DeskOrder({ order: o, busy, act }: { order: MerchantOrder; busy: boolea
 /* ------------------------------------------------------------------ admin */
 
 function TreasuryDesk() {
-  const { publicKey, signTransaction } = useWallet();
+  const {publicKey,signTransaction,sendTransaction}=useWallet();
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -237,7 +237,7 @@ function TreasuryDesk() {
                   <span className="px-status is-paid">Queued</span>
                 </div>
                 <div className="mcd-order-actions">
-                  <button className="primary" disabled={!!busy || !isTreasury || !signTransaction} onClick={() => publicKey && signTransaction && void run(p.id, () => sendPayout(p.id, { publicKey, signTransaction }, setStage))}>
+                  <button className="primary" disabled={!!busy || !isTreasury || !signTransaction} onClick={() => publicKey && signTransaction && void run(p.id, () => sendPayout(p.id, { publicKey, signTransaction, sendTransaction }, setStage))}>
                     {busy === p.id && stage ? transferLabel(stage) : "Send with Phantom"}
                   </button>
                   <input className="mcd-sig" aria-label="Transaction signature" placeholder="…or paste the signature" value={sigs[p.id] ?? ""} onChange={(e) => setSigs({ ...sigs, [p.id]: e.target.value.trim() })} />

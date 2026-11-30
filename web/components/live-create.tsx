@@ -57,7 +57,7 @@ export function LiveCreate({ user, artist, onLaunched }: { user: User | null; ar
 }
 
 function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; artist: string; onLaunched: () => void; restore: boolean }) {
-  const { publicKey, signTransaction, connected } = useWallet();
+  const {publicKey,signTransaction,sendTransaction, connected}=useWallet();
   const [method, setMethod] = useState<PayMethod>("wallet");
   const [saved] = useState(() => (restore ? readDraft(user?.id) : null));
   const [step, setStep] = useState(() => Math.min(2, Math.max(0, saved?.step ?? 0)));
@@ -141,7 +141,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     try {
       const result = await payCompetition(
         { kind: "launch", competitionId, expectedMicro: launchFee * 10000, draft },
-        { publicKey, signTransaction },
+        { publicKey, signTransaction, sendTransaction },
         setStage,
       );
       if (result.status === "paid") { setLaunched(result.competitionId); onLaunched(); }

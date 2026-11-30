@@ -1,6 +1,5 @@
-import { Transaction, type PublicKey } from "@solana/web3.js";
-import { Buffer } from "buffer";
 import { supabase } from "@/lib/supabase";
+import { waitFor, walletSubmit, type PayWallet } from "@/lib/wallet-send";
 
 export type PayStage = "preparing" | "signing" | "confirming";
 export type PayResult = { status: string; competitionId: string; credits?: number; signature?: string };
@@ -22,8 +21,6 @@ async function post(body: Record<string, unknown>) {
   return result;
 }
 
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 /**
  * Launch or join with USDC: the server builds the transfer, the wallet signs
  * it, the server sends, confirms and records it. If confirmation is missed
@@ -31,25 +28,29 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export async function payCompetition(
   input: { kind: "launch" | "entry"; competitionId: string; draft?: LaunchDraft; expectedMicro: number },
-  wallet: { publicKey: PublicKey; signTransaction: (tx: Transaction) => Promise<Transaction> },
+  wallet: PayWallet,
   onStage: (stage: PayStage) => void,
 ): Promise<PayResult> {
   onStage("preparing");
   const prepared = await post({ action: "prepare", ...input, wallet: wallet.publicKey.toBase58() });
   onStage("signing");
-  const signed = await wallet.signTransaction(Transaction.from(Buffer.from(prepared.transaction, "base64")));
-  onStage("confirming");
   const paymentId = prepared.payment.id as string;
+  const result = await walletSubmit(prepared.transaction, wallet);
+  onStage("confirming");
+  const check = () => post({ action: "check", paymentId }) as Promise<PayResult>;
+  if ("sent" in result) {
+    // Phantom sent it: record it once Solana shows the exact transfer.
+    const found = await waitFor(check, (r) => r.status !== "pending");
+    if (found) return { ...found, signature: result.sent };
+    throw Error("Your payment is still confirming on Solana. It will be recorded automatically — check back in a minute.");
+  }
   try {
-    return await post({ action: "submit", paymentId, transaction: Buffer.from(signed.serialize()).toString("base64"), lastValidBlockHeight: prepared.lastValidBlockHeight });
+    return await post({ action: "submit", paymentId, transaction: result.signed, lastValidBlockHeight: prepared.lastValidBlockHeight });
   } catch (error) {
     // A 400 means the payment was refused before it was sent; anything else may have landed.
     if ((error as { status?: number }).status === 400) throw error;
-    for (let attempt = 0; attempt < 6; attempt++) {
-      await pause(5000);
-      const checked = await post({ action: "check", paymentId }).catch(() => null);
-      if (checked && checked.status !== "pending") return checked;
-    }
+    const found = await waitFor(check, (r) => r.status !== "pending", 6);
+    if (found) return found;
     throw Error("Your payment is still confirming on Solana. It will be recorded automatically — check back in a minute.");
   }
 }

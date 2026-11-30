@@ -31,7 +31,7 @@ function FundRow({ order: o }: { order: MerchantOrder }) {
 }
 
 function CashoutOrderCard({ order: o, onChanged }: { order: MerchantOrder; onChanged: () => void }) {
-  const { publicKey, signTransaction } = useWallet();
+  const {publicKey,signTransaction,sendTransaction}=useWallet();
   const [busy, setBusy] = useState("");
   const [stage, setStage] = useState<TransferStage | null>(null);
   const [error, setError] = useState("");
@@ -44,7 +44,7 @@ function CashoutOrderCard({ order: o, onChanged }: { order: MerchantOrder; onCha
   async function send() {
     if (!publicKey || !signTransaction) return;
     setBusy("send"); setError("");
-    try { await depositToTreasury({ kind: "cashout", orderId: o.id }, { publicKey, signTransaction }, setStage); onChanged(); }
+    try { await depositToTreasury({ kind: "cashout", orderId: o.id }, { publicKey, signTransaction, sendTransaction }, setStage); onChanged(); }
     catch (e) { setError(e instanceof Error ? e.message : "The transfer didn’t go through."); }
     finally { setBusy(""); setStage(null); }
   }

@@ -1,6 +1,5 @@
 import {supabase} from '@/lib/supabase';
-import {Transaction,type PublicKey} from '@solana/web3.js';
-import {Buffer} from 'buffer';
+import {waitFor,walletSubmit,type PayWallet} from '@/lib/wallet-send';
 import type {TransferStage} from '@/lib/merchant-market';
 export type ExchangeAsset='USDC'|'SOL'|'RYVO';
 export type ExchangeSide='buy'|'sell';
@@ -14,5 +13,11 @@ export const EXCHANGE_OPEN=['awaiting_payment','paid','awaiting_deposit','funded
 export const exchangeStatus=(status:string)=>({awaiting_payment:'Awaiting bank transfer',paid:'Merchant checking payment',awaiting_deposit:'Deposit needed',funded:'Funds held by Ryvo',accepted:'Merchant arranging payout',fiat_sent:'Check your bank',releasing:'Wallet payout queued',completed:'Completed',cancelled:'Cancelled',refunded:'Refunded',disputed:'Under review'}[status]??status);
 export async function exchange<T>(action:string,payload:Record<string,unknown>={}){const {data,error}=await supabase().rpc('ryvo_exchange',{action,payload});if(error)throw Error(error.code==='PGRST202'?'The new P2P markets need the latest Ryvo database update.':error.message);return data as T;}
 async function api<T>(body:Record<string,unknown>){const {data}=await supabase().auth.getSession();if(!data.session)throw Error('Sign in to continue.');const response=await fetch('/api/exchange',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session.access_token}`},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw Error(result.error||'Unable to verify the transfer.');return result as T;}
-export async function depositExchange(input:{asset:'USDC'|'SOL';units?:number;orderId?:string},wallet:{publicKey:PublicKey;signTransaction:(t:Transaction)=>Promise<Transaction>},onStage:(s:TransferStage)=>void){onStage('preparing');const prepared=await api<{deposit:{id:string;status:string};transaction?:string;lastValidBlockHeight?:number}>({action:'prepare',...input,wallet:wallet.publicKey.toBase58()});if(prepared.deposit.status==='confirmed')return;onStage('signing');const signed=await wallet.signTransaction(Transaction.from(Buffer.from(prepared.transaction!,'base64')));onStage('confirming');try{await api({action:'submit',depositId:prepared.deposit.id,transaction:Buffer.from(signed.serialize()).toString('base64'),lastValidBlockHeight:prepared.lastValidBlockHeight})}catch(error){const checked=await api<{status:string}>({action:'check',depositId:prepared.deposit.id}).catch(()=>null);if(checked?.status!=='confirmed')throw error;}}
+export async function depositExchange(input:{asset:'USDC'|'SOL';units?:number;orderId?:string},wallet:PayWallet,onStage:(s:TransferStage)=>void){
+ onStage('preparing');const prepared=await api<{deposit:{id:string;status:string};transaction?:string;lastValidBlockHeight?:number}>({action:'prepare',...input,wallet:wallet.publicKey.toBase58()});if(prepared.deposit.status==='confirmed')return;
+ onStage('signing');const result=await walletSubmit(prepared.transaction!,wallet);onStage('confirming');
+ const check=()=>api<{status:string}>({action:'check',depositId:prepared.deposit.id});
+ if('sent' in result){if(await waitFor(check,r=>r.status==='confirmed'))return;throw Error('Your deposit is still confirming on Solana. Tap Check deposit in a minute.');}
+ try{await api({action:'submit',depositId:prepared.deposit.id,transaction:result.signed,lastValidBlockHeight:prepared.lastValidBlockHeight})}catch(error){const checked=await check().catch(()=>null);if(checked?.status!=='confirmed')throw error;}
+}
 export const checkExchangeDeposit=(orderId:string)=>api<{status:string}>({action:'check-order',orderId});
