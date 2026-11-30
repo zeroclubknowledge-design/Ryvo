@@ -60,7 +60,12 @@ export async function findTransfer(signature: string, to: PublicKey, amount: big
     if (info.destination !== ataOf(to).toBase58() || String(value) !== amount.toString()) continue;
     if (ix.parsed.type === 'transferChecked' && info.mint !== mint.toBase58()) continue;
     if (opts.from && info.source !== ataOf(opts.from).toBase58()) continue;
-    return info.authority as string;
+    // The reference key rides on the transfer, so parsers report the owner as
+    // "multisigAuthority" (with the reference as a pseudo-signer). Either way
+    // the owner must have actually signed this transaction.
+    const owner = (info.authority ?? info.multisigAuthority) as string | undefined;
+    if (!owner || !tx.transaction.message.accountKeys.some((k) => k.signer && k.pubkey.toBase58() === owner)) continue;
+    return owner;
   }
   return null;
 }

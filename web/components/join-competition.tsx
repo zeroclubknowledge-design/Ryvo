@@ -3,12 +3,12 @@
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/collection-art";
 import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchant-pay";
 import { WalletConnectOptions } from "@/components/wallet-page";
-import { payCompetition, stageLabel, type PayStage } from "@/lib/competition-pay";
+import { payCompetition, resumeCompetitionPayment, stageLabel, type PayStage } from "@/lib/competition-pay";
 import { money, type Competition } from "@/lib/demo";
 import { shortAddress } from "@/lib/solana-config";
 
@@ -26,6 +26,16 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
   const [error, setError] = useState("");
   const [result, setResult] = useState<"joined" | "refund" | null>(null);
   const [method, setMethod] = useState<PayMethod>("wallet");
+  // An entry the wallet already sent is finished as soon as the page opens again.
+  useEffect(() => {
+    if (!user || joined) return;
+    let active = true;
+    resumeCompetitionPayment(c.id)
+      .then((r) => { if (!active) return; if (r.status === "paid") { setResult("joined"); onJoined(); } else if (r.status === "refund_due") setResult("refund"); })
+      .catch(() => {});
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per competition and account.
+  }, [user?.id, c.id, joined]);
   const placesLeft = Math.max(0, c.capacity - c.joined);
   const credits = c.fee * 10;
 

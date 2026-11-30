@@ -37,7 +37,7 @@ export async function payCompetition(
   const paymentId = prepared.payment.id as string;
   const result = await walletSubmit(prepared.transaction, wallet);
   onStage("confirming");
-  const check = () => post({ action: "check", paymentId }) as Promise<PayResult>;
+  const check = () => post({ action: "check", paymentId, signature: "sent" in result ? result.sent : undefined }) as Promise<PayResult>;
   if ("sent" in result) {
     // Phantom sent it: record it once Solana shows the exact transfer.
     const found = await waitFor(check, (r) => r.status !== "pending");
@@ -54,6 +54,10 @@ export async function payCompetition(
     throw Error("Your payment is still confirming on Solana. It will be recorded automatically — check back in a minute.");
   }
 }
+
+/** Finishes a payment the wallet already sent (e.g. while Ryvo was in the background). */
+export const resumeCompetitionPayment = (competitionId?: string) =>
+  post({ action: "resume", competitionId }) as Promise<{ status: string; competitionId?: string; credits?: number }>;
 
 export const stageLabel = (stage: PayStage | null) =>
   stage === "preparing" ? "Preparing payment…" : stage === "signing" ? "Approve in your wallet…" : stage === "confirming" ? "Confirming on Solana…" : "";

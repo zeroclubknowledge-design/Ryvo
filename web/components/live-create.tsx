@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Artwork, Icon, storedArtworkUrl } from "@/components/collection-art";
 import { WalletConnectOptions } from "@/components/wallet-page";
 import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchant-pay";
-import { payCompetition, stageLabel, type LaunchDraft, type PayStage } from "@/lib/competition-pay";
+import { payCompetition, resumeCompetitionPayment, stageLabel, type LaunchDraft, type PayStage } from "@/lib/competition-pay";
 import { fragmentLayout, money, type Competition } from "@/lib/demo";
 import { useEconomics } from "@/lib/use-economics";
 import { entrySplit } from "@/lib/economics";
@@ -81,6 +81,19 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   const mine = useMine(user, launched);
   // A launch paid while the app was in the background shows as done on return.
   const done = launched ?? (mine.some((m) => m.id === competitionId) ? competitionId : null);
+
+  // A launch fee the wallet already sent (e.g. while Ryvo was in the background)
+  // is finished here as soon as the page opens again.
+  useEffect(() => {
+    if (!user || done) return;
+    let active = true;
+    resumeCompetitionPayment(competitionId)
+      .then((r) => (r.status === "none" ? resumeCompetitionPayment() : r))
+      .then((r) => { if (active && r.status === "paid") { setLaunched(r.competitionId ?? competitionId); onLaunched(); } })
+      .catch(() => {});
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per draft and account.
+  }, [user?.id, competitionId]);
 
   useEffect(() => {
     if (!user) return;

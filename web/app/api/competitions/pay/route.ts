@@ -55,7 +55,9 @@ async function verifyOnChain(signature: string, payment: Payment) {
     if (!('parsed' in ix) || ix.program !== 'spl-token' || ix.parsed?.type !== 'transferChecked') continue;
     const info = ix.parsed.info;
     if (info.destination === treasuryAta.toBase58() && info.mint === mint.toBase58() && info.tokenAmount?.amount === String(payment.amount_micro)) {
-      return info.authority as string;
+      // With the reference key on the transfer, parsers report the owner as multisigAuthority.
+      const owner = (info.authority ?? info.multisigAuthority) as string | undefined;
+      if (owner && tx.transaction.message.accountKeys.some((k) => k.signer && k.pubkey.toBase58() === owner)) return owner;
     }
   }
   return null;
@@ -117,9 +119,26 @@ export async function POST(req: Request) {
       return Response.json({ ...result, signature }, { headers });
     }
 
-    if (body.action === 'check') {
-      const payment = await loadPayment(body.paymentId, user.id);
+    if (body.action === 'check' || body.action === 'resume') {
+      // resume: finish the newest pending payment for this competition, e.g. after
+      // the wallet app sent it while Ryvo was in the background.
+      let payment: Payment;
+      if (body.action === 'resume') {
+        // With no competition named, look for the newest unrecorded launch fee from the last day.
+        let query = serviceClient().from('ryvo_competition_payments').select('id,user_id,amount_micro,reference,status,competition_id,kind').eq('user_id', user.id);
+        query = body.competitionId
+          ? query.eq('competition_id', String(body.competitionId)).in('status', ['pending', 'paid', 'refund_due'])
+          : query.eq('kind', 'launch').eq('status', 'pending').gte('created_at', new Date(Date.now() - 86_400_000).toISOString());
+        const { data } = await query.order('created_at', { ascending: false }).limit(1).maybeSingle();
+        if (!data) return Response.json({ status: 'none' }, { headers });
+        payment = data as Payment;
+      } else payment = await loadPayment(body.paymentId, user.id);
       if (payment.status !== 'pending') return Response.json({ status: payment.status, competitionId: payment.competition_id }, { headers });
+      // The wallet told us its signature: check that one first, without a search.
+      if (typeof body.signature === 'string' && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(body.signature)) {
+        const payer = await verifyOnChain(body.signature, payment);
+        if (payer) return Response.json({ ...(await settle(payment, body.signature, payer)), signature: body.signature }, { headers });
+      }
       const signatures = await connection.getSignaturesForAddress(new PublicKey(payment.reference), { limit: 10 }, 'confirmed');
       for (const item of signatures) {
         if (item.err) continue;
