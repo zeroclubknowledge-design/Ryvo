@@ -21,6 +21,7 @@ import "./p2p.css";
 import "./community.css";
 import "./exchange.css";
 import "./pwa.css";
+import "./pro.css";
 import { PwaSetup } from "@/components/pwa-setup";
 import { PwaSplash } from "@/components/pwa-splash";
 import { SPLASH_BOOT } from "@/lib/pwa-splash-boot";

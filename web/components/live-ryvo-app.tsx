@@ -17,6 +17,8 @@ import { P2PMarket } from "@/components/p2p-market";
 import { JoinCompetition } from "@/components/join-competition";
 import { LiveCreate } from "@/components/live-create";
 import { UniversalMarket } from "@/components/universal-pieces";
+import { ProPage, ProPopup } from "@/components/ryvo-pro";
+import { applyRememberedReferral } from "@/lib/referral";
 import { LiquidGlass } from "@/components/premium/liquid-glass";
 import { EditProfile } from "@/components/edit-profile";
 import { NavigationFeedback } from "@/components/navigation-feedback";
@@ -49,7 +51,8 @@ type View =
   | "players"
   | "profile"
   | "create"
-  | "edit-profile";
+  | "edit-profile"
+  | "pro";
 
 type Live = {
   userId: string | null;
@@ -141,6 +144,15 @@ export function LiveRyvoApp({
       unsubscribe?.();
     };
   }, [retry]);
+
+  // An invite link remembered before sign-up is applied once the player is signed in.
+  const signedInId = account?.id;
+  const signedInName = String(account?.user_metadata?.username ?? "");
+  useEffect(() => {
+    if (!signedInId) return;
+    void applyRememberedReferral(signedInId, signedInName, (code) =>
+      Promise.resolve(supabase().rpc("ryvo_apply_referral", { code })));
+  }, [signedInId, signedInName]);
 
   const currentId = account !== undefined ? (account?.id ?? null) : (cached?.userId ?? null);
   const data: Live | null =
@@ -239,6 +251,7 @@ export function LiveRyvoApp({
             </Link>
           </div>
         </header>
+        {initialView !== "pro" && <ProPopup user={user} />}
         <main id="ryvo-content" tabIndex={-1}>
           {collectionId && <CollectionOpening key={collectionId} board={boardView} />}
 
@@ -511,6 +524,8 @@ export function LiveRyvoApp({
               {initialView === "referrals" && (
                 <ReferralsPage username={user?.user_metadata.username ?? ""} players={players} />
               )}
+
+              {initialView === "pro" && <ProPage key={user?.id ?? "guest"} user={user} />}
             </>
           )}
         </main>

@@ -7,6 +7,7 @@ import { useEconomics } from "@/lib/use-economics";
 import { Icon } from "@/components/collection-art";
 import { POPULATION_TIERS, populationTierFor } from "@/lib/levels";
 import { supabase } from "@/lib/supabase";
+import { ReferralCodeBox } from "@/components/referral-code-box";
 
 /** The player's real referral numbers, from the database. */
 function ReferralStats() {
@@ -76,6 +77,7 @@ export function ReferralsPage({ username, players }: { username: string; players
 
       {economicsError&&<p className="error" role="alert">{economicsError}</p>}
       {!economics&&<p className="subheading">The five phases below are the programme rules. The current rate is loading.</p>}
+      {username && <ReferralCodeBox username={username} />}
       <section className="squad-hero">
         <div>
           <p className="eyebrow">YOUR REFERRAL RATE</p>

@@ -28,3 +28,16 @@ export function referredBy(ownUsername: string) {
     return undefined;
   }
 }
+
+/**
+ * After sign-up, a remembered invite is applied once per account (until the
+ * player's first paid entry, ryvo_apply_referral). Errors are ignored: the
+ * player can still type a code in the referral box.
+ */
+export async function applyRememberedReferral(userId: string, ownUsername: string, apply: (code: string) => Promise<unknown>) {
+  const code = referredBy(ownUsername);
+  if (!code) return;
+  const done = `ryvo-referral-applied:${userId}`;
+  try { if (localStorage.getItem(done)) return; localStorage.setItem(done, "1"); } catch { return; }
+  await apply(code).catch(() => undefined);
+}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { Icon } from "@/components/collection-art";
 import { LandingPuzzle } from "@/components/landing-puzzle";
@@ -160,8 +160,8 @@ export function LandingFaq() {
     <section className="lx-section lx-faq" id="faq" aria-labelledby="lx-faq-title">
       <div className="ryvo-section-title"><h2 id="lx-faq-title">GOOD<br />QUESTIONS.</h2></div>
       <div className="lx-faq-list">
-        {faqs.map(([q, a]) => (
-          <details key={q}>
+        {faqs.map(([q, a], i) => (
+          <details key={q} className="glow-card" style={{ "--faq-i": i } as CSSProperties}>
             <summary>{q}<span aria-hidden="true" /></summary>
             <p>{a}</p>
           </details>

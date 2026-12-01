@@ -13,7 +13,8 @@ await db.exec(`create role anon; create role authenticated; create role service_
  create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name,'/') $$;
  grant usage on schema auth,public,storage to anon,authenticated,service_role; grant execute on function auth.uid() to anon,authenticated;`);
 const dir = new URL('../../supabase/migrations/', import.meta.url);
-for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql') && !f.includes('202611280015')).sort()) await db.exec(await readFile(new URL(file, dir), 'utf8'));
+const files = (await readdir(dir)).filter(f => f.endsWith('.sql')).sort();
+for (const file of files.filter(f => f < '202611280015')) await db.exec(await readFile(new URL(file, dir), 'utf8'));
 
 
 
@@ -26,6 +27,8 @@ const oldPayment=(await db.query(`insert into public.ryvo_competition_payments(u
 await db.query(`insert into public.ryvo_entry_splits(payment_id,competition_id,creator_id,amount_micro,winners_micro,creator_micro,ryvo_micro,referral_micro,referrer_id,pool_micro,winner_share) values($1,'legacy-economy',$2,10000000,2340000,1000000,5000000,2500000,$3,1660000,23.4)`,[oldPayment,creator,referrer]);
 await db.exec(await readFile(new URL('../../supabase/migrations/202611280015_economic_phases.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611280015_economic_phases.sql',import.meta.url),'utf8'));
+// Later migrations build on 0015, so they run after it, as they do in Supabase.
+for (const file of files.filter(f => f > '202611280015_economic_phases.sql')) await db.exec(await readFile(new URL(file, dir), 'utf8'));
 const legacy=(await db.query('select * from public.ryvo_entry_splits where payment_id=$1',[oldPayment])).rows[0];assert.equal(legacy.winners_micro,2340000);assert.equal(legacy.referral_micro,2500000);assert.equal(legacy.economy_version,1);
 const cases=[[0,1,50,30,10],[1,1,50,30,10],[1000,1,50,30,10],[1001,2,40,30,20],[10000,2,40,30,20],[10001,3,30,40,20],[100000,3,30,40,20],[100001,4,20,40,30],[1000000,4,20,40,30],[1000001,5,10,40,40]];
 for(const [users,phase,r,w,ry] of cases){const e=(await db.query('select public.ryvo_economics_for_users($1) data',[users])).rows[0].data;assert.deepEqual([e.phase,e.referrals,e.winners,e.creator,e.ryvo],[phase,r,w,10,ry]);assert.equal(e.referrals+e.winners+e.creator+e.ryvo,100);}

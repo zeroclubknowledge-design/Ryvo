@@ -224,3 +224,17 @@ Settlement runs once per competition (`ryvo_board_settle`, recorded in `ryvo_boa
 ## Paid competition entry
 
 A player sees **Register & pay [amount]** before checkout. Checkout offers USDC wallet and manually verified bank transfer; only a confirmed entry reveals **Open your board**. Creator launch payments are a different purpose and never count as player registrations. Wallet recovery filters both account and purpose; merchant order recovery checks the linked payment purpose too. The board list is built from paid competition entries, not standalone board rows. A direct board URL shows registration until entry is confirmed. Key the entry/board surfaces by competition and account so success cannot carry between players or games. Verify with `npm run test:registration`, `npm run test:competitions`, `npm run test:board` and `npm run test:merchants`.
+
+## RYVO PRO early access
+
+1,000 seats at $10 USDC, paid to the Ryvo treasury like an entry (`/api/pro`, migration `202612010018`). Access lasts 90 days: the paid month plus 2 free months. Members get:
+- **A RYVO username** (3–20 of a–z, 0–9, `.`, `_`; unique, and never another player's profile name) to send and receive USDC with other active members. Sends go wallet to wallet on Solana: the server builds the exact transfer to the recipient's wallet (the wallet they paid PRO from), the sender's Phantom signs, and the transfer is recorded once found on-chain by its reference. Ryvo never holds the money.
+- **100 RYVO tokens** on joining, counted against the community allocation.
+- **20,000 RYVO Credit** at the start of each 30-day month, 3 times.
+- **An equal share of 5% of Ryvo's revenue** (its share of every paid entry plus launch fees) for each calendar month (UTC) they were active, paid to USDC earnings when the month ends.
+
+Grants and month-ends run on any PRO call, on app load and every 10 minutes through pg_cron where enabled. A payment that lands after the last seat is kept as `refund_due`. If the chosen username is claimed while a payment confirms, the member picks another on `/pro`.
+
+The PRO card (`components/ryvo-pro.tsx`) is 18px-rounded with a band of light travelling around its edge (`.glow-card` in `app/pro.css`: a rotating conic gradient cut to the border, plus a soft halo). It pops up once per sign-in session for non-members while seats remain; "Not now" hides it for 3 days. The landing FAQ cards use the same light, each in its own tone and pace. Reduced motion holds the light still.
+
+**Referral codes:** sign-up has an optional referral code field, filled in from an invite link. After sign-up, the Invite page shows a referral code box until the player's first paid entry (`ryvo_apply_referral`), and a remembered invite link is applied automatically once the player signs in. The first code linked stays. Tests: `npm run test:pro`.
