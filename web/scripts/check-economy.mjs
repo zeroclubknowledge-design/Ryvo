@@ -50,22 +50,20 @@ const report = await economy(admin, 'report');
 assert.equal(report.totals.entries, 2); assert.equal(report.totals.pool, 0); assert.equal(report.launchFees, launch.amountMicro);
 assert.equal(report.competitions[0].poolMicro, 0);
 
-// Universal pieces: everyone has a welcome piece; give the seller two more.
-for (const n of [1, 2]) await db.query(`insert into public.ryvo_universal_entitlements(user_id,source,source_reference,issued_at,expires_at) values($1,'referral',$2,now(),now()+interval '720 hours')`, [seller, `test:${n}`]);
+// Universal pieces: everyone has a welcome piece; give the seller eleven more.
+for (let n = 1; n <= 11; n++) await db.query(`insert into public.ryvo_universal_entitlements(user_id,source,source_reference,issued_at,expires_at) values($1,'referral',$2,now(),now()+interval '720 hours')`, [seller, `test:${n}`]);
 let state = await universal(seller, 'state');
-assert.equal(state.pieces.length, 3); assert.equal(Number(state.tokenRate), 1); assert.equal(state.usdCents, 50);
+assert.equal(state.pieces.length, 12); assert.equal(Number(state.tokenRate), 0.1); assert.equal(state.tokenBatch, 10); assert.equal(state.usdCents, 50);
 assert.deepEqual(state.competitions.map(c => c.id), [id]);
 
-// Token demand: target 1 conversion a day, so the second conversion beyond it halves the rate.
+// Tokens: 10 Universal pieces make 1 RYVO Token, whatever the demand.
 await economy(admin, 'save-settings', { tokenDemandTarget: 1, universalUsdCents: 75 });
-const t1 = await universal(seller, 'to-token', { id: state.pieces[0].id, expectedRate: 1 });
-assert.equal(t1.tokenMicro, 1_000_000);
-const t2 = await universal(seller, 'to-token', { id: state.pieces[1].id, expectedRate: 1 });
-assert.equal(Number(t2.rate), 1, 'At the target the rate is still normal');
-const buyerPiece = (await universal(buyer, 'state')).pieces[0];
-await assert.rejects(() => universal(buyer, 'to-token', { id: buyerPiece.id, expectedRate: 1 }), /rate changed to 0.5/);
-assert.equal(Number((await universal(buyer, 'state')).tokenRate), 0.5, 'Above the target, fewer tokens per piece');
-await assert.rejects(() => universal(seller, 'to-token', { id: state.pieces[0].id }), /no longer available/, 'A piece is spent once');
+const t1 = await universal(seller, 'to-token', {});
+assert.deepEqual([t1.tokenMicro, t1.pieces], [1_000_000, 10]);
+assert.equal((await universal(seller, 'state')).pieces.length, 2, 'Ten pieces were used');
+await assert.rejects(() => universal(seller, 'to-token', {}), /You need 10 Universal pieces/);
+await assert.rejects(() => universal(buyer, 'to-token', {}), /You have 1/);
+await assert.rejects(() => universal(seller, 'to-usd', { id: state.pieces[0].id }), /no longer available/, 'A piece is spent once');
 
 // USD swap at the admin price.
 const usdPiece = (await universal(creator, 'state')).pieces[0];

@@ -6,12 +6,14 @@ import { Icon } from "@/components/collection-art";
 import { RyvoSelect } from "@/components/ryvo-select";
 import { supabase } from "@/lib/supabase";
 
-/* Universal pieces: convert to RYVO tokens (rate falls when demand is high),
-   sell to Ryvo for USD (admin price), or list in a competition's marketplace.
+/* Universal pieces: turn 10 into 1 RYVO Token, sell to Ryvo for USD (admin
+   price), or list in a competition's marketplace. Unfinished boards become
+   Universal pieces when their round ends (2 board pieces make 1).
    Every change runs in the database function ryvo_universal. */
 
 type Piece = { id: string; source: string; expiresAt: string; listingId: string | null };
-type UniversalState = { pieces: Piece[]; tokenRate: number; usdCents: number; tokenMicro: number; competitions: { id: string; title: string }[] };
+type FromBoard = { competitionId: string; title: string; uniquePieces: number; universal: number };
+type UniversalState = { pieces: Piece[]; tokenBatch?: number; usdCents: number; tokenMicro: number; competitions: { id: string; title: string }[]; fromBoards?: FromBoard[] };
 type Listing = { id: string; price: number; mine: boolean; listedAt: string };
 
 async function call<T>(action: string, payload: Record<string, unknown> = {}) {
@@ -55,19 +57,21 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
   const next = free[0];
   const competition = competitionId || state?.competitions[0]?.id || "";
   const price = Number(priceText) || 0;
+  const batch = state?.tokenBatch ?? 10;
+  const canToken = free.length >= batch;
 
   async function run() {
-    if (!next || !pending || !state) return;
+    if (!pending || !state || (pending.kind !== "token" && !next)) return;
     setBusy(true); setError(""); setDone("");
     try {
       if (pending.kind === "token") {
-        const r = await call<{ tokenMicro: number }>("to-token", { id: next.id, expectedRate: state.tokenRate });
-        setDone(`Converted to ${tokens(r.tokenMicro / 1e6)} RYVO token${r.tokenMicro === 1e6 ? "" : "s"}.`);
+        await call<{ tokenMicro: number }>("to-token", {});
+        setDone(`${batch} Universal pieces became 1 RYVO Token.`);
       } else if (pending.kind === "usd") {
-        await call("to-usd", { id: next.id, expectedCents: state.usdCents });
+        await call("to-usd", { id: next!.id, expectedCents: state.usdCents });
         setDone(`${usd(state.usdCents)} was added to your earnings.`);
       } else {
-        await call("list", { id: next.id, competitionId: pending.competitionId, price: pending.price });
+        await call("list", { id: next!.id, competitionId: pending.competitionId, price: pending.price });
         setDone("Listed. Players in that competition can buy it now."); setListing(false);
       }
       setPending(null); setRevision((v) => v + 1); onChanged?.();
@@ -92,7 +96,7 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
       {!state ? (
         <div className="up-card"><p className="up-muted">{error || "Loading your pieces…"}</p></div>
       ) : state.pieces.length === 0 ? (
-        <div className="up-card"><p className="up-muted">You have no Universal pieces right now. You get one when you join, and more from referrals.</p></div>
+        <div className="up-card"><p className="up-muted">You have no Universal pieces right now. You get one when you join, more from referrals, and 1 for every 2 pieces on a board you don’t finish.</p></div>
       ) : (
         <div className="up-card">
           <div className="up-count">
@@ -103,8 +107,8 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
 
           {next && !pending && !listing && (
             <div className="up-actions">
-              <button className="up-action" disabled={busy} onClick={() => setPending({ kind: "token" })}>
-                <b>Convert to RYVO tokens</b><span>{tokens(state.tokenRate)} token{state.tokenRate === 1 ? "" : "s"} per piece{state.tokenRate < 1 ? " · high demand" : ""}</span>
+              <button className="up-action" disabled={busy || !canToken} onClick={() => setPending({ kind: "token" })}>
+                <b>Turn {batch} into 1 RYVO Token</b><span>{canToken ? `You have ${free.length} — enough for ${Math.floor(free.length / batch)}` : `You have ${free.length} of ${batch}`}</span>
               </button>
               <button className="up-action" disabled={busy} onClick={() => setPending({ kind: "usd" })}>
                 <b>Sell to Ryvo</b><span>{usd(state.usdCents)} to your earnings</span>
@@ -131,10 +135,10 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
             </div>
           )}
 
-          {pending && next && (
+          {pending && (pending.kind === "token" || next) && (
             <div className="up-confirm" role="alertdialog" aria-labelledby="up-confirm-title">
               <b id="up-confirm-title">
-                {pending.kind === "token" ? `Convert 1 Universal piece to ${tokens(state.tokenRate)} RYVO token${state.tokenRate === 1 ? "" : "s"}?`
+                {pending.kind === "token" ? `Turn ${batch} Universal pieces into 1 RYVO Token?`
                   : pending.kind === "usd" ? `Sell 1 Universal piece to Ryvo for ${usd(state.usdCents)}?`
                   : `List 1 Universal piece for ${pending.price.toLocaleString()} r/?`}
               </b>
@@ -154,6 +158,9 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
               ))}
             </ul>
           )}
+          {state.fromBoards?.filter((b) => b.universal > 0).map((b) => (
+            <p key={b.competitionId} className="up-muted">{b.title} ended before your board was complete: your {b.uniquePieces} pieces became {b.universal} Universal {b.universal === 1 ? "piece" : "pieces"}.</p>
+          ))}
           {state.tokenMicro > 0 && <p className="up-muted">You hold {tokens(state.tokenMicro / 1e6)} RYVO tokens from conversions.</p>}
           {done && <p className="up-done" role="status">{done}</p>}
           {error && <p className="lc-error" role="alert">{error}</p>}

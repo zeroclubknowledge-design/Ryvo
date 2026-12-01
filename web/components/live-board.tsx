@@ -19,6 +19,7 @@ type BoardState = {
   joined: boolean; live: boolean; ended: boolean; status: string; endsAt: string | null;
   pieces: number[]; draws: number; price: number; credits: number; remaining: number; universal: number;
   finish: { place: number; winner: boolean; completedAt: string } | null; leaders: Leader[];
+  settlement?: { uniquePieces: number; universal: number } | null;
 };
 
 async function play<T>(action: string, payload: Record<string, unknown>) {
@@ -123,6 +124,14 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
           ? `You’re in. Draws open when all ${c.capacity.toLocaleString()} places fill — ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} so far. Your ${credit(c.fee * 10)} stays in your wallet until then, and the one-month clock starts when the round goes live.`
           : `Registration is open: ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} places filled.`}</p></div>
       )}
+      {state?.ended && !state.finish && state.joined && (
+        <div className="board-complete-note live-settled-note" role="status"><Icon name="spark" /><span>{!state.settlement
+          ? "This round has ended. Your board is turning into Universal pieces."
+          : state.settlement.universal > 0
+            ? `This round has ended. Your ${state.settlement.uniquePieces} pieces became ${state.settlement.universal} Universal ${state.settlement.universal === 1 ? "piece" : "pieces"} — every 2 pieces make 1.${state.settlement.uniquePieces % 2 ? " The odd piece left over doesn’t count." : ""} Use them on your next board, or turn 10 into 1 RYVO Token in your wallet.`
+            : `This round has ended. It takes 2 pieces to make 1 Universal piece, so your ${state.settlement.uniquePieces === 1 ? "1 piece" : "board"} didn’t make one this time.`}</span>
+          {state.settlement && state.settlement.universal > 0 && <Link className="pill-link" href="/wallet">Open wallet</Link>}</div>
+      )}
       {state?.finish && (
         <div className="board-complete-note" role="status"><Icon name="check" /><span>{state.finish.winner
           ? `Board complete — you finished #${state.finish.place} and took a winner slot.`
@@ -174,7 +183,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
             ? counts[reveal] > 1 ? "It’s a duplicate — keep it for trading." : "A new piece for your board."
             : "Each draw takes a random copy from what’s left in this competition. You may get a duplicate."}</p>
           {state && <span className="universal-reveal-count">{state.remaining.toLocaleString()} / {(c.capacity * c.total).toLocaleString()} copies left · {state.universal} Universal {state.universal === 1 ? "piece" : "pieces"}</span>}
-          <p className="piece-inventory-note">{c.total} draws cost {credit(c.fee * 10)} in total — the credit a {money(c.fee)} entry gives you. A complete board isn’t guaranteed.</p>
+          <p className="piece-inventory-note">{c.total} draws cost {credit(c.fee * 10)} in total — the credit a {money(c.fee)} entry gives you. A complete board isn’t guaranteed. If you don’t finish, every 2 pieces on your board become 1 Universal piece when the round ends.</p>
         </div>
         <div className="piece-draw-actions">
           <button className="primary" disabled={!!lock || !!busy || !!short} onClick={() => void draw()}>

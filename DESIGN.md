@@ -152,7 +152,7 @@ Every confirmed entry uses the registered platform population (migration `202611
 Default policies: use the phase at confirmed payment; add the referral allocation to RYVO when no eligible referrer exists. The protected policy table supports launch-phase locking or alternative unassigned allocations if explicitly chosen. Settled historical entries retain their original splits. Creator marketing fees credit creator USDC earnings on each new paid entry. Launch fees are separate. New entries have no separate token launch pool allocation; the historical pool remains visible in reporting. Open competition prize projections combine recorded winner contributions and remaining entries at the current phase; the full competition pool equals the actual funded total.
 
 Each split is recorded in `ryvo_entry_splits`. Universal pieces can be converted to RYVO tokens, sold to Ryvo or listed in a joined competition's marketplace:
-- **To tokens:** 1 token per piece while 24-hour conversions are at or below the admin target. Above it the rate is target ÷ conversions, with a floor of 0.1.
+- **To tokens:** 10 Universal pieces make 1 RYVO Token, at a fixed rate, whenever the player chooses (soonest-expiring, unlisted pieces first). The old demand target is no longer used (migration `202612010017`).
 - **Sold to Ryvo:** at the admin USD price.
 - **Listed:** bought with RYVO Credit; the seller gets USDC earnings at 1,000 r/ = $1, less 0.5%.
 
@@ -214,6 +214,12 @@ Profile links to Players, with Discover, Following and Followers filters. Public
 - **Finish:** the first players to own every piece take the winner slots, in order; later finishers are recorded too. The leaderboard shows places, then progress.
 - While registration is open the board says how many places are left and checks every 20 seconds, so it opens by itself when the round goes live.
 
+
+## Unfinished boards
+
+When a round ends, every registered player who did not complete their board gets 1 Universal piece for every 2 different pieces on it: 13 of 16 pieces make 6, and the odd piece is lost. Duplicates don't count, and players who completed are left out. The board keeps its pieces as a record and shows "Your 13 pieces became 6 Universal pieces" with a link to the wallet; the draw card states the rule during play. These pieces expire 30 days after issue, like every Universal piece, and can fill a slot on another board, be sold or listed, or be turned into tokens (10 = 1 RYVO Token).
+
+Settlement runs once per competition (`ryvo_board_settle`, recorded in `ryvo_board_settlements`): on any board or Universal-piece call, from the app on load (`ryvo_board_settle_due`), and every minute through pg_cron where enabled. Tests: `npm run test:unfinished`.
 
 ## Paid competition entry
 

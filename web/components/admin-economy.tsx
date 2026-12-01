@@ -101,7 +101,7 @@ export function EconomyPanel() {
       <section className="ops-panel" aria-labelledby="econ-universal-title">
         <h2 id="econ-universal-title">Universal pieces</h2>
         <div className="econ-grid">
-          <article className="econ-card"><span>Token rate now</span><b>{num(u.tokenRate)} RYVO</b><small>per piece · {u.tokenSwaps24h} of {s.tokenDemandTarget} conversions in 24h</small></article>
+          <article className="econ-card"><span>Token conversions</span><b>10 = 1 RYVO</b><small>Universal pieces per token · {u.tokenSwaps24h} pieces converted in 24h</small></article>
           <article className="econ-card"><span>Tokens from conversions</span><b>{num(u.tokenMicro / 1e6)}</b><small>Counts toward the 8M community allocation</small></article>
           <article className="econ-card"><span>Bought back for USD</span><b>{usd(u.usdMicro)}</b><small>At ${(s.universalUsdCents / 100).toFixed(2)} per piece</small></article>
           <article className="econ-card"><span>Marketplace</span><b>{u.activeListings} listed</b><small>{u.sold} sold between players</small></article>
@@ -111,7 +111,7 @@ export function EconomyPanel() {
             <input type="text" inputMode="decimal" value={usdValue} onChange={(e) => { setSaved(false); setUsdText(e.target.value.replace(/[^\d.]/g, "")); }} />
             <small>What Ryvo pays when a player sells a piece back.</small>
           </label>
-          <label className="lc-field">Token demand target (conversions per day)
+          <label className="lc-field">Token demand target (not used now: 10 pieces always make 1 token)
             <input type="text" inputMode="numeric" value={targetValue} onChange={(e) => { setSaved(false); setTargetText(e.target.value.replace(/\D/g, "")); }} />
             <small>Up to this many a day, 1 piece = 1 RYVO. Above it, the rate falls (target ÷ conversions, never below 0.1).</small>
           </label>

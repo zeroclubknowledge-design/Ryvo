@@ -10,6 +10,9 @@ export function emptyWallet(user?: User | null): DemoState {
 }
 export async function loadLiveData(user: User | null) {
   const db = supabase();
+  // Settle rounds that have just ended, so unfinished boards turn into Universal
+  // pieces straight away. Harmless before the migration exists.
+  if (user) await db.rpc("ryvo_board_settle_due").then(() => undefined, () => undefined);
   const [catalog, wallet, ledger, boards, entries, programme, players] = await Promise.all([
     db.from("competitions").select("definition").eq("published", true),
     user ? db.from("wallets").select("credits,earnings,universal,tokens,member_number").eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
