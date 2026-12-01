@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Icon } from "@/components/collection-art";
 import { LandingPuzzle } from "@/components/landing-puzzle";
@@ -144,24 +144,18 @@ export function StartSteps() {
 export function LandingFaq() {
   const faqs: [string, ReactNode][] = [
     ["Do I need to know crypto?", "No. Pay with USDC from a wallet like Phantom, or choose Bank transfer at checkout and pay an approved Ryvo merchant in your own currency. Ryvo shows every amount in dollars."],
-    ["What is USDC?", "USDC is a digital asset designed to track the US dollar. Ryvo uses USDC on Solana for entries and eligible earnings. You approve wallet transactions in Phantom."],
-    ["What is RYVO Credit?", "The in-game credit you use to draw pieces and buy from other players. Every paid entry issues 1,000 r/ per $1. You can also buy or sell RYVO Credit through participating P2P merchants. Credit is an in-app balance, separate from RYVO Token."],
-    ["How do I win, and how much?", "Be among the first players to complete the board within the month. The winners pool receives 30% of entry payments while Ryvo has up to 10,000 registered players, and 40% from 10,001 players onward. Winner slots determine how many players share that pool, not the allocation percentage. Check each challenge’s pool and rules before joining."],
-    ["How are prizes paid?", "Eligible earnings are recorded in USDC. On P2P, choose a merchant, sell from your earnings or wallet, and receive a bank payment. Ryvo holds the asset until you confirm receipt; wallet deliveries and refunds are sent through the treasury payout queue."],
-    ["What does it cost to create a challenge?", "A one-off launch fee set by the size of your game — from about $1 for a small one. The creator marketing fee is 10% of each confirmed entry, credited to the creator’s USDC earnings. The launch fee is separate."],
-    ["How do referral rewards change as Ryvo grows?", "Referrals receive 50% of the full entry payment at 1–1,000 platform players, 40% at 1,001–10,000, 30% at 10,001–100,000, 20% at 100,001–1,000,000, then 10%. The phase at confirmed payment determines the rate. Without an eligible referrer, that allocation goes to RYVO."],
-    ["Can I buy and sell on P2P?", "Yes. Select Buy or Sell, choose USDC, SOL or RYVO Credit, then compare approved merchants’ prices, limits and payment instructions. Offers depend on merchant availability. USDC and SOL go to your connected wallet; RYVO Credit goes to your in-app balance. Bank transfers are verified manually."],
-    ["Can I follow other players?", "Open Find players from your profile, visit a player and tap Follow. Their confirmed competition joins and launches appear in your in-app notifications. Following does not expose their email, bank details or wallet balances."],
     ["When does a competition start?", "A paid creator launch opens registration immediately. Play begins when that competition fills its own player capacity, and the round lasts one month. Piece purchases and trading stay locked until registration fills."],
-    ["Can I instantly swap RYVO Credit to USDC?", "Instant Swap is not available. Use a participating P2P merchant to buy or sell credit at their published price. RYVO Token is separate and remains pre-launch."],
+    ["How do I win, and how much?", "Be among the first players to complete the board within the month. The winners pool receives 30% of entry payments while Ryvo has up to 10,000 registered players, and 40% from 10,001 players onward. Winner slots determine how many players share that pool, not the allocation percentage. Check each challenge’s pool and rules before joining."],
+    ["What is RYVO Credit?", "The in-game credit you use to draw pieces and buy from other players. Every paid entry issues 1,000 r/ per $1. You can also buy or sell RYVO Credit through participating P2P merchants. Credit is an in-app balance, separate from RYVO Token."],
+    ["How are prizes paid?", "Eligible earnings are recorded in USDC. On P2P, choose a merchant, sell from your earnings or wallet, and receive a bank payment. Ryvo holds the asset until you confirm receipt; wallet deliveries and refunds are sent through the treasury payout queue."],
     ["Is my money safe?", "You keep your own wallet and approve every payment yourself. Ryvo never asks for your recovery phrase — anyone who does is a scammer."],
   ];
   return (
     <section className="lx-section lx-faq" id="faq" aria-labelledby="lx-faq-title">
       <div className="ryvo-section-title"><h2 id="lx-faq-title">GOOD<br />QUESTIONS.</h2></div>
       <div className="lx-faq-list">
-        {faqs.map(([q, a], i) => (
-          <details key={q} className="glow-card" style={{ "--faq-i": i } as CSSProperties}>
+        {faqs.map(([q, a]) => (
+          <details key={q} className="faq-glow">
             <summary>{q}<span aria-hidden="true" /></summary>
             <p>{a}</p>
           </details>

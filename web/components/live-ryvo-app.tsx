@@ -374,7 +374,7 @@ export function LiveRyvoApp({
                           <p>
                             {competition.joined} / {competition.capacity} players · {competition.total} pieces
                           </p>
-                          <b>{money(competition.prize)} prize pool</b>
+                          <b>{money(competition.prize)}<small> prize pool</small></b>
                           <span className="pill-link">
                             View challenge <Icon name="arrow" />
                           </span>
