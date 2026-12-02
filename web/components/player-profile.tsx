@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { Icon } from "@/components/collection-art";
-import { BackLink } from "@/components/back-button";
 import { profileBannerAt, profileBanners, ownedAvatarPath, ownedBannerPath, PROFILE_PHOTO_BUCKET } from "@/lib/profile-media";
 import { useProfilePhoto } from "@/lib/use-profile-photo";
 import type { PlayerLevel } from "@/lib/levels";
@@ -56,7 +55,6 @@ export function PlayerProfile({user,loading,boards,completed,level,progress,toke
       <section className="pp-cover">
         <PlayerBanner userId={user?.id ?? null} path={user?.user_metadata.banner_path} />
         <div className="pp-cover-top">
-          <BackLink href="/explore" ariaLabel="Back to explore" />
           {user && (
             <Menu.Root>
               <Menu.Trigger className="pp-round" aria-label="Profile options">•••</Menu.Trigger>

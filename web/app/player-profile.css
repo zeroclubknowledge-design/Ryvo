@@ -83,3 +83,4 @@ html{scrollbar-gutter:stable}
   .pp-banner-button span { display: none; }
   .pp-banner-button { width: 38px; padding: 0; justify-content: center; }
 }
+.pp-cover-top { justify-content: flex-end; }
