@@ -181,7 +181,7 @@ export function ReferralsPage({ username, players }: { username: string; players
               </div>
               <div>
                 <span>Universal Piece milestone reward</span>
-                <b>{Math.floor(referrals / 5)} ✳</b>
+                <b className="squad-estimate-pieces">{Math.floor(referrals / 5)} <UniversalPiece3D size={26} /></b>
               </div>
             </div>
           ) : (

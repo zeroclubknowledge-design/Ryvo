@@ -10,6 +10,7 @@ import { CollectionViewSwitch } from "@/components/collection-view-switch";
 import { JoinCompetition } from "@/components/join-competition";
 import { fragmentLayout, money, type Competition } from "@/lib/demo";
 import { supabase } from "@/lib/supabase";
+import { UniversalPiece3D } from "@/components/universal-piece-3d";
 
 /* The live game board. Every rule runs in the database (ryvo_board): who can
    draw, the price, the random copy, Universal pieces and finishing order. */
@@ -125,7 +126,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
           : `Registration is open: ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} places filled.`}</p></div>
       )}
       {state?.ended && !state.finish && state.joined && (
-        <div className="board-complete-note live-settled-note" role="status"><Icon name="spark" /><span>{!state.settlement
+        <div className="board-complete-note live-settled-note" role="status"><UniversalPiece3D size={30} /><span>{!state.settlement
           ? "This round has ended. Your board is turning into Universal pieces."
           : state.settlement.universal > 0
             ? `This round has ended. Your ${state.settlement.uniquePieces} pieces became ${state.settlement.universal} Universal ${state.settlement.universal === 1 ? "piece" : "pieces"} — every 2 pieces make 1.${state.settlement.uniquePieces % 2 ? " The odd piece left over doesn’t count." : ""} Use them on your next board, or turn 10 into 1 RYVO Token in your wallet.`
