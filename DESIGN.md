@@ -151,10 +151,9 @@ Every confirmed entry uses the registered platform population (migration `202611
 
 Default policies: use the phase at confirmed payment; add the referral allocation to RYVO when no eligible referrer exists. The protected policy table supports launch-phase locking or alternative unassigned allocations if explicitly chosen. Settled historical entries retain their original splits. Creator marketing fees credit creator USDC earnings on each new paid entry. Launch fees are separate. New entries have no separate token launch pool allocation; the historical pool remains visible in reporting. Open competition prize projections combine recorded winner contributions and remaining entries at the current phase; the full competition pool equals the actual funded total.
 
-Each split is recorded in `ryvo_entry_splits`. Universal pieces can be converted to RYVO tokens, sold to Ryvo or listed in a joined competition's marketplace:
+Each split is recorded in `ryvo_entry_splits`. Universal pieces never become USDC. They can be turned into RYVO Token or listed in a joined competition's marketplace:
 - **To tokens:** 10 Universal pieces make 1 RYVO Token, at a fixed rate, whenever the player chooses (soonest-expiring, unlisted pieces first). The old demand target is no longer used (migration `202612010017`).
-- **Sold to Ryvo:** at the admin USD price.
-- **Listed:** bought with RYVO Credit; the seller gets USDC earnings at 1,000 r/ = $1, less 0.5%.
+- **Listed:** bought with RYVO Credit; the seller receives the RYVO Credit the buyer paid (migration `202612020019`).
 
 Admin → Economy shows the current phase, five-phase table, referral reserve, historical launch pool, launch fees, refunds due, Universal activity and these settings. Tests: `npm run test:economy`.
 
@@ -238,3 +237,13 @@ Grants and month-ends run on any PRO call, on app load and every 10 minutes thro
 The PRO card (`components/ryvo-pro.tsx`) is 18px-rounded with a band of light travelling around its edge (`.glow-card` in `app/pro.css`: a rotating conic gradient cut to the border, plus a soft halo). It pops up once per sign-in session for non-members while seats remain; "Not now" hides it for 3 days. The landing FAQ cards use the same light, each in its own tone and pace. Reduced motion holds the light still.
 
 **Referral codes:** sign-up has an optional referral code field, filled in from an invite link. After sign-up, the Invite page shows a referral code box until the player's first paid entry (`ryvo_apply_referral`), and a remembered invite link is applied automatically once the player signs in. The first code linked stays. Tests: `npm run test:pro`.
+
+## RYVO Wallet
+
+The wallet card is the **RYVO Wallet**: a USDC balance Ryvo holds for the player (`ryvo_usdc_earnings.available_micro`, migration `202612020019`), with the Ryvo logo, "RYVO Wallet", the player's `@username` when they're a PRO member, and four actions:
+- **Add:** moves USDC from the connected Phantom wallet to the Ryvo treasury (treasury deposit kind `wallet`) and credits the RYVO Wallet once Solana confirms it. The sheet shows Phantom's USDC and SOL so players know how much they can add. Minimum 1 USDC.
+- **P2P:** opens the merchant market.
+- **Swap:** RYVO Wallet USDC → RYVO Credit at 1,000 r/ per $1, instant, one way.
+- **Withdraw:** to any Solana address (the connected Phantom by default). The amount leaves the balance at once and joins the treasury payouts queue for an admin to send.
+
+Under the actions, a Phantom strip shows the connected wallet's USDC and SOL, or a Connect button. Entries, launches and RYVO PRO can all be paid from the RYVO Wallet (a "RYVO Wallet" tab, first and default, beside Phantom and Bank transfer): instant, no network fee, recorded and split like any other payment, refused before anything moves once a competition is full. PRO members send by username from RYVO Wallet to RYVO Wallet, instantly and free, or from Phantom on Solana. Prize shares, referral earnings and P2P sale proceeds land in the same balance. Tests: `npm run test:ryvo-wallet`.

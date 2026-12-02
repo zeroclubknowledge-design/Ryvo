@@ -58,7 +58,7 @@ export async function POST(req: Request) {
       const reference = Keypair.generate().publicKey;
       const opened = await rpc<{ id: string; amountMicro: number; wallet: string | null }>('ryvo_treasury_deposit_open', {
         actor: user.id, deposit_kind: body.kind, order_id: body.kind === 'cashout' ? uuid(body.orderId) : null,
-        amount: body.kind === 'float' ? Number(body.amountMicro) : null, ref: reference.toBase58(),
+        amount: body.kind === 'float' || body.kind === 'wallet' ? Number(body.amountMicro) : null, ref: reference.toBase58(),
       });
       if (opened.wallet && opened.wallet !== payer.toBase58()) return fail('Send from the wallet you chose for this cash-out.');
       const built = await buildTransfer(payer, treasury, BigInt(opened.amountMicro), reference);

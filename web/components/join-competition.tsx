@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { BackButton } from "@/components/back-button";
 import { Icon } from "@/components/collection-art";
 import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchant-pay";
+import { RyvoWalletPay } from "@/components/ryvo-wallet-pay";
 import { WalletConnectOptions } from "@/components/wallet-page";
 import { payCompetition, resumeCompetitionPayment, stageLabel, type PayStage } from "@/lib/competition-pay";
 import { money, type Competition } from "@/lib/demo";
@@ -27,7 +28,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
   const [error, setError] = useState("");
   const [result, setResult] = useState<"joined" | "refund" | null>(null);
   const [checkout, setCheckout] = useState(false);
-  const [method, setMethod] = useState<PayMethod>("wallet");
+  const [method, setMethod] = useState<PayMethod>("ryvo");
   // An entry the wallet already sent is finished as soon as the page opens again.
   useEffect(() => {
     if (!user || joined) return;
@@ -77,7 +78,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
     return (
       <section className="jc" role="status">
         <h2>This competition filled first.</h2>
-        <p>{method === "merchant" ? "Your payment arrived after the last place was taken. The amount was added to your Ryvo earnings — you can cash it out from P2P." : "Your USDC arrived after the last place was taken. It’s recorded for a refund to your wallet."}</p>
+        <p>{method === "ryvo" ? "The last place was taken just before your payment. The full amount went straight back to your RYVO Wallet." : method === "merchant" ? "Your payment arrived after the last place was taken. The amount was added to your Ryvo earnings — you can cash it out from P2P." : "Your USDC arrived after the last place was taken. It’s recorded for a refund to your wallet."}</p>
       </section>
     );
   }
@@ -103,7 +104,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
       <h2 id="jc-register-title" className="jc-title">Make your first move.</h2>
       {head}{meter}
       <button type="button" className="primary jc-cta" onClick={() => setCheckout(true)}>Register &amp; pay {money(c.fee)} <Icon name="arrow" /></button>
-      <p className="jc-fine">Choose USDC wallet or bank transfer next. Your board unlocks only after payment is confirmed. Piece draws open when registration fills.</p>
+      <p className="jc-fine">Pay from your RYVO Wallet, Phantom or by bank transfer next. Your board unlocks only after payment is confirmed. Piece draws open when registration fills.</p>
     </section>
   );
   return (
@@ -111,7 +112,10 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
       <h2 id="jc-title" className="jc-title">Complete your registration.</h2>
       {head}{meter}
       <PayMethodTabs value={method} onChange={(m) => { setError(""); setMethod(m); }} />
-      {method === "merchant" ? (
+      {method === "ryvo" ? (
+        <RyvoWalletPay kind="entry" competitionId={c.id} amountMicro={c.fee * 10000} label={`Pay ${money(c.fee)} & register`}
+          onPaid={(r) => { if (r.status === "paid") { setResult("joined"); onJoined(); } else setResult("refund"); }} />
+      ) : method === "merchant" ? (
         <MerchantPay kind="entry" competitionId={c.id} amountMicro={c.fee * 10000}
           onPaid={(r) => { if (r.status === "paid") { setResult("joined"); onJoined(); } else setResult("refund"); }} />
       ) : connected && publicKey ? (

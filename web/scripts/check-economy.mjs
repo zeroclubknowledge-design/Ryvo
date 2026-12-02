@@ -53,7 +53,7 @@ assert.equal(report.competitions[0].poolMicro, 0);
 // Universal pieces: everyone has a welcome piece; give the seller eleven more.
 for (let n = 1; n <= 11; n++) await db.query(`insert into public.ryvo_universal_entitlements(user_id,source,source_reference,issued_at,expires_at) values($1,'referral',$2,now(),now()+interval '720 hours')`, [seller, `test:${n}`]);
 let state = await universal(seller, 'state');
-assert.equal(state.pieces.length, 12); assert.equal(Number(state.tokenRate), 0.1); assert.equal(state.tokenBatch, 10); assert.equal(state.usdCents, 50);
+assert.equal(state.pieces.length, 12); assert.equal(Number(state.tokenRate), 0.1); assert.equal(state.tokenBatch, 10); assert.equal(state.usdCents, undefined, 'No USD price: pieces never become USDC');
 assert.deepEqual(state.competitions.map(c => c.id), [id]);
 
 // Tokens: 10 Universal pieces make 1 RYVO Token, whatever the demand.
@@ -63,26 +63,27 @@ assert.deepEqual([t1.tokenMicro, t1.pieces], [1_000_000, 10]);
 assert.equal((await universal(seller, 'state')).pieces.length, 2, 'Ten pieces were used');
 await assert.rejects(() => universal(seller, 'to-token', {}), /You need 10 Universal pieces/);
 await assert.rejects(() => universal(buyer, 'to-token', {}), /You have 1/);
-await assert.rejects(() => universal(seller, 'to-usd', { id: state.pieces[0].id }), /no longer available/, 'A piece is spent once');
+await assert.rejects(() => universal(seller, 'list', { id: state.pieces[0].id, competitionId: id, price: 500 }), /no longer available/, 'A piece is spent once');
 
-// USD swap at the admin price.
+// Universal pieces never become USDC.
 const usdPiece = (await universal(creator, 'state')).pieces[0];
-await assert.rejects(() => universal(creator, 'to-usd', { id: usdPiece.id, expectedCents: 50 }), /price changed/);
-assert.equal((await universal(creator, 'to-usd', { id: usdPiece.id, expectedCents: 75 })).usdMicro, 750_000);
+await assert.rejects(() => universal(creator, 'to-usd', { id: usdPiece.id, expectedCents: 75 }), /only be turned into RYVO Token/);
 
 // List in the competition marketplace; another player buys it with RYVO Credit.
 const piece = (await universal(seller, 'state')).pieces[0];
 await assert.rejects(() => universal(creator, 'buy', { listingId: crypto.randomUUID() }), /already been sold/);
+const sellerCredits = Number((await db.query('select credits from public.wallets where user_id=$1', [seller])).rows[0]?.credits ?? 0);
 const { listingId } = await universal(seller, 'list', { id: piece.id, competitionId: id, price: 1000 });
-await assert.rejects(() => universal(seller, 'to-usd', { id: piece.id }), /Cancel this piece/);
+await assert.rejects(() => universal(seller, 'list', { id: piece.id, competitionId: id, price: 900 }), /already listed/);
 assert.equal((await universal(buyer, 'market', { competitionId: id })).length, 1);
 await assert.rejects(() => universal(creator, 'buy', { listingId }), /Join this competition/);
 await universal(buyer, 'buy', { listingId });
 await assert.rejects(() => universal(buyer, 'buy', { listingId }), /already been sold/, 'Sold once');
 assert.equal(Number((await db.query('select credits from public.wallets where user_id=$1', [buyer])).rows[0].credits), 9000, 'Buyer pays 1,000 r/');
-assert.equal(Number((await db.query('select available_micro from public.ryvo_usdc_earnings where user_id=$1', [seller])).rows[0].available_micro), 995_000, 'Seller gets $0.995 after the 0.5% fee');
+assert.equal(Number((await db.query('select credits from public.wallets where user_id=$1', [seller])).rows[0].credits), sellerCredits + 1000, 'Seller gets the 1,000 r/ the buyer paid');
+assert.equal(Number((await db.query('select coalesce(sum(available_micro),0) n from public.ryvo_usdc_earnings where user_id=$1', [seller])).rows[0].n), 0, 'and no USDC');
 assert.equal((await universal(buyer, 'state')).pieces.length, 2, 'Buyer now holds the bought piece too');
 
 const after = await economy(admin, 'report');
-assert.equal(after.universal.sold, 1); assert.equal(after.universal.usdMicro, 750_000); assert.equal(after.settings.universalUsdCents, 75);
+assert.equal(after.universal.sold, 1); assert.equal(after.universal.usdMicro, 0); assert.equal(after.settings.universalUsdCents, 75);
 console.log('Economy checks passed.');

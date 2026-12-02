@@ -41,7 +41,7 @@ export type TransferStage = "preparing" | "signing" | "confirming";
 const STILL = "Your transfer is still confirming on Solana. It will be recorded automatically — check back in a minute.";
 
 /** Sends USDC from the connected wallet to Ryvo's treasury: merchant float, or a cash-out from the wallet. */
-export async function depositToTreasury(input: { kind: "float"; amountMicro: number } | { kind: "cashout"; orderId: string }, wallet: PayWallet, onStage: (s: TransferStage) => void) {
+export async function depositToTreasury(input: { kind: "float" | "wallet"; amountMicro: number } | { kind: "cashout"; orderId: string }, wallet: PayWallet, onStage: (s: TransferStage) => void) {
   onStage("preparing");
   const prepared = await treasury<{ deposit: { id: string }; transaction: string; lastValidBlockHeight: number }>({ action: "deposit-prepare", ...input, wallet: wallet.publicKey.toBase58() });
   onStage("signing");

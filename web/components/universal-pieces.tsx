@@ -6,14 +6,14 @@ import { Icon } from "@/components/collection-art";
 import { RyvoSelect } from "@/components/ryvo-select";
 import { supabase } from "@/lib/supabase";
 
-/* Universal pieces: turn 10 into 1 RYVO Token, sell to Ryvo for USD (admin
-   price), or list in a competition's marketplace. Unfinished boards become
+/* Universal pieces: turn 10 into 1 RYVO Token, or sell to players in a
+   competition's marketplace for RYVO Credit. They never become USDC. Unfinished boards become
    Universal pieces when their round ends (2 board pieces make 1).
    Every change runs in the database function ryvo_universal. */
 
 type Piece = { id: string; source: string; expiresAt: string; listingId: string | null };
 type FromBoard = { competitionId: string; title: string; uniquePieces: number; universal: number };
-type UniversalState = { pieces: Piece[]; tokenBatch?: number; usdCents: number; tokenMicro: number; competitions: { id: string; title: string }[]; fromBoards?: FromBoard[] };
+type UniversalState = { pieces: Piece[]; tokenBatch?: number; tokenMicro: number; competitions: { id: string; title: string }[]; fromBoards?: FromBoard[] };
 type Listing = { id: string; price: number; mine: boolean; listedAt: string };
 
 async function call<T>(action: string, payload: Record<string, unknown> = {}) {
@@ -22,13 +22,10 @@ async function call<T>(action: string, payload: Record<string, unknown> = {}) {
   return data as T;
 }
 
-const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
-/** Seller proceeds at 1,000 r/ = $1 less 0.5%, to the tenth of a cent (USDC has six decimals). */
-const proceeds = (credits: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 3 }).format((credits * 995) / 1e6);
 const tokens = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 4 });
 const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 
-type Pending = { kind: "token" } | { kind: "usd" } | { kind: "list"; competitionId: string; price: number } | null;
+type Pending = { kind: "token" } | { kind: "list"; competitionId: string; price: number } | null;
 
 export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; onChanged?: () => void }) {
   const [state, setState] = useState<UniversalState | null>(null);
@@ -67,9 +64,6 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
       if (pending.kind === "token") {
         await call<{ tokenMicro: number }>("to-token", {});
         setDone(`${batch} Universal pieces became 1 RYVO Token.`);
-      } else if (pending.kind === "usd") {
-        await call("to-usd", { id: next!.id, expectedCents: state.usdCents });
-        setDone(`${usd(state.usdCents)} was added to your earnings.`);
       } else {
         await call("list", { id: next!.id, competitionId: pending.competitionId, price: pending.price });
         setDone("Listed. Players in that competition can buy it now."); setListing(false);
@@ -110,9 +104,6 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
               <button className="up-action" disabled={busy || !canToken} onClick={() => setPending({ kind: "token" })}>
                 <b>Turn {batch} into 1 RYVO Token</b><span>{canToken ? `You have ${free.length} — enough for ${Math.floor(free.length / batch)}` : `You have ${free.length} of ${batch}`}</span>
               </button>
-              <button className="up-action" disabled={busy} onClick={() => setPending({ kind: "usd" })}>
-                <b>Sell to Ryvo</b><span>{usd(state.usdCents)} to your earnings</span>
-              </button>
               <button className="up-action" disabled={busy || state.competitions.length === 0} onClick={() => setListing(true)}>
                 <b>List in a competition</b><span>{state.competitions.length ? "Sell to players for RYVO Credit" : "Join a competition to list"}</span>
               </button>
@@ -126,7 +117,7 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
               </label>
               <label className="lc-field">Price in RYVO Credit
                 <input type="text" inputMode="numeric" value={priceText} onChange={(e) => setPriceText(e.target.value.replace(/\D/g, "").slice(0, 7))} aria-invalid={price < 100 || price > 1_000_000} />
-                <small>{price >= 100 ? `You receive ${proceeds(price)} after the 0.5% fee.` : "Minimum 100 r/."}</small>
+                <small>{price >= 100 ? `You receive ${price.toLocaleString()} r/ in RYVO Credit when it sells.` : "Minimum 100 r/."}</small>
               </label>
               <div className="up-confirm-actions">
                 <button className="lc-ghost" onClick={() => setListing(false)}>Back</button>
@@ -139,7 +130,6 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
             <div className="up-confirm" role="alertdialog" aria-labelledby="up-confirm-title">
               <b id="up-confirm-title">
                 {pending.kind === "token" ? `Turn ${batch} Universal pieces into 1 RYVO Token?`
-                  : pending.kind === "usd" ? `Sell 1 Universal piece to Ryvo for ${usd(state.usdCents)}?`
                   : `List 1 Universal piece for ${pending.price.toLocaleString()} r/?`}
               </b>
               <span>{pending.kind === "list" ? "You can cancel the listing until it sells." : "This can’t be undone."}</span>

@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/collection-art";
 import { WalletConnectOptions } from "@/components/wallet-page";
 import { joinPro, pro, proStageLabel, sendToUsername, usdc, type ProSeats, type ProStage, type ProState } from "@/lib/ryvo-pro";
+import { ryvoWallet } from "@/lib/ryvo-wallet";
 import { shortAddress } from "@/lib/solana-config";
 
 /* RYVO PRO early access: 1,000 seats, $10 USDC, 3 months. The card carries a
@@ -55,6 +56,8 @@ function JoinForm({ state, seats, onJoined }: { state: ProState; seats: ProSeats
   const [stage, setStage] = useState<ProStage | null>(null);
   const [error, setError] = useState("");
   const [refund, setRefund] = useState(false);
+  const [source, setSource] = useState<"ryvo" | "wallet">("ryvo");
+  const [busy, setBusy] = useState(false);
   const valid = HANDLE.test(handle);
 
   useEffect(() => {
@@ -74,7 +77,17 @@ function JoinForm({ state, seats, onJoined }: { state: ProState; seats: ProSeats
     finally { setStage(null); }
   }
 
-  if (refund) return <p className="pro-note" role="status">The last seat was taken just before your payment landed. Your $10 is recorded for a refund to your wallet.</p>;
+  async function joinFromRyvo() {
+    if (!publicKey) return;
+    setBusy(true); setError("");
+    try {
+      const r = await ryvoWallet<{ status: string }>("pay-pro", { handle, wallet: publicKey.toBase58() });
+      if (r.status === "paid") onJoined(); else if (r.status === "refund_due") setRefund(true);
+    } catch (e) { setError(e instanceof Error ? e.message : "Joining failed. Nothing was taken."); }
+    finally { setBusy(false); }
+  }
+
+  if (refund) return <p className="pro-note" role="status">The last seat was taken just before your payment landed. {source === "ryvo" ? "Your $10 went straight back to your RYVO Wallet." : "Your $10 is recorded for a refund to your wallet."}</p>;
   if (state.left < 1) return <p className="pro-note">All {state.seats.toLocaleString()} seats are taken.</p>;
   return (
     <div className="pro-join">
@@ -83,18 +96,28 @@ function JoinForm({ state, seats, onJoined }: { state: ProState; seats: ProSeats
           onChange={(e) => { setFree(null); setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, "")); }} aria-invalid={handle !== "" && (!valid || free === false)} /></span>
         <small>{!handle ? "3 to 20 letters, numbers, dots or underscores." : !valid ? "Use at least 3 letters, numbers, dots or underscores." : free === false ? "That username is taken." : free ? `@${handle} is yours to claim.` : "Checking…"}</small>
       </label>
+      <SourceTabs value={source} onChange={(v) => { setError(""); setSource(v); }} />
       {connected && publicKey ? (
         <>
-          <p className="jc-wallet"><span className="lc-dot" aria-hidden="true" />Paying from {shortAddress(publicKey.toBase58())}. You’ll receive USDC at this wallet too.</p>
-          <button className="primary pro-cta" disabled={!!stage || !valid || free !== true} onClick={() => void join()}>
-            {stage ? proStageLabel(stage) : `Pay $${(state.priceMicro / 1e6).toFixed(0)} & join RYVO PRO`}
+          <p className="jc-wallet"><span className="lc-dot" aria-hidden="true" />{source === "ryvo" ? `Paying from your RYVO Wallet. Members can also send USDC to ${shortAddress(publicKey.toBase58())}.` : `Paying from ${shortAddress(publicKey.toBase58())}. You’ll receive USDC at this wallet too.`}</p>
+          <button className="primary pro-cta" disabled={!!stage || busy || !valid || free !== true} onClick={() => void (source === "ryvo" ? joinFromRyvo() : join())}>
+            {stage ? proStageLabel(stage) : busy ? "Paying…" : `Pay $${(state.priceMicro / 1e6).toFixed(0)} & join RYVO PRO`}
           </button>
         </>
       ) : (
-        <div className="jc-connect"><p>Connect the Phantom wallet you’ll pay from.</p><WalletConnectOptions /></div>
+        <div className="jc-connect"><p>{source === "ryvo" ? "Connect Phantom so members can also send USDC straight to your wallet." : "Connect the Phantom wallet you’ll pay from."}</p><WalletConnectOptions /></div>
       )}
       {error && <p className="lc-error" role="alert">{error}</p>}
-      <p className="jc-fine">Paid in USDC on Solana to Ryvo. A small SOL network fee applies. {seats ? `${seats.left.toLocaleString()} seats left.` : ""}</p>
+      <p className="jc-fine">{source === "ryvo" ? "Paid from your RYVO Wallet: instant, no network fee." : "Paid in USDC on Solana to Ryvo. A small SOL network fee applies."} {seats ? `${seats.left.toLocaleString()} seats left.` : ""}</p>
+    </div>
+  );
+}
+
+function SourceTabs({ value, onChange }: { value: "ryvo" | "wallet"; onChange: (v: "ryvo" | "wallet") => void }) {
+  return (
+    <div className="px-tabs mp-tabs" role="tablist" aria-label="Pay from">
+      <button role="tab" aria-selected={value === "ryvo"} className={value === "ryvo" ? "is-on" : ""} onClick={() => onChange("ryvo")}>RYVO Wallet</button>
+      <button role="tab" aria-selected={value === "wallet"} className={value === "wallet" ? "is-on" : ""} onClick={() => onChange("wallet")}>Phantom</button>
     </div>
   );
 }
@@ -108,6 +131,8 @@ function SendForm({ onSent }: { onSent: () => void }) {
   const [stage, setStage] = useState<ProStage | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  const [source, setSource] = useState<"ryvo" | "wallet">("ryvo");
+  const [busy, setBusy] = useState(false);
   const micro = Math.round(Number(amount) * 1e6);
   const ok = !!who && !who.self && micro >= 10_000 && micro <= 10_000_000_000;
 
@@ -117,6 +142,16 @@ function SendForm({ onSent }: { onSent: () => void }) {
     const t = setTimeout(() => { pro<{ handle: string; name: string; self: boolean } | null>("lookup", { handle }).then((r) => { if (active) setWho(r); }).catch(() => {}); }, 350);
     return () => { active = false; clearTimeout(t); };
   }, [handle]);
+
+  async function sendFromRyvo() {
+    if (!ok) return;
+    setBusy(true); setError(""); setDone("");
+    try {
+      await ryvoWallet("send", { handle, amountMicro: micro, note: note.trim() || undefined });
+      setDone(`Sent ${usdc(micro)} USDC to @${handle}.`); setAmount(""); setNote(""); onSent();
+    } catch (e) { setError(e instanceof Error ? e.message : "The transfer didn’t go through."); }
+    finally { setBusy(false); }
+  }
 
   async function send() {
     if (!publicKey || !ok) return;
@@ -144,14 +179,19 @@ function SendForm({ onSent }: { onSent: () => void }) {
           <input value={note} maxLength={80} placeholder="What it’s for" onChange={(e) => setNote(e.target.value)} />
         </label>
       </div>
-      {connected && publicKey ? (
+      <SourceTabs value={source} onChange={(v) => { setError(""); setSource(v); }} />
+      {source === "ryvo" ? (
+        <button className="primary pro-cta" disabled={busy || !ok} onClick={() => void sendFromRyvo()}>
+          {busy ? "Sending…" : ok ? `Send ${usdc(micro)} USDC to @${handle}` : "Send USDC"}
+        </button>
+      ) : connected && publicKey ? (
         <button className="primary pro-cta" disabled={!!stage || !ok} onClick={() => void send()}>
           {stage ? proStageLabel(stage) : ok ? `Send ${usdc(micro)} USDC to @${handle}` : "Send USDC"}
         </button>
       ) : (
         <div className="jc-connect"><p>Connect your Phantom wallet to send.</p><WalletConnectOptions /></div>
       )}
-      <p className="jc-fine">USDC goes straight from your wallet to theirs on Solana. Ryvo never holds it. A small SOL network fee applies.</p>
+      <p className="jc-fine">{source === "ryvo" ? "From your RYVO Wallet to theirs: instant and free." : "USDC goes straight from your Phantom wallet to theirs on Solana. A small SOL network fee applies."}</p>
       {done && <p className="up-done" role="status">{done}</p>}
       {error && <p className="lc-error" role="alert">{error}</p>}
     </section>

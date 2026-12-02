@@ -246,3 +246,46 @@ a.wl-row:active, button.wl-row:active { transform: scale(.985); }
 .up-buy-confirm .primary, .up-buy-confirm .lc-ghost { min-height: 40px; padding: 0 14px; font-size: 12.5px; }
 .up-listed .wl-chip { flex: none; white-space: nowrap; }
 .wl-chip-phantom { background: #ab9ff2; color: #1c1533; }
+
+/* ---------- RYVO Wallet card: balance, four actions, and the Phantom strip ---------- */
+.rw-card .wl-avatar-brand { background: #0b0c0b; border: 1px solid #ffffff14; }
+.rw-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 22px; position: relative; z-index: 1; }
+.rw-action { display: grid; justify-items: center; gap: 8px; padding: 12px 4px 10px; border-radius: 18px; background: #ffffff0d; color: #f5f5f3; font-size: 12.5px; font-weight: 700; text-decoration: none; transition: background-color 160ms ease, transform 120ms ease; }
+.rw-action > span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--ryvo-green); color: #112206; }
+.rw-action:nth-child(2) > span { background: var(--ryvo-pink-soft); color: #2b1231; }
+.rw-action:nth-child(3) > span { background: var(--ryvo-purple-soft); color: #1c1033; }
+.rw-action:nth-child(4) > span { background: #f5f5f3; color: #0b0c0b; }
+.rw-action:disabled { opacity: .5; }
+@media (hover: hover) { .rw-action:not(:disabled):hover { background: #ffffff17; } }
+.rw-action:not(:disabled):active { transform: scale(.96); }
+.rw-signin.rw-signin { margin-top: 20px; width: 100%; justify-content: center; position: relative; z-index: 1; }
+.rw-phantom { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 12px 12px 16px; border-radius: 16px; background: #0b0c0b; border: 1px solid #ffffff10; }
+.rw-phantom-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.rw-phantom-copy span { color: #ab9ff2; font-size: 11.5px; font-weight: 750; }
+.rw-phantom-copy b { color: #e6e8e3; font-size: 13.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rw-phantom-connect { flex: 1; min-width: 0; }
+.rw-retry { color: #ffb3a5; font-size: 13px; font-weight: 650; }
+.rw-notice { margin: 0; padding: 12px 16px; border-radius: 14px; background: color-mix(in srgb, var(--ryvo-green) 14%, #111211); color: #dff3c8; font-size: 13px; }
+.rw-pending { display: grid; gap: 6px; padding: 12px 16px; border-radius: 14px; background: #111211; color: #c4c6c0; font-size: 12.5px; }
+.rw-pending p { margin: 0; }
+
+/* Sheets: Add, Swap, Withdraw */
+.rw-sheet { justify-items: stretch; text-align: left; }
+.rw-sheet h2, .rw-sheet > p { text-align: left; max-width: none; }
+.rw-amount { display: grid; gap: 6px; color: #a0a29e; font-size: 12px; font-weight: 650; }
+.rw-amount > span { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; border-radius: 14px; background: #0b0c0b; border: 1px solid #ffffff18; }
+.rw-amount > span:focus-within { border-color: var(--ryvo-green); }
+.rw-amount input { flex: 1; min-width: 0; padding: 14px 0; border: 0; background: transparent; color: #f5f5f3; font-size: 18px; font-weight: 700; outline: none; }
+.rw-amount i { font-style: normal; color: #8d9189; font-size: 13px; font-weight: 700; }
+.rw-amount button { padding: 6px 10px; border-radius: 999px; background: #ffffff12; color: #f5f5f3; font-size: 12px; font-weight: 700; }
+.rw-have { margin: 0 !important; color: #c4c6c0 !important; font-size: 13px !important; }
+.rw-have b { color: #f5f5f3; }
+.rw-hint { color: #8d9189; font-size: 12px; line-height: 1.5; }
+
+/* Pay from RYVO Wallet (entries, launches) */
+.rw-pay { display: grid; gap: 10px; }
+.rw-pay-balance { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 12px 14px; border-radius: 14px; background: #0b0c0b; border: 1px solid #ffffff10; font-size: 13px; color: #a0a29e; }
+.rw-pay-balance b { color: #f5f5f3; font-size: 15px; }
+/* Three ways to pay fit side by side, even on a phone. */
+.px-tabs.mp-tabs { display: flex; width: 100%; }
+.px-tabs.mp-tabs button { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 13px; white-space: nowrap; }

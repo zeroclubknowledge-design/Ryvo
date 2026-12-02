@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Artwork, Icon, storedArtworkUrl } from "@/components/collection-art";
 import { WalletConnectOptions } from "@/components/wallet-page";
 import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchant-pay";
+import { RyvoWalletPay } from "@/components/ryvo-wallet-pay";
 import { payCompetition, resumeCompetitionPayment, stageLabel, type LaunchDraft, type PayStage } from "@/lib/competition-pay";
 import { fragmentLayout, money, type Competition } from "@/lib/demo";
 import { useEconomics } from "@/lib/use-economics";
@@ -58,7 +59,7 @@ export function LiveCreate({ user, artist, onLaunched }: { user: User | null; ar
 
 function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; artist: string; onLaunched: () => void; restore: boolean }) {
   const {publicKey,signTransaction,sendTransaction, connected}=useWallet();
-  const [method, setMethod] = useState<PayMethod>("wallet");
+  const [method, setMethod] = useState<PayMethod>("ryvo");
   const [saved] = useState(() => (restore ? readDraft(user?.id) : null));
   const [step, setStep] = useState(() => Math.min(2, Math.max(0, saved?.step ?? 0)));
   const [artwork, setArtwork] = useState<Image | null>(() => restoredImage(saved?.artworkPath));
@@ -287,7 +288,10 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
               </dl>
               <div className="lc-pay">
                 <PayMethodTabs value={method} onChange={(m) => { setError(""); setMethod(m); }} />
-                {method === "merchant" ? (
+                {method === "ryvo" ? (
+                  draft && economics && !economicsError && <RyvoWalletPay kind="launch" competitionId={competitionId} draft={draft} amountMicro={launchFee * 10000} label={`Pay ${money(launchFee)} & launch`}
+                    onPaid={(r) => { if (r.status === "paid") { setLaunched(r.competitionId); onLaunched(); } }} />
+                ) : method === "merchant" ? (
                   draft && economics && !economicsError && <MerchantPay kind="launch" competitionId={competitionId} draft={draft} amountMicro={launchFee * 10000}
                     onPaid={(r) => { if (r.status === "paid") { setLaunched(r.competitionId); onLaunched(); } }} />
                 ) : connected && publicKey ? (

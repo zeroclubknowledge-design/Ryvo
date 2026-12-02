@@ -430,7 +430,7 @@ export function LiveRyvoApp({
                   <div className="page-heading">
                     <div>
                       <h1>{initialView === "p2p" ? "P2P." : "Your wallet."}</h1>
-                      <p className="subheading">{initialView === "p2p" ? "Buy and sell USDC, SOL and RYVO Credit with approved merchants." : "Your Solana wallet, RYVO Credit and earnings."}</p>
+                      <p className="subheading">{initialView === "p2p" ? "Buy and sell USDC, SOL and RYVO Credit with approved merchants." : "Your RYVO Wallet, RYVO Credit and Phantom balance."}</p>
                     </div>
                   </div>
                   {initialView === "p2p" ? (

@@ -18,6 +18,7 @@
     "test:board": "node scripts/check-board.mjs",
     "test:unfinished": "node scripts/check-unfinished.mjs",
     "test:pro": "node scripts/check-pro.mjs",
+    "test:ryvo-wallet": "node scripts/check-ryvo-wallet.mjs",
     "test:wallet": "node scripts/check-wallet-connection.mjs",
     "test:following": "node scripts/check-following.mjs",
     "test:exchange": "node scripts/check-exchange.mjs",

@@ -12,12 +12,13 @@ import { currencyDigits, localMoney } from "@/lib/solana-config";
    The merchant's USDC float, already held by Ryvo, pays the competition
    once they confirm your transfer arrived. */
 
-export type PayMethod = "wallet" | "merchant";
+export type PayMethod = "ryvo" | "wallet" | "merchant";
 
 export function PayMethodTabs({ value, onChange }: { value: PayMethod; onChange: (m: PayMethod) => void }) {
   return (
     <div className="px-tabs mp-tabs" role="tablist" aria-label="How you’ll pay">
-      <button role="tab" aria-selected={value === "wallet"} className={value === "wallet" ? "is-on" : ""} onClick={() => onChange("wallet")}>USDC wallet</button>
+      <button role="tab" aria-selected={value === "ryvo"} className={value === "ryvo" ? "is-on" : ""} onClick={() => onChange("ryvo")}>RYVO Wallet</button>
+      <button role="tab" aria-selected={value === "wallet"} className={value === "wallet" ? "is-on" : ""} onClick={() => onChange("wallet")}>Phantom</button>
       <button role="tab" aria-selected={value === "merchant"} className={value === "merchant" ? "is-on" : ""} onClick={() => onChange("merchant")}>Bank transfer</button>
     </div>
   );
