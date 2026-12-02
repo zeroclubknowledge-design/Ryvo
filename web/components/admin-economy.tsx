@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { CompetitionRulesPanel } from "@/components/competition-edit";
 import { EconomicPhaseTable } from "@/components/economic-phases";
 import type { CurrentEconomics } from "@/lib/economics";
 import { supabase } from "@/lib/supabase";
@@ -73,6 +74,7 @@ export function EconomyPanel() {
 
   return (
     <div className="econ">
+      <CompetitionRulesPanel />
       <section className="ops-panel"><h2>Phase {report.current.phase} · {report.current.label}</h2><p className="ops-context">{report.current.users.toLocaleString()} registered platform players. Each new entry allocates 100% across referrals, winners, creator marketing and RYVO.</p><EconomicPhaseTable currentPhase={report.current.phase}/><p className="ops-context">Phase timing: {report.current.phaseTiming==='entry'?'at each confirmed payment':'locked at launch'}. Unassigned referrals: {report.current.unassignedPolicy==='reserve'?'held in reserve':report.current.unassignedPolicy==='ryvo'?'added to RYVO':'added to winners'}.</p></section>
 
       <section className="ops-panel" aria-labelledby="econ-split-title">

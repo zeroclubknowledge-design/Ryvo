@@ -16,8 +16,9 @@ import { entrySplit } from "@/lib/economics";
 import { CREATOR_SHARE, launchFeeBreakdown } from "@/lib/launch-fee";
 import { shortAddress } from "@/lib/solana-config";
 import { supabase } from "@/lib/supabase";
+import { useCompetitionRules } from "@/lib/competition-edit";
+import { CompetitionEditSheet } from "@/components/competition-edit";
 
-const FEES = [200, 500, 1000, 2000];
 const MAX_BYTES = 8 * 1024 * 1024;
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -73,13 +74,19 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   const [winnersText, setWinnersText] = useState(String(saved?.winners ?? 10));
   const capacity = Number(capacityText) || 0;
   const winners = Number(winnersText) || 0;
-  const [fee, setFee] = useState(saved?.fee ?? 1000);
+  const [feePick, setFee] = useState(saved?.fee ?? 1000);
+  // Entry fees on offer are set by the admin; a saved pick that's no longer offered falls back to one that is.
+  const rules = useCompetitionRules();
+  const FEES = rules.feeOptions;
+  const fee = FEES.includes(feePick) ? feePick : FEES[Math.floor((FEES.length - 1) / 2)];
+  const [editing, setEditing] = useState<Mine | null>(null);
+  const [editedAt, setEditedAt] = useState(0);
   const [error, setError] = useState("");
   const [stage, setStage] = useState<PayStage | null>(null);
   const [launched, setLaunched] = useState<string | null>(null);
   const [competitionId, setCompetitionId] = useState(() => saved?.competitionId ?? `custom-${crypto.randomUUID()}`);
   const [copied, setCopied] = useState(false);
-  const mine = useMine(user, launched);
+  const mine = useMine(user, `${launched}:${editedAt}`);
   // A launch paid while the app was in the background shows as done on return.
   const done = launched ?? (mine.some((m) => m.id === competitionId) ? competitionId : null);
 
@@ -349,15 +356,30 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
         <section className="lc-mine" aria-labelledby="lc-mine-title">
           <h2 id="lc-mine-title">Your competitions</h2>
           <div className="lc-mine-rows">
-            {mine.map(({ id, definition: c }) => (
-              <Link key={id} className="lc-mine-row" href={`/collection/${id}`}>
-                <span className="lc-mine-art"><Artwork theme={c.theme} /></span>
-                <span className="lc-mine-copy"><b>{c.title}</b><span>{c.joined.toLocaleString()} / {c.capacity.toLocaleString()} joined · {money(c.fee)} entry</span></span>
-                <span className={`lc-status is-${c.status}`}>{c.status === "open" ? "Open" : c.status === "active" ? "Live" : "Ended"}</span>
-              </Link>
-            ))}
+            {mine.map((row) => {
+              const { id, definition: c } = row;
+              const editable = c.status === "open" && c.joined === 0;
+              return (
+                <div key={id} className="lc-mine-item">
+                  <Link className="lc-mine-row" href={`/collection/${id}`}>
+                    <span className="lc-mine-art"><Artwork theme={c.theme} /></span>
+                    <span className="lc-mine-copy"><b>{c.title}</b><span>{c.joined.toLocaleString()} / {c.capacity.toLocaleString()} joined · {money(c.fee)} entry</span></span>
+                    <span className={`lc-status is-${c.status}`}>{c.status === "open" ? "Open" : c.status === "active" ? "Live" : "Ended"}</span>
+                  </Link>
+                  {editable && <button type="button" className="lc-mine-edit" onClick={() => setEditing(row)} aria-label={`Edit ${c.title}`}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4" /></svg>Edit
+                  </button>}
+                </div>
+              );
+            })}
           </div>
         </section>
+      )}
+      {editing && (
+        <CompetitionEditSheet
+          key={editing.id} id={editing.id} competition={editing.definition} feeOptions={FEES}
+          onClose={() => setEditing(null)} onSaved={() => setEditedAt(Date.now())}
+        />
       )}
     </>
   );
