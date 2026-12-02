@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { User } from "@supabase/supabase-js";
 
-import { BackLink } from "@/components/back-button";
+import { BackIconLink, BackLink } from "@/components/back-button";
 import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionOpening } from "@/components/collection-opening";
 import { WalletPage } from "@/components/wallet-page";
@@ -218,6 +218,7 @@ export function LiveRyvoApp({
           <Link
             key={key}
             href={pathFor(key)}
+            aria-label={label}
             aria-current={active === key ? "page" : undefined}
             className={active === key ? "active" : ""}
           >
@@ -226,7 +227,7 @@ export function LiveRyvoApp({
             ) : (
               <Icon name={key} />
             )}
-            <span>{label}</span>
+            <span className="taskbar-label">{label}</span>
             <NavigationFeedback active={active === key} />
           </Link>
         ))}
@@ -403,15 +404,24 @@ export function LiveRyvoApp({
 
               {(initialView === "wallet" || initialView === "p2p") && (
                 <>
-                  <div className="page-heading">
-                    <div>
-                      <h1>{initialView === "p2p" ? "P2P." : "Your wallet."}</h1>
-                      <p className="subheading">{initialView === "p2p" ? "Buy and sell USDC, SOL and RYVO Credit with approved merchants." : "Your RYVO Wallet, RYVO Credit and Phantom balance."}</p>
+                  {initialView === "p2p" ? (
+                    <header className="p2p-head">
+                      <BackIconLink href="/wallet" ariaLabel="Back to wallet" />
+                      <div>
+                        <h1>P2P</h1>
+                        <p>Buy and sell with approved merchants</p>
+                      </div>
+                    </header>
+                  ) : (
+                    <div className="page-heading">
+                      <div>
+                        <h1>Your wallet.</h1>
+                        <p className="subheading">Your RYVO Wallet, RYVO Credit and Phantom balance.</p>
+                      </div>
                     </div>
-                  </div>
+                  )}
                   {initialView === "p2p" ? (
                     <>
-                      <BackLink href="/wallet" ariaLabel="Back to wallet" />
                       <P2PMarket />
                     </>
                   ) : (
