@@ -60,3 +60,15 @@
 .up-empty { display: flex; align-items: center; gap: 14px; }
 @media (max-width: 700px) { .squad-universal h2 { padding-right: 76px; } }
 .squad-estimate-pieces { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Landing Universal section: a card whose edges line up with the other landing cards. */
+.lx-universal { border: 1px solid #ffffff12; background: #111211 radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--ryvo-purple) 26%, transparent), transparent 70%); }
+@media (max-width: 760px) {
+  .lx-universal { width: auto; margin: 32px 20px; padding: 8px 18px 22px; gap: 0; border-radius: 22px; }
+  .lx-universal-art { min-height: 0; padding: 10px 0 2px; }
+  .lx-universal h2 { margin: 12px 0 10px; }
+  .lx-universal-list { margin-top: 16px; gap: 8px; }
+  .lx-universal-list li { padding: 12px 14px; }
+}
+@media (max-width: 760px) { .lx-universal-piece.u3d { --u3d-size: 112px !important; } }
+@media (max-width: 760px) { .lx-universal { padding: 0; border: 0; border-radius: 0; background: radial-gradient(60% 34% at 50% 6%, color-mix(in srgb, var(--ryvo-purple) 30%, transparent), transparent 70%); } }

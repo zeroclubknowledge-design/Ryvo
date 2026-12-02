@@ -12,3 +12,6 @@ export function validateProfilePhoto(file:{type:string;size:number}){
  if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Choose a JPG, PNG or WebP photo.");
  if(file.size<=0||file.size>MAX_PROFILE_PHOTO_BYTES)throw Error("Choose a photo smaller than 5 MB.");
 }
+export function ownedBannerPath(userId:string,path:unknown):path is string {
+ return typeof path==="string"&&path.startsWith(`${userId}/`)&&/^banner-[a-f0-9-]{36}\.jpg$/.test(path.slice(userId.length+1));
+}

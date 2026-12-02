@@ -247,3 +247,9 @@ The wallet card is the **RYVO Wallet**: a USDC balance Ryvo holds for the player
 - **Withdraw:** to any Solana address (the connected Phantom by default). The amount leaves the balance at once and joins the treasury payouts queue for an admin to send.
 
 Under the actions, a Phantom strip shows the connected wallet's USDC and SOL, or a Connect button. Entries, launches and RYVO PRO can all be paid from the RYVO Wallet (a "RYVO Wallet" tab, first and default, beside Phantom and Bank transfer): instant, no network fee, recorded and split like any other payment, refused before anything moves once a competition is full. PRO members send by username from RYVO Wallet to RYVO Wallet, instantly and free, or from Phantom on Solana. Prize shares, referral earnings and P2P sale proceeds land in the same balance. Tests: `npm run test:ryvo-wallet`.
+
+## Player profile
+
+`PlayerProfile` (`components/player-profile.tsx`, `pp-` styles in `app/player-profile.css`): a rounded banner with Back and an options menu (Change banner, Change photo, Edit profile, Log out) and a Change banner button; the profile photo overlaps the banner's lower edge with its own camera button, beside Edit profile. Below: name, @username and level badge, bio, three stat tiles (Boards, Completed, RYVO tokens), a level progress card, and shortcuts to My boards, RYVO Wallet, Find players and Merchant studio.
+
+Players upload their own banner: cropped from the centre to 1600×600 JPEG, stored as `<user id>/banner-<uuid>.jpg` in the public `profile-photos` bucket, saved as `banner_path` in account metadata, and the previous banner deleted (migration `202612020020` widens the upload rule and adds `banner_path` to public player profiles). Without one, the shared Ryvo cover shows. Other players see the banner on that player's profile.

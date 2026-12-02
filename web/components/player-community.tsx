@@ -5,7 +5,7 @@ import {Menu} from '@base-ui/react/menu';
 import {useCallback,useEffect,useState} from 'react';
 import {Icon} from '@/components/collection-art';
 import {BackLink} from '@/components/back-button';
-import {SharedPlayerBanner} from '@/components/player-profile';
+import {PlayerBanner} from '@/components/player-profile';
 import {ownedAvatarPath,PROFILE_PHOTO_BUCKET} from '@/lib/profile-media';
 import {supabase} from '@/lib/supabase';
 import {social,type SocialPlayer,type SocialInbox} from '@/lib/social';
@@ -32,7 +32,7 @@ export function PlayerCommunity({userId,playerId}:{userId:string|null;playerId?:
   <BackLink href={playerId?'/players':'/profile'} ariaLabel={playerId?'Back to players':'Back to profile'}/>
   {!playerId&&<><div className="page-heading"><div><h1>Players.</h1><p className="subheading">Find your people. Follow their next move.</p></div></div><div className="community-controls"><div className="px-tabs" role="group" aria-label="Player list">{[['all','Discover'],['following','Following'],['followers','Followers']].map(([id,label])=><button key={id} aria-pressed={scope===id} className={scope===id?'is-on':''} onClick={()=>setScope(id)}>{label}</button>)}</div><label className="ops-search"><Icon name="search"/><input aria-label="Search players" placeholder="Search name or username" value={query} onChange={e=>setQuery(e.target.value)}/></label></div></>}
   {error?<div className="community-error" role="alert"><p>{error}</p><button className="secondary" onClick={()=>setRevision(v=>v+1)}>Try again</button></div>:!players?<p className="subheading" role="status">Finding players…</p>:!players.length?<section className="community-empty"><Icon name="referrals" size={30}/><h2>{playerId?'Player unavailable.':scope==='following'?'Who’s your next follow?':'No players found.'}</h2><p>{scope==='following'?'Discover a player and follow them to get competition updates.':'Try a different name or check back soon.'}</p></section>:playerId?<>
-   <section className="player-cover"><SharedPlayerBanner/></section>
+   <section className="player-cover"><PlayerBanner userId={players[0].id} path={players[0].banner_path}/></section>
    <section className="player-identity community-identity"><div className="community-identity-top"><CommunityAvatar player={players[0]}/>{players[0].id===userId?<Link className="secondary" href="/profile">My profile</Link>:<FollowControl player={players[0]} busy={!!busy} onToggle={()=>void toggle(players[0])}/>}</div><h1>{players[0].name}</h1><p className="player-handle">@{players[0].username}</p><p className="player-bio">{players[0].bio||'Playing for the complete picture.'}</p><div className="community-counts"><span><b>{players[0].followers}</b> Followers</span><span><b>{players[0].following_count}</b> Following</span></div><p className="community-follow-note">{players[0].following?'You’ll be notified when this player joins or launches a competition.':'Follow this player to hear when they join or launch a competition.'}</p></section>
   </>:<div className="community-grid">{players.map(p=><article className="community-player" key={p.id}><Link className="community-player-link" href={`/players/${p.id}`}><CommunityAvatar player={p}/><div><h2>{p.name}</h2><span>@{p.username}</span><small>{p.followers} {p.followers===1?'follower':'followers'}</small></div></Link>{p.id===userId?<Link href="/profile" className="secondary">My profile</Link>:<FollowControl player={p} busy={!!busy} onToggle={()=>void toggle(p)}/>}</article>)}</div>}
  </div>;

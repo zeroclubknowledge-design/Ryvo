@@ -146,6 +146,9 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
   );
 }
 
+/** Everything in Phantom valued in USDC: its USDC plus its SOL at the current price (SOL is left out if the price is unavailable). */
+const phantomUsdc = (b: SolanaBalances) => b.usdcMicro / USDC_SCALE + (b.solUsd != null ? b.sol * b.solUsd : 0);
+
 const usdcLabel = (kind: string, micro: number) =>
   kind === "deposit" ? "Added from Solana wallet" : kind === "withdraw" ? "Withdrawn to Solana wallet" : kind === "swap" ? "Swapped to RYVO Credit"
   : kind === "transfer" ? (micro < 0 ? "Sent by username" : "Received by username") : kind === "payment" ? "Paid from RYVO Wallet"
@@ -205,7 +208,7 @@ function RyvoWalletCard({ signedIn, rw, rwError, balances, phantomError, loading
             <div className="rw-phantom-copy">
               <span>Phantom · {shortAddress(address)}</span>
               <b>{phantomError ? <button className="rw-retry" onClick={refresh}>Balance unavailable · Retry</button>
-                : balances ? (hidden ? "••••" : `${tokenAmount(balances.usdcMicro / USDC_SCALE, 2)} USDC · ${tokenAmount(balances.sol)} SOL`) : loading ? "Loading…" : "—"}</b>
+                : balances ? (hidden ? "••••" : `${phantomUsdc(balances).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`) : loading ? "Loading…" : "—"}</b>
             </div>
             <Menu.Root>
               <Menu.Trigger className="wl-icon-button" aria-label="Phantom options"><MoreGlyph /></Menu.Trigger>

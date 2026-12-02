@@ -7,7 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { Icon } from "@/components/collection-art";
 import { BackLink } from "@/components/back-button";
-import { profileBannerAt, profileBanners, ownedAvatarPath, PROFILE_PHOTO_BUCKET } from "@/lib/profile-media";
+import { profileBannerAt, profileBanners, ownedAvatarPath, ownedBannerPath, PROFILE_PHOTO_BUCKET } from "@/lib/profile-media";
 import { useProfilePhoto } from "@/lib/use-profile-photo";
 import type { PlayerLevel } from "@/lib/levels";
 
@@ -23,35 +23,119 @@ export function SharedPlayerBanner(){
  useEffect(()=>{const update=()=>setBanner(profileBannerAt(Date.now()));const start=setTimeout(update,0),timer=setInterval(update,60000);return()=>{clearTimeout(start);clearInterval(timer)}},[]);
  return <div className="player-cover-art"><Image src={banner.src} alt={banner.alt} fill priority sizes="(max-width: 700px) 100vw, 1000px"/><div className="player-cover-scrim"/></div>;
 }
+/** The player's own banner when they've uploaded one, otherwise Ryvo's shared cover. */
+export function PlayerBanner({ userId, path }: { userId: string | null; path: unknown }) {
+  const own = userId && ownedBannerPath(userId, path) ? supabase().storage.from(PROFILE_PHOTO_BUCKET).getPublicUrl(path as string).data.publicUrl : null;
+  const [failed, setFailed] = useState<string | null>(null);
+  if (own && failed !== own) {
+    return <div className="player-cover-art"><Image unoptimized src={own} alt="" fill priority sizes="(max-width: 700px) 100vw, 1000px" onError={() => setFailed(own)} /><div className="player-cover-scrim" /></div>;
+  }
+  return <SharedPlayerBanner />;
+}
+
+const CameraGlyph = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z" /><circle cx="12" cy="13" r="4" /></svg>
+);
+
 export function PlayerProfile({user,loading,boards,completed,level,progress,tokens,onUser,onLogout}:{user:User|null;loading:boolean;boards:number;completed:number;level:PlayerLevel;progress:number;tokens:number;onUser:(user:User)=>void;onLogout:()=>Promise<void>}){
- const photo=useProfilePhoto(user,onUser);
- const photoInput=useRef<HTMLInputElement>(null);
- const percent=Math.round(progress*100);
- const remaining=level.nextBoards===null?0:Math.max(0,level.nextBoards-completed);
- const levelNote=level.nextBoards===null?`Top level · ${completed} boards completed`:`${remaining} more board${remaining===1?"":"s"} to level ${level.level+1}`;
- return <div className="player-profile-page" aria-busy={loading}>
-  <section className="player-cover"><SharedPlayerBanner/><div className="player-cover-controls"><BackLink href="/explore" ariaLabel="Back to explore"/>{user&&<Menu.Root><Menu.Trigger className="player-profile-menu-button" aria-label="Profile options">•••</Menu.Trigger><Menu.Portal><Menu.Positioner className="ryvo-select-positioner" align="end" sideOffset={10}><Menu.Popup className="player-profile-menu"><Menu.Item className="player-profile-menu-item" onClick={()=>void onLogout()}><Icon name="arrow" size={16}/>Log out</Menu.Item></Menu.Popup></Menu.Positioner></Menu.Portal></Menu.Root>}</div><span className="player-cover-mark">YOUR NEXT CHAPTER STARTS HERE</span></section>
-  <section className="player-identity">
-   <div className="player-identity-tools">
-    <div className="player-photo-control">
-     <PlayerAvatar user={user}/>
-     {user&&<><input ref={photoInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile photo" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void photo.upload(file)}}/><button className="player-photo-button" aria-label={photo.uploading?'Uploading profile photo':'Upload profile photo'} disabled={photo.uploading} onClick={()=>photoInput.current?.click()}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button></>}
+  const photo = useProfilePhoto(user, onUser);
+  const banner = useProfilePhoto(user, onUser, "banner");
+  const photoInput = useRef<HTMLInputElement>(null);
+  const bannerInput = useRef<HTMLInputElement>(null);
+  const percent = Math.min(100, Math.round(progress * 100));
+  const remaining = level.nextBoards === null ? 0 : Math.max(0, level.nextBoards - completed);
+  const levelNote = level.nextBoards === null ? `Top level · ${completed} boards completed` : `${remaining} more board${remaining === 1 ? "" : "s"} to level ${level.level + 1}`;
+  const busy = photo.uploading || banner.uploading;
+  const message = photo.uploading ? "Uploading your photo…" : banner.uploading ? "Uploading your banner…" : photo.notice || banner.notice;
+  const failure = photo.error || banner.error;
+  const pick = (input: React.RefObject<HTMLInputElement | null>) => input.current?.click();
+  const chosen = (upload: (f: File) => Promise<void>) => (e: React.ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void upload(file); };
+
+  return (
+    <div className="pp" aria-busy={loading}>
+      <section className="pp-cover">
+        <PlayerBanner userId={user?.id ?? null} path={user?.user_metadata.banner_path} />
+        <div className="pp-cover-top">
+          <BackLink href="/explore" ariaLabel="Back to explore" />
+          {user && (
+            <Menu.Root>
+              <Menu.Trigger className="pp-round" aria-label="Profile options">•••</Menu.Trigger>
+              <Menu.Portal>
+                <Menu.Positioner className="ryvo-select-positioner" align="end" sideOffset={10}>
+                  <Menu.Popup className="player-profile-menu">
+                    <Menu.Item className="player-profile-menu-item" onClick={() => pick(bannerInput)}>Change banner</Menu.Item>
+                    <Menu.Item className="player-profile-menu-item" onClick={() => pick(photoInput)}>Change photo</Menu.Item>
+                    <Menu.Item className="player-profile-menu-item" render={<Link href="/profile/edit" />}>Edit profile</Menu.Item>
+                    <Menu.Item className="player-profile-menu-item is-danger" onClick={() => void onLogout()}>Log out</Menu.Item>
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.Root>
+          )}
+        </div>
+        {user && (
+          <button className="pp-banner-button" disabled={busy} onClick={() => pick(bannerInput)} aria-label={banner.uploading ? "Uploading banner" : "Change banner"}>
+            <CameraGlyph /><span>{banner.uploading ? "Uploading…" : "Change banner"}</span>
+          </button>
+        )}
+      </section>
+
+      {user && (
+        <>
+          <input ref={bannerInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a banner" onChange={chosen(banner.upload)} />
+          <input ref={photoInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile photo" onChange={chosen(photo.upload)} />
+        </>
+      )}
+
+      <section className="pp-identity">
+        <div className="pp-identity-row">
+          <div className="pp-avatar">
+            <PlayerAvatar user={user} />
+            {user && <button className="pp-avatar-button" disabled={busy} onClick={() => pick(photoInput)} aria-label={photo.uploading ? "Uploading profile photo" : "Change profile photo"}><CameraGlyph /></button>}
+          </div>
+          {user && <Link className="pp-edit" href="/profile/edit">Edit profile</Link>}
+        </div>
+
+        {loading ? (
+          <div className="player-identity-placeholder" role="status"><span /><span /><p>Loading your player profile…</p></div>
+        ) : user ? (
+          <>
+            <h1 className="pp-name">{user.user_metadata.name || "Player"}</h1>
+            <div className="pp-handle-row">
+              <span className="pp-handle">@{user.user_metadata.username || "player"}</span>
+              <span className="pp-level"><Icon name="spark" size={13} />Level {level.level} · {level.name}</span>
+            </div>
+            <p className="pp-bio">{user.user_metadata.bio || "Playing for the complete picture."}</p>
+            <div aria-live="polite">{message && <p className="player-photo-message">{message}</p>}</div>
+            {failure && <p className="error" role="alert">{failure}</p>}
+          </>
+        ) : (
+          <div className="player-profile-signin"><h1>Your game starts with you.</h1><p>Sign in to build your player profile and add your photo and banner.</p><Link href="/signin?next=/profile" className="primary">Sign in</Link></div>
+        )}
+      </section>
+
+      {user && !loading && (
+        <>
+          <section className="pp-stats" aria-label="Your stats">
+            <div><b>{boards.toLocaleString()}</b><span>Boards</span></div>
+            <div><b>{completed.toLocaleString()}</b><span>Completed</span></div>
+            <div><b>{tokens.toLocaleString()}</b><span>RYVO tokens</span></div>
+          </section>
+
+          <section className="pp-card pp-level-card" aria-labelledby="pp-level-title">
+            <div className="pp-card-head"><h2 id="pp-level-title">Level {level.level} · {level.name}</h2><b>{percent}%</b></div>
+            <div className="player-level-bar" role="progressbar" aria-label={`Progress to level ${level.level + 1}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><i style={{ width: `${percent}%` }} /></div>
+            <p>{levelNote}. Complete boards to level up.</p>
+          </section>
+
+          <nav className="pp-links" aria-label="Profile shortcuts">
+            <Link href="/boards"><span className="pp-link-icon"><Icon name="boards" size={18} /></span><b>My boards</b><small>Pieces, progress and finishes</small></Link>
+            <Link href="/wallet"><span className="pp-link-icon"><Icon name="wallet" size={18} /></span><b>RYVO Wallet</b><small>USDC, credit and Universal pieces</small></Link>
+            <Link href="/players"><span className="pp-link-icon"><Icon name="referrals" size={18} /></span><b>Find players</b><small>Follow friends and see their games</small></Link>
+            <Link href="/merchant"><span className="pp-link-icon"><Icon name="marketplace" size={18} /></span><b>Merchant studio</b><small>Sell USDC to players for local currency</small></Link>
+          </nav>
+        </>
+      )}
     </div>
-    {user&&<Link className="secondary player-edit" href="/profile/edit">Edit profile</Link>}
-   </div>
-   {loading?<div className="player-identity-placeholder" role="status"><span/><span/><p>Loading your player profile…</p></div>:user?<>
-    <h1>{user.user_metadata.name||'Player'}</h1>
-    <p className="player-handle">@{user.user_metadata.username||'player'}</p>
-    <div className="player-identity-badges"><span><Icon name="spark" size={14}/>Level {level.level} · {level.name}</span></div>
-    <div className="player-level-track">
-     <div className="player-level-track-head"><span>{levelNote}</span><b>{level.nextBoards===null?percent:Math.min(percent,100)}%</b></div>
-     <div className="player-level-bar" role="progressbar" aria-label={`Progress to level ${level.level+1}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><i style={{width:`${percent}%`}}/></div>
-    </div>
-    <p className="player-bio">{user.user_metadata.bio||'Playing for the complete picture.'}</p>
-    <div className="player-identity-stats"><span><b>{boards}</b> Boards</span><span><b>{completed}</b> Completed</span><span><b>{tokens.toLocaleString()}</b> RYVO tokens</span></div>
-   </>:<div className="player-profile-signin"><h1>Your game starts with you.</h1><p>Sign in to build your player profile and add your photo.</p><Link href="/signin?next=/profile" className="primary">Sign in<Icon name="arrow"/></Link></div>}
-   <div aria-live="polite">{photo.uploading&&<p className="player-photo-message">Uploading your photo…</p>}{photo.notice&&<p className="player-photo-message">{photo.notice}</p>}</div>{photo.error&&<p className="error" role="alert">{photo.error}</p>}
-   {user&&<div className="player-profile-links"><Link href="/boards" className="primary">View my boards<Icon name="arrow"/></Link><Link className="secondary profile-route-action" href="/players"><Icon name="referrals" size={18}/><span>Find players</span><Icon name="arrow" size={16}/></Link><Link className="secondary profile-route-action" href="/merchant"><Icon name="marketplace" size={18}/><span>Merchant studio</span><Icon name="arrow" size={16}/></Link></div>}
-  </section>
- </div>;
+  );
 }

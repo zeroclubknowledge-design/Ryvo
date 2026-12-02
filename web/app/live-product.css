@@ -64,20 +64,19 @@
 .live-board-join-art > span { position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: rgb(10 11 10 / .72); backdrop-filter: blur(10px); color: #e9eae6; font-size: 12.5px; font-weight: 650; }
 @media (max-width: 820px) { .live-board-join { grid-template-columns: 1fr; } }
 
-/* Challenge cards: a compact row (thumbnail, title, facts, prize + action) so a
-   long list of competitions stays easy to scan. */
-.app-shell .collection-grid:has(> .live-game-card) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 12px; }
+/* Challenge cards: artwork on top, cut wide and short so a long list stays
+   compact, then title, facts, and the prize beside View challenge. */
+.app-shell .collection-grid:has(> .live-game-card) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
 .live-game-card:has(> div) {
-  display: grid; grid-template-columns: 96px minmax(0, 1fr) auto;
-  grid-template-areas: "art title title" "art meta meta" "art prize cta";
-  grid-template-rows: auto auto 1fr;
-  align-items: center; column-gap: 14px; row-gap: 4px; padding: 12px; border-radius: 20px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "art art" "title title" "meta meta" "prize cta";
+  align-items: center; row-gap: 6px; column-gap: 12px; padding: 0 0 16px; border-radius: 20px; overflow: hidden;
 }
-.live-game-card:has(> div) > div { grid-area: art; width: 96px; height: 96px; aspect-ratio: auto; border-radius: 14px; overflow: hidden; }
+.live-game-card:has(> div) > div { grid-area: art; position: relative; width: 100%; height: auto; aspect-ratio: 2 / 1; margin: 0 0 8px; border-radius: 0; overflow: hidden; }
 .live-game-card:has(> div) > div > .artwork { position: absolute; inset: 0; }
-.live-game-card:has(> div) h2, .live-game-card:has(> div) > p, .live-game-card:has(> div) > b, .live-game-card:has(> div) > span { margin: 0; }
-.live-game-card:has(> div) h2 { grid-area: title; align-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 750; letter-spacing: -.01em; }
+.live-game-card:has(> div) h2, .live-game-card:has(> div) > p, .live-game-card:has(> div) > b, .live-game-card:has(> div) > span { margin: 0 16px; }
+.live-game-card:has(> div) h2 { grid-area: title; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
 .live-game-card:has(> div) > p { grid-area: meta; font-size: 12.5px; }
-.live-game-card:has(> div) > b { grid-area: prize; align-self: center; display: grid; gap: 2px; font-size: 15px; font-weight: 800; line-height: 1.1; color: var(--ryvo-green); white-space: nowrap; }
+.live-game-card:has(> div) > b { grid-area: prize; display: grid; gap: 2px; margin-top: 4px; margin-right: 0; font-size: 16px; font-weight: 800; line-height: 1.1; color: var(--ryvo-green); white-space: nowrap; }
 .live-game-card:has(> div) > b small { font-size: 11px; font-weight: 600; color: #a0a29e; }
-.live-game-card:has(> div) > .pill-link.pill-link { grid-area: cta; align-self: center; margin: 0; min-height: 34px; padding: 0 14px; font-size: 12.5px; }
+.live-game-card:has(> div) > .pill-link.pill-link { grid-area: cta; margin: 4px 16px 0 0; min-height: 38px; padding: 0 16px; font-size: 13px; }

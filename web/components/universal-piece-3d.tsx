@@ -50,7 +50,7 @@ export function UniversalPiece3D({ size = 96, className = "" }: { size?: number;
 export function LandingUniversal() {
   return (
     <section className="lx-section lx-universal" aria-labelledby="lx-universal-title">
-      <div className="lx-universal-art"><UniversalPiece3D size={150} /></div>
+      <div className="lx-universal-art"><UniversalPiece3D size={150} className="lx-universal-piece" /></div>
       <div className="lx-universal-copy">
         <span className="lx-universal-eyebrow">The wild card</span>
         <h2 id="lx-universal-title">ONE PIECE.<br />FITS ANY SPOT.</h2>
