@@ -8,6 +8,7 @@ import { Icon } from "@/components/collection-art";
 import { POPULATION_TIERS, populationTierFor } from "@/lib/levels";
 import { supabase } from "@/lib/supabase";
 import { ReferralCodeBox } from "@/components/referral-code-box";
+import { UniversalPiece3D } from "@/components/universal-piece-3d";
 
 /** The player's real referral numbers, from the database. */
 function ReferralStats() {
@@ -138,7 +139,7 @@ export function ReferralsPage({ username, players }: { username: string; players
 
       <div className="squad-reward-grid">
         <section className="squad-universal">
-          <span className="squad-universal-star">✳</span>
+          <UniversalPiece3D size={92} className="squad-universal-3d" />
           <p className="eyebrow">ANOTHER WAY TO EARN</p>
           <h2>
             Five players.
@@ -151,7 +152,7 @@ export function ReferralsPage({ username, players }: { username: string; players
               <div key={people}>
                 <b>{people}</b>
                 <span>qualifying referrals</span>
-                <strong>{pieces} ✳</strong>
+                <strong>{pieces} <UniversalPiece3D size={24} /></strong>
               </div>
             ))}
           </div>

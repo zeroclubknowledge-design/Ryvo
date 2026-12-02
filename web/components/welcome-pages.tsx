@@ -24,6 +24,7 @@ import { LandingEconomics } from "@/components/economic-phases";
 import { AtAGlance, LandingFaq, SolanaSection, StartSteps, TrustRow } from "@/components/landing-sections";
 
 import { LiquidGlass } from "@/components/premium/liquid-glass";
+import { LandingUniversal } from "@/components/universal-piece-3d";
 
 
 
@@ -85,7 +86,7 @@ export function LandingPage(){const start=useStartHref();return <LandingFrame>
 
  <StartSteps/>
 
- <LandingEconomics/>
+ <LandingUniversal/><LandingEconomics/>
 
  <LandingFaq/>
 

@@ -1,0 +1,61 @@
+/* ---------- The 3D Universal Piece ---------- */
+.u3d { position: relative; display: inline-grid; place-items: center; width: var(--u3d-size); height: var(--u3d-size); perspective: calc(var(--u3d-size) * 5); flex: none; }
+.u3d-float { display: grid; width: 100%; height: 100%; animation: u3d-float 4.2s ease-in-out infinite; }
+.u3d-turn { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: u3d-turn 7s ease-in-out infinite; }
+.u3d-layer, .u3d-face { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Edge layers stacked behind the face give the piece its thickness. */
+.u3d-layer { transform: translateZ(calc(var(--i) * var(--u3d-size) * -.012)); }
+.u3d-layer path { fill: color-mix(in srgb, var(--ryvo-purple) 70%, #0b0610); }
+.u3d-layer:last-of-type path { fill: #120a18; }
+.u3d-face { transform: translateZ(1px); filter: drop-shadow(0 0 calc(var(--u3d-size) * .08) color-mix(in srgb, var(--ryvo-purple-soft) 45%, transparent)); }
+.u3d-sheen { animation: u3d-sheen 3.6s ease-in-out infinite; }
+.u3d-shadow { position: absolute; left: 22%; right: 22%; bottom: 2%; height: 8%; border-radius: 50%; background: radial-gradient(closest-side, #000000a8, transparent); animation: u3d-shadow 4.2s ease-in-out infinite; z-index: -1; }
+
+@keyframes u3d-turn {
+  0%, 100% { transform: rotateY(-32deg) rotateX(14deg); }
+  50% { transform: rotateY(32deg) rotateX(6deg); }
+}
+@keyframes u3d-float { 0%, 100% { transform: translateY(-3%); } 50% { transform: translateY(4%); } }
+@keyframes u3d-shadow { 0%, 100% { transform: scaleX(.82); opacity: .55; } 50% { transform: scaleX(1); opacity: .85; } }
+@keyframes u3d-sheen { 0%, 35% { transform: skewX(-18deg) translateX(0); } 75%, 100% { transform: skewX(-18deg) translateX(190px); } }
+@media (prefers-reduced-motion: reduce) {
+  .u3d-float, .u3d-turn, .u3d-sheen, .u3d-shadow { animation: none; }
+  .u3d-turn { transform: rotateY(-22deg) rotateX(10deg); }
+}
+
+/* Invite page: the Universal card's corner piece */
+.squad-universal .squad-universal-3d { position: absolute; top: 18px; right: 14px; opacity: .95; }
+.squad-universal .eyebrow, .squad-universal h2 { position: relative; z-index: 1; }
+@media (max-width: 700px) { .squad-universal .squad-universal-3d { top: 14px; right: 8px; } }
+
+/* Wallet: the Universal pieces card */
+.up-count .u3d { margin: -6px 0; }
+
+/* Landing section */
+.lx-universal { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 40px; max-width: 1040px; margin: 72px auto; padding: 40px; border-radius: 28px; background: #111211 radial-gradient(60% 80% at 15% 40%, color-mix(in srgb, var(--ryvo-purple) 28%, transparent), transparent 70%); }
+.lx-universal-art { display: grid; place-items: center; min-height: 220px; }
+.lx-universal-eyebrow { display: inline-flex; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ryvo-purple-soft) 18%, transparent); color: var(--ryvo-purple-soft); font-size: 11.5px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.lx-universal h2 { margin: 16px 0 14px; font-size: clamp(32px, 4.4vw, 52px); font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.lx-universal-copy > p { margin: 0; max-width: 44ch; color: #b4b8b0; font-size: 15px; line-height: 1.65; }
+.lx-universal-list { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lx-universal-list li { display: grid; gap: 4px; padding: 14px; border-radius: 16px; background: #ffffff09; }
+.lx-universal-list b { font-size: 14px; font-weight: 750; color: #f5f5f3; }
+.lx-universal-list span { font-size: 12.5px; line-height: 1.5; color: #a0a29e; }
+@media (max-width: 760px) {
+  .lx-universal { grid-template-columns: 1fr; gap: 8px; margin: 48px 20px; padding: 26px 20px; }
+  .lx-universal-art { min-height: 170px; }
+  .lx-universal-list { grid-template-columns: 1fr; }
+}
+
+/* ---------- One type voice: Montserrat, heavy headings, proportional digits in display text ---------- */
+.app-shell main :is(h1, h2), .landing :is(h1, h2), .squad-page :is(h1, h2) { font-weight: 800; letter-spacing: -.035em; }
+.app-shell main h3 { font-weight: 750; }
+.squad-invite h2, .squad-universal h2, .squad-calculator h2 { line-height: 1.1; }
+:is(h1, h2, h3, .squad-milestones b, .squad-milestones strong) { font-variant-numeric: proportional-nums; font-feature-settings: normal; }
+.squad-milestones b { font-weight: 800; letter-spacing: -.03em; }
+.squad-milestones strong { font-weight: 800; display: inline-flex; align-items: center; gap: 6px; }
+
+/* Invite page: breathing room between the referral box and the squad card */
+.squad-page .ref-code-box { margin: 24px 0; }
+.up-empty { display: flex; align-items: center; gap: 14px; }
+@media (max-width: 700px) { .squad-universal h2 { padding-right: 76px; } }

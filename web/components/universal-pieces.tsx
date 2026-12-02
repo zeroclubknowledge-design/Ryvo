@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Icon } from "@/components/collection-art";
 import { RyvoSelect } from "@/components/ryvo-select";
 import { supabase } from "@/lib/supabase";
+import { UniversalPiece3D } from "@/components/universal-piece-3d";
 
 /* Universal pieces: turn 10 into 1 RYVO Token, or sell to players in a
    competition's marketplace for RYVO Credit. They never become USDC. Unfinished boards become
@@ -90,11 +90,11 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
       {!state ? (
         <div className="up-card"><p className="up-muted">{error || "Loading your pieces…"}</p></div>
       ) : state.pieces.length === 0 ? (
-        <div className="up-card"><p className="up-muted">You have no Universal pieces right now. You get one when you join, more from referrals, and 1 for every 2 pieces on a board you don’t finish.</p></div>
+        <div className="up-card up-empty"><UniversalPiece3D size={56} /><p className="up-muted">You have no Universal pieces right now. You get one when you join, more from referrals, and 1 for every 2 pieces on a board you don’t finish.</p></div>
       ) : (
         <div className="up-card">
           <div className="up-count">
-            <span className="up-glyph" aria-hidden="true"><Icon name="spark" size={20} /></span>
+            <UniversalPiece3D size={56} />
             <div><b>{free.length} available{listed.length ? ` · ${listed.length} listed` : ""}</b>
               <span>{next ? `Next expires in ${daysLeft(next.expiresAt)} day${daysLeft(next.expiresAt) === 1 ? "" : "s"}` : "All your pieces are listed"}</span></div>
           </div>
@@ -189,7 +189,7 @@ export function UniversalMarket({ competitionId, onBought }: { competitionId: st
       <ul>
         {rows?.map((r) => (
           <li key={r.id}>
-            <span className="up-glyph" aria-hidden="true"><Icon name="spark" size={20} /></span>
+            <UniversalPiece3D size={34} />
             <b>{r.price.toLocaleString()} r/</b>
             {r.mine ? <span className="up-mine">Your listing</span> : confirming === r.id ? (
               <span className="up-buy-confirm">
