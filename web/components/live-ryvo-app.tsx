@@ -322,30 +322,6 @@ export function LiveRyvoApp({
                   <div className="play-home-heading">
                     <h1>Let’s play.</h1>
                   </div>
-                  <SceneBanner
-                    title="Your next move. A whole new picture."
-                    text="Find the pieces. Trade your extras. Play for the complete board."
-                    href="/how-it-works"
-                    label="How to play"
-                  />
-                  <div className="live-home-grid live-home-grid-single">
-                    <section className="home-launch">
-                      <div className="home-launch-label">
-                        <Image src="/ryvo-logo.png" alt="" width={28} height={28} />
-                        <span>Made by you. Played by everyone.</span>
-                      </div>
-                      <h2>
-                        Turn your art into{" "}
-                        <br />
-                        the next challenge.
-                      </h2>
-                      <p>Your artwork. Your community. One complete picture.</p>
-                      <Link className="pill-link" href="/create">
-                        Create a competition
-                        <Icon name="arrow" />
-                      </Link>
-                    </section>
-                  </div>
                   <div className="section-heading challenge-list-heading">
                     <h2 className="challenge-list-title">
                       <span>Pick your</span>
