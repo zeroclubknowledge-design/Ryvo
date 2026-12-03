@@ -1,0 +1,19 @@
+/* Loading placeholders: the shape of what's coming, with a soft light passing over. */
+.live-game-card.is-skeleton, .squad-skeleton > span { position: relative; overflow: hidden; pointer-events: none; }
+.live-game-card.is-skeleton > div { background: #1a1b1a; }
+.live-game-card.is-skeleton :is(h2, p, b) > span { display: block; height: .9em; border-radius: 6px; background: #1d1e1d; }
+.live-game-card.is-skeleton h2 > span { width: 55%; height: 1.1em; }
+.live-game-card.is-skeleton p > span { width: 40%; }
+.live-game-card.is-skeleton b > span { width: 30%; height: 1.4em; }
+.live-game-card.is-skeleton .pill-link { min-width: 128px; min-height: 42px; background: #1d1e1d; }
+.squad-skeleton { display: grid; gap: 16px; margin-top: 24px; }
+.squad-skeleton > span { display: block; height: 220px; border-radius: 28px; background: #111211; }
+.squad-skeleton > span:nth-child(2) { height: 150px; }
+.squad-skeleton > span:nth-child(3) { height: 260px; }
+.live-game-card.is-skeleton::after, .squad-skeleton > span::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%, #ffffff0a 50%, transparent 70%);
+  transform: translateX(-100%); animation: ryvo-skeleton 1.4s ease-in-out infinite;
+}
+@keyframes ryvo-skeleton { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .live-game-card.is-skeleton::after, .squad-skeleton > span::after { animation: none; } }

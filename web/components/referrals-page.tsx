@@ -41,7 +41,7 @@ const referralMoney = (value: number) =>
  * count, starting high while the platform is small and stepping down as it
  * grows. Commission is that percentage of the full entry payment.
  */
-export function ReferralsPage({ username, players }: { username: string; players: number }) {
+export function ReferralsPage({ username, players, ready = true }: { username: string; players: number; ready?: boolean }) {
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState("");
   const [entry, setEntry] = useState("10");
@@ -54,7 +54,7 @@ export function ReferralsPage({ username, players }: { username: string; players
 
   const link = origin && username ? `${origin}/onboarding?ref=${encodeURIComponent(username)}` : "";
   const {current:economics,error:economicsError}=useEconomics();
-  const tier = populationTierFor(economics?.users??players);
+  const tier = populationTierFor(economics?.users ?? players);
   const rate = tier.rate;
   const next = POPULATION_TIERS.find((t) => t.from > tier.from);
 
@@ -62,6 +62,16 @@ export function ReferralsPage({ username, players }: { username: string; players
   const referrals = Number(count);
   const valid = Number.isSafeInteger(amount) && amount > 0 && amount <= 10000 && Number.isSafeInteger(referrals) && referrals >= 1 && referrals <= 10000;
   const reward = valid ? (amount * referrals * rate) / 100 : 0;
+
+  // Wait for the account and the current phase instead of showing a preview
+  // rate and a signed-out invite box that then change in front of the player.
+  if (!ready || !economics) return (
+    <div className="squad-page" aria-busy="true">
+      <div className="page-heading"><div><p className="eyebrow">BUILD YOUR SQUAD. BOOST YOUR REWARDS.</p><h1>Bring your squad<span>.</span></h1><p className="subheading">More players in the game. More rewards for you.</p></div></div>
+      {economicsError ? <p className="error" role="alert">{economicsError}</p> : <p className="visually-hidden" role="status">Loading your invite page…</p>}
+      <div className="squad-skeleton" aria-hidden="true"><span /><span /><span /></div>
+    </div>
+  );
 
   return (
     <div className="squad-page">
@@ -73,11 +83,10 @@ export function ReferralsPage({ username, players }: { username: string; players
           </h1>
           <p className="subheading">More players in the game. More rewards for you.</p>
         </div>
-        <span className="squad-phase">{economics?`Phase ${economics.phase} · ${rate}%`:'Loading current phase…'}</span>
+        <span className="squad-phase">Phase {economics.phase} · {rate}%</span>
       </div>
 
       {economicsError&&<p className="error" role="alert">{economicsError}</p>}
-      {!economics&&<p className="subheading">The five phases below are the programme rules. The current rate is loading.</p>}
       {username && <ReferralCodeBox username={username} />}
       <section className="squad-hero">
         <div>
@@ -88,7 +97,7 @@ export function ReferralsPage({ username, players }: { username: string; players
             You earn <em>{rate}%.</em>
           </h2>
           <p>
-            Your rate follows Ryvo’s total player count. In the {tier.label.toLowerCase()} phase{!economics?' (preview)':''}, you earn {rate}% of the full competition entry payment from players you invite.
+            Your rate follows Ryvo’s total player count. In the {tier.label.toLowerCase()} phase, you earn {rate}% of the full competition entry payment from players you invite.
             {next ? ` It becomes ${next.rate}% when Ryvo reaches ${next.from.toLocaleString()} players, so early invites earn the most.` : ""}
           </p>
           <span>Example: a $10 entry → {referralMoney((10 * rate) / 100)} for you, paid in USDC to your earnings.</span>
@@ -103,7 +112,7 @@ export function ReferralsPage({ username, players }: { username: string; players
           <p>
             YOUR REFERRAL
             <br />
-            RATE {economics?"NOW":"PREVIEW"}
+            RATE NOW
           </p>
         </div>
       </section>

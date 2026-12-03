@@ -24,6 +24,8 @@ import "./pwa.css";
 import "./pro.css";
 import "./universal-3d.css";
 import "./taskbar-p2p.css";
+import "./link-chip.css";
+import "./skeleton.css";
 import { PwaSetup } from "@/components/pwa-setup";
 import { PwaSplash } from "@/components/pwa-splash";
 import { SPLASH_BOOT } from "@/lib/pwa-splash-boot";

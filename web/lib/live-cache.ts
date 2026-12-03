@@ -14,7 +14,8 @@ import type { Competition, DemoState } from "@/lib/demo";
  * receive `null`, then the stored snapshot is used. That keeps server and
  * client markup identical.
  *
- * Browser memory only: never persisted, never shared between accounts.
+ * The account snapshot is browser memory only: never persisted, never shared
+ * between accounts. (The public competition list below is the one exception.)
  */
 export type LiveSnapshot = {
   userId: string | null;
@@ -53,8 +54,35 @@ const unchanged = (current: LiveSnapshot, next: LiveSnapshot) =>
 
 export function writeSnapshot(next: LiveSnapshot) {
   if (snapshot && unchanged(snapshot, next)) return;
+  if (!snapshot || snapshot.catalog !== next.catalog) saveCatalog(next.catalog);
   snapshot = next;
   emit();
+}
+
+/*
+ * The public competition list, remembered in this browser between visits so
+ * Explore paints the cards at once and refreshes underneath. It holds only
+ * published competitions (the same for every player), never account data.
+ */
+const CATALOG_KEY = "ryvo-catalog-v1";
+const CATALOG_TTL = 7 * 24 * 60 * 60 * 1000;
+let storedCatalog: Competition[] | null | undefined;
+
+export function readStoredCatalog() {
+  if (storedCatalog === undefined) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CATALOG_KEY) || "null") as { at: number; catalog: Competition[] } | null;
+      storedCatalog = saved && Date.now() - saved.at < CATALOG_TTL && Array.isArray(saved.catalog) ? saved.catalog : null;
+    } catch {
+      storedCatalog = null;
+    }
+  }
+  return storedCatalog;
+}
+
+function saveCatalog(catalog: Competition[]) {
+  storedCatalog = catalog;
+  try { localStorage.setItem(CATALOG_KEY, JSON.stringify({ at: Date.now(), catalog })); } catch { /* storage full or blocked */ }
 }
 
 export function clearSnapshot() {

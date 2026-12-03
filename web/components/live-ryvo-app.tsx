@@ -36,6 +36,7 @@ import {
   readSnapshot,
   subscribeSnapshot,
   writeSnapshot,
+  readStoredCatalog,
 } from "@/lib/live-cache";
 import { loadLiveData } from "@/lib/live-data";
 import { completedBoards, levelFor, levelProgress } from "@/lib/levels";
@@ -101,9 +102,11 @@ export function LiveRyvoApp({
       setError("");
       try {
         const db = supabase();
-        const { data, error: authError } = await db.auth.getUser();
-        if (authError && authError.name !== "AuthSessionMissingError") throw authError;
-        const current = data.user ?? null;
+        // The session stored in this browser answers instantly; the database
+        // still checks it on every read, so nothing is trusted that shouldn't be.
+        const { data, error: authError } = await db.auth.getSession();
+        if (authError) throw authError;
+        const current = data.session?.user ?? null;
         if (!active) return;
         owner.current = current?.id ?? null;
         setAccount(current);
@@ -164,7 +167,9 @@ export function LiveRyvoApp({
   const user = account !== undefined ? account : (cached?.user ?? null);
 
   const state = data?.state ?? null;
-  const catalog = data?.catalog ?? [];
+  const remembered = useSyncExternalStore(subscribeSnapshot, readStoredCatalog, () => null);
+  const catalog = data?.catalog ?? remembered ?? [];
+  const catalogLoading = !data && !remembered && !error;
   const tokens = data?.tokens ?? 0;
   const price = state ? state.balance.toLocaleString() : "—";
 
@@ -340,12 +345,25 @@ export function LiveRyvoApp({
                       }))}
                     />
                   </div>
-                  {shown.length ? (
+                  {catalogLoading ? (
+                    <div className="collection-grid" aria-busy="true">
+                      <p className="visually-hidden" role="status">Loading challenges…</p>
+                      {[0, 1].map(i => (
+                        <div className="live-game-card is-skeleton" key={i} aria-hidden="true">
+                          <div />
+                          <h2><span /></h2>
+                          <p><span /></p>
+                          <b><span /></b>
+                          <span className="pill-link" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : shown.length ? (
                     <div className="collection-grid">
-                      {shown.map(competition => (
+                      {shown.map((competition, index) => (
                         <Link className="live-game-card" href={`/collection/${competition.id}`} key={competition.id}>
                           <div>
-                            <Artwork theme={competition.theme} />
+                            <Artwork theme={competition.theme} priority={index < 2} />
                           </div>
                           <h2>{competition.title}</h2>
                           <p>
@@ -503,7 +521,7 @@ export function LiveRyvoApp({
               )}
 
               {initialView === "referrals" && (
-                <ReferralsPage username={user?.user_metadata.username ?? ""} players={players} />
+                <ReferralsPage username={user?.user_metadata.username ?? ""} players={players} ready={account !== undefined || Boolean(cached)} />
               )}
 
               {initialView === "pro" && <ProPage key={user?.id ?? "guest"} user={user} />}

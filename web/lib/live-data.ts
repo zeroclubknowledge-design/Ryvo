@@ -8,11 +8,15 @@ export function emptyWallet(user?: User | null): DemoState {
     earnings: 0, universal: 0, boards: {}, ledger: [], purchases: [],
     tokenProgram: { distributed: 0, awards: [] } };
 }
-export async function loadLiveData(user: User | null) {
+export async function loadLiveData(user: User | null, settle = true): Promise<{ state: ReturnType<typeof emptyWallet>; competitions: Competition[]; tokens: number }> {
   const db = supabase();
   // Settle rounds that have just ended, so unfinished boards turn into Universal
-  // pieces straight away. Harmless before the migration exists.
-  if (user) await db.rpc("ryvo_board_settle_due").then(() => undefined, () => undefined);
+  // pieces. It runs alongside the reads (never in front of them); in the rare
+  // case it settled something, the data is read once more. Harmless before the
+  // migration exists.
+  const settled = user && settle
+    ? Promise.resolve(db.rpc("ryvo_board_settle_due")).then(({ data }) => Number(data ?? 0), () => 0)
+    : Promise.resolve(0);
   const [catalog, wallet, ledger, boards, entries, programme, players] = await Promise.all([
     db.from("competitions").select("definition").eq("published", true),
     user ? db.from("wallets").select("credits,earnings,universal,tokens,member_number").eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
@@ -24,6 +28,7 @@ export async function loadLiveData(user: User | null) {
     // count must never block the wallet; an unavailable count stays unknown.
     db.rpc("ryvo_current_economics"),
   ]);
+  if (await settled > 0) return loadLiveData(user, false);
   if ([catalog, wallet, ledger, boards, entries, programme].some(result => result.error)) {
     throw new Error("We couldn’t load the latest game data. Please try again shortly.");
   }
