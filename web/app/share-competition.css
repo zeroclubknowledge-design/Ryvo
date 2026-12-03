@@ -11,12 +11,16 @@
 .share-comp-link input { min-width: 0; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid #ffffff14; background: #0b0c0b; color: #d7d8d4; font-size: 13px; }
 .share-comp-link button { min-width: 80px; border: 0; border-radius: 12px; background: #ffffff12; color: #f5f5f3; font: inherit; font-weight: 750; cursor: pointer; }
 .share-comp-actions { display: grid; grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr)); gap: 8px; }
-.share-comp-actions > * { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 6px; border-radius: 13px; font-size: 13.5px; font-weight: 750; text-decoration: none; white-space: nowrap; }
+.share-comp-actions > * { display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 46px; padding: 0 4px; border-radius: 13px; font-size: 13.5px; font-weight: 750; letter-spacing: -.01em; text-decoration: none; white-space: nowrap; overflow: hidden; }
 .share-comp-actions a { background: #ffffff0d; border: 1px solid #ffffff12; color: #f5f5f3; }
 .share-comp-actions a:hover { background: #ffffff16; }
 .share-comp-fine { margin: 0; color: #7d817a; font-size: 12px; }
 @media (max-width: 420px) {
-  .share-comp-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .share-comp { padding: 16px 14px; }
+  .share-comp-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  /* Shrinks with the screen so "WhatsApp" and "Telegram" stay inside their buttons. */
+  .share-comp-actions { container-type: inline-size; }
+  .share-comp-actions a { font-size: clamp(10px, 4.4cqi, 13.5px); }
   .share-comp-actions .primary { grid-column: 1 / -1; }
 }
 .share-comp-earn { margin: 0; display: grid; gap: 2px; padding: 11px 13px; border-radius: 13px; background: color-mix(in srgb, var(--ryvo-green) 11%, transparent); color: #d7d8d4; font-size: 12.5px; line-height: 1.45; }
