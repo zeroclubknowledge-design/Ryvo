@@ -22,8 +22,10 @@ export function ShareCompetition({ competition: c, user, waiting = false }: { co
   const raw = typeof user?.user_metadata?.username === "string" ? user.user_metadata.username.trim().toLowerCase() : "";
   const username = /^[a-z0-9_.]{3,24}$/.test(raw) ? raw : "";
   // Same referral code as the Invite page link: friends who join through it are yours.
-  const link = typeof window === "undefined" ? "" :
-    `${window.location.origin}/collection/${encodeURIComponent(c.id)}${username ? `?ref=${encodeURIComponent(username)}` : ""}`;
+  // The username comes first (/j/<username>/<competition>) so it's visible in the link.
+  const link = typeof window === "undefined" ? "" : username
+    ? `${window.location.origin}/j/${encodeURIComponent(username)}/${encodeURIComponent(c.id)}`
+    : `${window.location.origin}/collection/${encodeURIComponent(c.id)}`;
   const text = `Join me on RYVO: "${c.title}" 🧩\n\n${left.toLocaleString()} of ${c.capacity.toLocaleString()} seats left · ${money(c.prize)} prize pool. The battle starts when every seat is filled 👇`;
   const full = `${text}\n${link}`;
   const encoded = encodeURIComponent(full);
@@ -52,12 +54,12 @@ export function ShareCompetition({ competition: c, user, waiting = false }: { co
       <i className="share-comp-bar" aria-hidden><i style={{ width: `${Math.min(100, (c.joined / Math.max(1, c.capacity)) * 100)}%` }} /></i>
       {username && <p className="share-comp-earn"><b>Your link · @{username}</b>Earn {rate}% of what every friend pays when they join RYVO through it.</p>}
       <div className="share-comp-link">
-        <input readOnly aria-label={username ? "Your competition link" : "Competition link"} value={link} onFocus={(e) => e.target.select()} />
+        <input readOnly aria-label={username ? "Your competition link" : "Competition link"} value={link.replace(/^https?:\/\/(www\.)?/, "")} />
         <button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>
       </div>
       <div className="share-comp-actions">
         <button type="button" className="primary" onClick={() => void share()}>Share</button>
-        <a href={`https://x.com/intent/post?text=${encoded}`} target="_blank" rel="noopener noreferrer">X</a>
+        <a aria-label="Share on X" href={`https://x.com/intent/post?text=${encoded}`} target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3Zm-1.08 16.17h1.7L7.4 4.74H5.58l11.09 14.43Z"/></svg></a>
         <a href={`https://wa.me/?text=${encoded}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">Telegram</a>
       </div>

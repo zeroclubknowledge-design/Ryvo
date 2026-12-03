@@ -13,7 +13,11 @@ const nextConfig: NextConfig = {
   },
   // An Influencer 20 creator's special link: /i/<username> signs people up with their referral code.
   async redirects() {
-    return [{ source: "/i/:username", destination: "/onboarding?ref=:username", permanent: false }];
+    return [
+      { source: "/i/:username", destination: "/onboarding?ref=:username", permanent: false },
+      // A player's competition link: /j/<username>/<competition> opens the competition with their referral code.
+      { source: "/j/:username/:id", destination: "/collection/:id?ref=:username", permanent: false },
+    ];
   },
   partialPrefetching: true,
   turbopack: {
