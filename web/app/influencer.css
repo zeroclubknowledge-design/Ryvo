@@ -6,7 +6,7 @@
 .inf-card .pro-seats i { background: var(--ryvo-pink); }
 
 .inf-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.inf-steps li { display: flex; align-items: center; gap: 7px; padding: 8px 9px; border-radius: 11px; background: #ffffff08; color: #7d817a; font-size: 12px; font-weight: 700; min-width: 0; }
+.inf-steps li { display: flex; align-items: center; gap: 7px; overflow: hidden; white-space: nowrap; padding: 8px 9px; border-radius: 11px; background: #ffffff08; color: #7d817a; font-size: 12px; font-weight: 700; min-width: 0; }
 .inf-steps li span { display: grid; place-items: center; flex: 0 0 20px; height: 20px; border-radius: 7px; background: #ffffff10; font-size: 11px; }
 .inf-steps li.is-now { background: color-mix(in srgb, var(--ryvo-pink) 16%, transparent); color: #f5f5f3; }
 .inf-steps li.is-now span { background: var(--ryvo-pink); color: #060706; }
@@ -74,7 +74,11 @@
 @media (max-width: 899px) {
   .inf-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 420px) {
-  .inf-steps li { justify-content: center; padding: 8px 4px; font-size: 11px; gap: 5px; }
-  .inf-steps li span { flex-basis: 18px; height: 18px; }
+/* Phones: the number sits above its label so each label has the box's full
+   width, and the text shrinks with the screen so it never spills out. */
+@media (max-width: 560px) {
+  .inf-steps { gap: 5px; }
+  .inf-card { padding: 22px 18px; }
+  .inf-steps li { flex-direction: column; justify-content: center; gap: 5px; padding: 9px 1px; text-align: center; font-size: clamp(9.5px, 2.8vw, 12px); letter-spacing: -.01em; line-height: 1.15; }
+  .inf-steps li span { flex: none; width: 22px; height: 22px; }
 }
