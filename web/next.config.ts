@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/competition-art/**" }],
   },
+  // An Influencer 20 creator's special link: /i/<username> signs people up with their referral code.
+  async redirects() {
+    return [{ source: "/i/:username", destination: "/onboarding?ref=:username", permanent: false }];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

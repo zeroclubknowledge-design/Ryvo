@@ -20,6 +20,7 @@
     "test:pro": "node scripts/check-pro.mjs",
     "test:ryvo-wallet": "node scripts/check-ryvo-wallet.mjs",
     "test:competition-edits": "node scripts/check-competition-edits.mjs",
+    "test:influencers": "node scripts/check-influencers.mjs",
     "test:wallet": "node scripts/check-wallet-connection.mjs",
     "test:following": "node scripts/check-following.mjs",
     "test:exchange": "node scripts/check-exchange.mjs",

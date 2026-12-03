@@ -261,3 +261,10 @@ Players upload their own banner: cropped from the centre to 1600×600 JPEG, stor
 - The launch fee follows the new size: a cheaper game refunds the difference to the creator's RYVO Wallet; a bigger one takes it from there. The prize pool is recalculated.
 - Safety: a payment made at a price the creator has since changed never joins (`ryvo_settle_competition_payment` marks it `refund_due`, like a payment that lands after a competition fills). Pending checkouts at the old price are expired on save.
 - Admin (Operations → Economy → Competition rules) chooses the entry fees creators can pick (1–8 fees between $1 and $100), the edit fee and the free PRO edits. A competition keeps its current fee even if it's no longer offered. Database: `202612030021_competition_edits.sql`; checks: `npm run test:competition-edits`.
+
+## RYVO Influencer 20
+
+- `/influencers`: a creator checks their X username, proves the account is theirs by posting a short message with a code (`RYVO-XXXX`), and pastes the post's link. The RYVO team reviews it by hand in Admin → Influencer 20, against the criteria in `web/lib/influencers.ts`.
+- Approving holds one of the 20 seats; the creator activates their special link (`/i/<ryvo username>`, which forwards to sign-up with their referral code). Removing a member frees the seat.
+- 20 creators share 20% of RYVO's revenue for 3 months, plus their normal referral earnings. Paying out the pool is not built yet.
+- Database: `supabase/migrations/202612030022_influencer_20.sql`, tested by `npm run test:influencers`.

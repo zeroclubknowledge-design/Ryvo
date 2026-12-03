@@ -18,6 +18,7 @@ import { JoinCompetition } from "@/components/join-competition";
 import { LiveCreate } from "@/components/live-create";
 import { UniversalMarket } from "@/components/universal-pieces";
 import { ProPage, ProPopup } from "@/components/ryvo-pro";
+import { InfluencerPage } from "@/components/influencer-program";
 import { applyRememberedReferral } from "@/lib/referral";
 import { LiquidGlass } from "@/components/premium/liquid-glass";
 import { EditProfile } from "@/components/edit-profile";
@@ -53,7 +54,8 @@ type View =
   | "profile"
   | "create"
   | "edit-profile"
-  | "pro";
+  | "pro"
+  | "influencers";
 
 type Live = {
   userId: string | null;
@@ -525,6 +527,7 @@ export function LiveRyvoApp({
               )}
 
               {initialView === "pro" && <ProPage key={user?.id ?? "guest"} user={user} />}
+              {initialView === "influencers" && <InfluencerPage key={user?.id ?? "guest"} user={user} />}
             </>
           )}
         </main>

@@ -15,10 +15,11 @@ import { RyvoSelect } from "@/components/ryvo-select";
 import { supabase } from "@/lib/supabase";
 import { loadOperations, operation, tradeStatus, type Merchant, type OpsData, type StockRequest, type Trade } from "@/lib/operations";
 import { credit, localMoney, money } from "@/lib/demo";
+import { InfluencerAdmin } from "@/components/influencer-program";
 
 export type Portal="merchant"|"admin";
 const merchantNav=[['overview','Overview','explore'],['orders','Orders','boards'],['crypto','USDC desk','wallet'],['stock','Credit stock','spark'],['offer','Your offer','marketplace']] as const;
-const adminNav=[['overview','Overview','explore'],['merchants','Merchants','marketplace'],['orders','Payments','wallet'],['stock','Wholesale','boards'],['competitions','Competitions','spark'],['economy','Economy','wallet'],['p2p','Treasury','marketplace'],['players','Players','referrals'],['audit','Audit trail','time'],['settings','Settings','profile']] as const;
+const adminNav=[['overview','Overview','explore'],['merchants','Merchants','marketplace'],['orders','Payments','wallet'],['stock','Wholesale','boards'],['competitions','Competitions','spark'],['economy','Economy','wallet'],['p2p','Treasury','marketplace'],['players','Players','referrals'],['influencers','Influencer 20','spark'],['audit','Audit trail','time'],['settings','Settings','profile']] as const;
 const date=(value:string)=>new Date(value).toLocaleDateString('en-NG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 export function OperationsApp({portal,section="overview"}:{portal:Portal;section?:string}){
  const [user,setUser]=useState<User|null>(null),[data,setData]=useState<OpsData|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[retry,setRetry]=useState(0);
@@ -69,6 +70,7 @@ export function OperationsWorkbench({portal,section,data,busy,run}:{portal:Porta
  {section==='players'&&admin&&<><Search query={query} setQuery={setQuery} label="Search name or email"/><p className="ops-context">Latest 500 registered players. Wallet balances are read-only here.</p><div className="ops-table-wrap"><table><thead><tr><th>Player</th><th>RYVO Credit</th><th>Earnings</th><th>Joined</th></tr></thead><tbody>{data.players.filter(p=>match(`${p.name} ${p.email}`)).map(p=><tr key={p.user_id}><td><b>{p.name}</b><small>{p.email}</small></td><td>{credit(p.credits)}</td><td>{money(p.earnings)}</td><td>{date(p.created_at)}</td></tr>)}</tbody></table></div>{!data.players.length&&<OpsEmpty title="Your community starts here." text="Registered players will appear here after their accounts are created."/>}</>}
  {section==='audit'&&admin&&<section className="ops-panel"><h2>Latest platform actions</h2><p className="ops-context">Latest 200 actions. Records are created by the database and cannot be edited here.</p>{data.audit.length?<ol className="ops-audit">{data.audit.map(a=><li key={a.id}><span><Icon name="check" size={17}/></span><div><b>{a.action.replaceAll('-',' ')}</b><small>{a.actor_name} · {a.subject}</small></div><time>{date(a.created_at)}</time></li>)}</ol>:<OpsEmpty title="A clear trail from the start." text="Merchant approvals, payment confirmations and settings changes will be recorded here."/>}</section>}
  {section==='economy'&&admin&&<EconomyPanel/>}
+ {section==='influencers'&&admin&&<InfluencerAdmin/>}
  {section==='p2p'&&admin&&<MerchantCryptoDesk admin/>}
  {section==='crypto'&&!admin&&merchant&&<MerchantCryptoDesk/>}
  {section==='settings'&&admin&&<SettingsForm data={data} busy={busy} run={run}/>}

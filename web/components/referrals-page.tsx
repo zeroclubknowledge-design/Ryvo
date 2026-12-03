@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -88,6 +89,11 @@ export function ReferralsPage({ username, players, ready = true }: { username: s
 
       {economicsError&&<p className="error" role="alert">{economicsError}</p>}
       {username && <ReferralCodeBox username={username} />}
+      <Link href="/influencers" className="inf-promo">
+        <span className="inf-promo-icon"><Icon name="spark" size={18} /></span>
+        <span><b>Creator on X? Join the Influencer 20</b><small>20 creators share 20% of RYVO’s revenue for 3 months. Check if you’re eligible.</small></span>
+        <span aria-hidden className="inf-promo-go">›</span>
+      </Link>
       <section className="squad-hero">
         <div>
           <p className="eyebrow">YOUR REFERRAL RATE</p>

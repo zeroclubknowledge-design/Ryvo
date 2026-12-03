@@ -1,0 +1,80 @@
+/* RYVO Influencer 20: the eligibility page, the Invite page card and the admin review list. */
+.inf-page .page-heading h1 > span { color: var(--ryvo-pink); }
+.inf-grid { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.inf-card { --glow-tone: var(--ryvo-pink); background: #111211 radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--ryvo-pink) 22%, transparent), transparent 70%); }
+.inf-badge { background: color-mix(in srgb, var(--ryvo-pink) 18%, transparent); color: var(--ryvo-pink); }
+.inf-card .pro-seats i { background: var(--ryvo-pink); }
+
+.inf-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.inf-steps li { display: flex; align-items: center; gap: 7px; padding: 8px 9px; border-radius: 11px; background: #ffffff08; color: #7d817a; font-size: 12px; font-weight: 700; min-width: 0; }
+.inf-steps li span { display: grid; place-items: center; flex: 0 0 20px; height: 20px; border-radius: 7px; background: #ffffff10; font-size: 11px; }
+.inf-steps li.is-now { background: color-mix(in srgb, var(--ryvo-pink) 16%, transparent); color: #f5f5f3; }
+.inf-steps li.is-now span { background: var(--ryvo-pink); color: #060706; }
+.inf-steps li.is-done { color: var(--ryvo-green); }
+.inf-steps li.is-done span { background: color-mix(in srgb, var(--ryvo-green) 18%, transparent); }
+
+.inf-step { display: grid; gap: 12px; }
+.inf-step h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.inf-step > p { margin: 0; color: #a0a29e; font-size: 13.5px; line-height: 1.55; }
+.inf-step > p b { color: #f5f5f3; }
+.inf-check { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.inf-check .primary { min-height: 50px; padding: 0 20px; border-radius: 12px; }
+.inf-result { display: grid; gap: 10px; }
+.inf-ok { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--ryvo-green); font-size: 13.5px; line-height: 1.5; }
+.inf-ok svg { flex: none; margin-top: 2px; }
+.inf-note { margin: 0; padding: 12px 14px; border-radius: 12px; background: #ffffff0a; color: #d7d8d4; font-size: 13px; line-height: 1.5; }
+
+/* The verification post, shown the way it will read on X. */
+.inf-post { margin: 0; padding: 16px; border-radius: 14px; background: #0b0c0b; border: 1px solid #ffffff14; color: #f5f5f3; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.inf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.inf-row > *, .inf-secondary { min-height: 48px; border-radius: 13px; justify-content: center; display: inline-flex; align-items: center; font-weight: 750; text-decoration: none; }
+.inf-submit { display: grid; gap: 10px; padding-top: 6px; border-top: 1px solid #ffffff10; }
+.inf-text-button { justify-self: start; padding: 4px 0; border: 0; background: none; color: #a0a29e; font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
+.inf-text-button:hover { color: #f5f5f3; }
+.inf-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.inf-copy { min-width: 84px; border: 0; border-radius: 12px; background: #ffffff12; color: #f5f5f3; font: inherit; font-weight: 750; cursor: pointer; }
+
+.inf-criteria ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.inf-criteria li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; }
+.inf-criteria li > span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--ryvo-green) 14%, transparent); color: var(--ryvo-green); }
+.inf-criteria b { display: block; font-size: 14px; }
+.inf-criteria small { display: block; margin-top: 2px; color: #a0a29e; font-size: 12.5px; line-height: 1.5; }
+
+/* Invite page card */
+.inf-promo { position: relative; overflow: hidden; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 18px; color: #f5f5f3; text-decoration: none;
+  border: 1.5px solid transparent;
+  background: linear-gradient(120deg, #1d1119, #111211 60%) padding-box, linear-gradient(90deg, var(--ryvo-pink), var(--ryvo-purple-soft), var(--ryvo-pink)) border-box; }
+.inf-promo-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--ryvo-pink); color: #060706; }
+.inf-promo b { display: block; font-size: 14.5px; }
+.inf-promo small { display: block; margin-top: 2px; color: #a0a29e; font-size: 12.5px; line-height: 1.45; }
+.inf-promo-go { color: #a0a29e; font-size: 22px; }
+
+/* Admin */
+.inf-admin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.inf-admin-bar > b { margin-right: auto; }
+.inf-admin-bar form { display: flex; gap: 8px; align-items: center; }
+.inf-admin-bar label { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #a0a29e; }
+.inf-admin-bar input { width: 72px; }
+.inf-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.inf-filters button { padding: 7px 12px; border-radius: 999px; border: 1px solid #ffffff14; background: transparent; color: #a0a29e; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.inf-filters button.is-on { background: #f5f5f3; color: #060706; border-color: transparent; }
+.inf-admin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.inf-admin-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 14px; border-radius: 14px; background: #ffffff06; border: 1px solid #ffffff0d; }
+.inf-admin-who { display: grid; gap: 3px; min-width: 0; }
+.inf-admin-who a { color: #f5f5f3; text-decoration: none; }
+.inf-admin-who small { color: #a0a29e; font-size: 12px; overflow-wrap: anywhere; }
+.inf-admin-who code { color: var(--ryvo-pink); font-weight: 700; }
+.inf-status { align-self: start; padding: 4px 9px; border-radius: 999px; background: #ffffff10; font-size: 11.5px; font-weight: 750; text-transform: capitalize; }
+.inf-status.is-pending { background: color-mix(in srgb, var(--ryvo-pink) 18%, transparent); color: var(--ryvo-pink); }
+.inf-status.is-approved, .inf-status.is-active { background: color-mix(in srgb, var(--ryvo-green) 16%, transparent); color: var(--ryvo-green); }
+.inf-admin-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.inf-admin-actions input { flex: 1 1 200px; min-width: 0; }
+.inf-admin-note { grid-column: 1 / -1; color: #a0a29e; }
+
+@media (max-width: 899px) {
+  .inf-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .inf-steps li { justify-content: center; padding: 8px 4px; font-size: 11px; gap: 5px; }
+  .inf-steps li span { flex-basis: 18px; height: 18px; }
+}
