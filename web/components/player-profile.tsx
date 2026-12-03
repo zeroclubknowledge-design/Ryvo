@@ -64,6 +64,7 @@ export function PlayerProfile({user,loading,boards,completed,level,progress,toke
                     <Menu.Item className="player-profile-menu-item" onClick={() => pick(bannerInput)}>Change banner</Menu.Item>
                     <Menu.Item className="player-profile-menu-item" onClick={() => pick(photoInput)}>Change photo</Menu.Item>
                     <Menu.Item className="player-profile-menu-item" render={<Link href="/profile/edit" />}>Edit profile</Menu.Item>
+                    <Menu.Item className="player-profile-menu-item" render={<Link href="/tasks" />}>Earn RYVO Credit</Menu.Item>
                     <Menu.Item className="player-profile-menu-item is-danger" onClick={() => void onLogout()}>Log out</Menu.Item>
                   </Menu.Popup>
                 </Menu.Positioner>
@@ -127,16 +128,17 @@ export function PlayerProfile({user,loading,boards,completed,level,progress,toke
           </section>
 
           <nav className="pp-links" aria-label="Profile shortcuts">
-            <Link href="/boards"><span className="pp-link-icon"><Icon name="boards" size={18} /></span><b>My boards</b><small>Pieces, progress and finishes</small></Link>
-            <Link href="/wallet"><span className="pp-link-icon"><Icon name="wallet" size={18} /></span><b>RYVO Wallet</b><small>USDC, credit and Universal pieces</small></Link>
-            <Link href="/players"><span className="pp-link-icon"><Icon name="referrals" size={18} /></span><b>Find players</b><small>Follow friends and see their games</small></Link>
-            <Link href="/merchant"><span className="pp-link-icon"><Icon name="marketplace" size={18} /></span><b>Merchant studio</b><small>Sell USDC to players for local currency</small></Link>
-            <Link href="/tasks" className="pp-tasks"><span className="pp-link-icon"><Icon name="check" size={18} /></span><b>Earn RYVO Credit</b><small>Do tasks on X, get credit</small></Link>
+            <Link href="/boards"><span className="pp-link-icon"><Icon name="boards" size={18} /></span><b>My boards</b><small>Your progress</small></Link>
+            <Link href="/wallet"><span className="pp-link-icon"><Icon name="wallet" size={18} /></span><b>RYVO Wallet</b><small>USDC and credit</small></Link>
+            <Link href="/players"><span className="pp-link-icon"><Icon name="referrals" size={18} /></span><b>Find players</b><small>Follow friends</small></Link>
+            <Link href="/merchant"><span className="pp-link-icon"><Icon name="marketplace" size={18} /></span><b>Merchant</b><small>Sell USDC</small></Link>
+            <Link href="/tasks" className="pp-tasks"><span className="pp-link-icon"><Icon name="check" size={18} /></span><b>Earn credit</b><small>Tasks on X</small></Link>
+            <Link href="/referrals" className="pp-invite"><span className="pp-link-icon"><Icon name="heart" size={18} /></span><b>Invite</b><small>Earn 50%</small></Link>
             <Link href="/pro" className="pp-pro"><span className="pp-link-icon"><Icon name="spark" size={18} /></span><b>RYVO PRO</b><small>Free edits, a PRO badge and more</small><span className="pp-pro-go" aria-hidden>›</span></Link>
           </nav>
           <Link href="/influencers" className="inf-promo pp-inf">
             <span className="inf-promo-icon"><Icon name="spark" size={18} /></span>
-            <span><b>Creator on X? Join the Influencer 20</b><small>20 creators share 20% of RYVO’s revenue for 3 months. Check if you’re eligible.</small></span>
+            <span><b>Join the Influencer 20</b><small>Creator on X? 20 creators share 20% of RYVO’s revenue for 3 months.</small></span>
             <span aria-hidden className="inf-promo-go">›</span>
           </Link>
         </>

@@ -101,3 +101,30 @@ html{scrollbar-gutter:stable}
 @keyframes pp-pro-text { to { background-position: 300% 0; } }
 @keyframes pp-pro-sheen { 0%, 40% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .pp-links a.pp-pro, .pp-pro b, .pp-pro::after { animation: none; } }
+
+/* Shortcuts as a 3-across menu: icon on top, a short label under it. */
+.pp-links { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px; }
+.pp-links a:not(.pp-pro) { grid-template-columns: 1fr; grid-template-rows: auto; justify-items: center; align-content: start; row-gap: 3px; padding: 14px 6px 12px; text-align: center; border-radius: 16px; min-width: 0; }
+.pp-links a:not(.pp-pro) .pp-link-icon { grid-row: auto; width: 38px; height: 38px; margin-bottom: 5px; }
+.pp-links a:not(.pp-pro) b { font-size: 12.5px; font-weight: 750; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-links a:not(.pp-pro) small { font-size: 10.5px; line-height: 1.25; max-width: 100%; }
+.pp-links a.pp-pro { margin-top: 2px; }
+.pp-links a.pp-tasks .pp-link-icon { color: var(--ryvo-green); }
+.pp-inf { margin-top: 10px; }
+
+/* Phones: calmer type across the profile. */
+@media (max-width: 640px) {
+  .pp-stats b { font-size: 22px; }
+  .pp-stats span { font-size: 11.5px; }
+  .pp-card { padding: 16px; }
+  .pp-card-head h2 { font-size: 15px; }
+  .pp-card p { font-size: 12.5px; }
+  .pp-links a.pp-pro { padding: 12px 14px; }
+  .pp-links a.pp-pro b { font-size: 13.5px; }
+  .pp-links a.pp-pro small { font-size: 11.5px; }
+  .pp-inf { padding: 12px 14px; gap: 12px; }
+  .pp-inf .inf-promo-icon { width: 38px; height: 38px; }
+  .pp-inf b { font-size: 13.5px; }
+  .pp-inf small { font-size: 11.5px; }
+}
+.pp-links a.pp-invite .pp-link-icon { color: var(--ryvo-pink-soft); }
