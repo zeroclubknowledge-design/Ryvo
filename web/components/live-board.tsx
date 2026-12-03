@@ -8,6 +8,7 @@ import { BackLink } from "@/components/back-button";
 import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionViewSwitch } from "@/components/collection-view-switch";
 import { JoinCompetition } from "@/components/join-competition";
+import { ShareCompetition } from "@/components/share-competition";
 import { fragmentLayout, money, type Competition } from "@/lib/demo";
 import { supabase } from "@/lib/supabase";
 import { UniversalPiece3D } from "@/components/universal-piece-3d";
@@ -125,6 +126,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
           ? `You’re in. Draws open when all ${c.capacity.toLocaleString()} places fill — ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} so far. Your ${credit(c.fee * 10)} stays in your wallet until then, and the one-month clock starts when the round goes live.`
           : `Registration is open: ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} places filled.`}</p></div>
       )}
+      {state && !state.live && !state.ended && <ShareCompetition competition={c} user={user} waiting />}
       {state?.ended && !state.finish && state.joined && (
         <div className="board-complete-note live-settled-note" role="status"><UniversalPiece3D size={30} /><span>{!state.settlement
           ? "This round has ended. Your board is turning into Universal pieces."

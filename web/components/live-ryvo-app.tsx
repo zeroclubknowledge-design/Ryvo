@@ -19,6 +19,7 @@ import { LiveCreate } from "@/components/live-create";
 import { UniversalMarket } from "@/components/universal-pieces";
 import { ProPage, ProPopup } from "@/components/ryvo-pro";
 import { InfluencerPage } from "@/components/influencer-program";
+import { ShareCompetition } from "@/components/share-competition";
 import { applyRememberedReferral } from "@/lib/referral";
 import { LiquidGlass } from "@/components/premium/liquid-glass";
 import { EditProfile } from "@/components/edit-profile";
@@ -309,6 +310,7 @@ export function LiveRyvoApp({
                       joined={Boolean(state?.boards[detail.id])}
                       onJoined={() => setRetry(value => value + 1)}
                     />
+                    <ShareCompetition competition={detail} user={user} />
                     {user && state?.boards[detail.id] && (
                       <UniversalMarket competitionId={detail.id} onBought={() => setRetry(value => value + 1)} />
                     )}

@@ -1,0 +1,61 @@
+"use client";
+
+import type { User } from "@supabase/supabase-js";
+import { useState } from "react";
+
+import { money, type Competition } from "@/lib/demo";
+
+/* Share a competition so its seats fill and the draws open sooner. When the
+   sharer is signed in, the link carries their referral code (?ref=), so
+   friends who sign up through it count as their referrals. */
+
+export function ShareCompetition({ competition: c, user, waiting = false }: { competition: Competition; user: User | null; waiting?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
+  const left = Math.max(0, c.capacity - c.joined);
+  if (left === 0) return null;
+
+  const username = typeof user?.user_metadata?.username === "string" ? user.user_metadata.username.trim().toLowerCase() : "";
+  const link = typeof window === "undefined" ? "" :
+    `${window.location.origin}/collection/${encodeURIComponent(c.id)}${/^[a-z0-9_.]{3,24}$/.test(username) ? `?ref=${encodeURIComponent(username)}` : ""}`;
+  const text = `Join me on RYVO: "${c.title}" 🧩\n\n${left.toLocaleString()} of ${c.capacity.toLocaleString()} seats left · ${money(c.prize)} prize pool. The battle starts when every seat is filled 👇`;
+  const full = `${text}\n${link}`;
+  const encoded = encodeURIComponent(full);
+
+  async function copy() {
+    setError("");
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); }
+    catch { setError("Couldn’t copy. Press and hold the link to copy it."); }
+  }
+
+  async function share() {
+    if (navigator.share) {
+      try { await navigator.share({ title: c.title, text, url: link }); } catch { /* closed the share sheet */ }
+    } else void copy();
+  }
+
+  return (
+    <section className="share-comp" aria-labelledby={`share-${c.id}`}>
+      <div className="share-comp-head">
+        <div>
+          <h2 id={`share-${c.id}`}>{waiting ? "Start the battle sooner" : "Bring your friends"}</h2>
+          <p>Draws open when all {c.capacity.toLocaleString()} seats fill. {left.toLocaleString()} {left === 1 ? "seat is" : "seats are"} left: share the link so the battle starts on time.</p>
+        </div>
+        <b className="share-comp-left">{c.joined.toLocaleString()}<span>/{c.capacity.toLocaleString()}</span></b>
+      </div>
+      <i className="share-comp-bar" aria-hidden><i style={{ width: `${Math.min(100, (c.joined / Math.max(1, c.capacity)) * 100)}%` }} /></i>
+      <div className="share-comp-link">
+        <input readOnly aria-label="Competition link" value={link} onFocus={(e) => e.target.select()} />
+        <button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>
+      </div>
+      <div className="share-comp-actions">
+        <button type="button" className="primary" onClick={() => void share()}>Share</button>
+        <a href={`https://x.com/intent/post?text=${encoded}`} target="_blank" rel="noopener noreferrer">X</a>
+        <a href={`https://wa.me/?text=${encoded}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a href={`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">Telegram</a>
+      </div>
+      {username && <p className="share-comp-fine">Friends who sign up through your link count as your referrals.</p>}
+      {error && <p className="lc-error" role="alert">{error}</p>}
+    </section>
+  );
+}
