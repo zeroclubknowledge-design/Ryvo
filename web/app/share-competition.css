@@ -19,3 +19,5 @@
   .share-comp-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .share-comp-actions .primary { grid-column: 1 / -1; }
 }
+.share-comp-earn { margin: 0; display: grid; gap: 2px; padding: 11px 13px; border-radius: 13px; background: color-mix(in srgb, var(--ryvo-green) 11%, transparent); color: #d7d8d4; font-size: 12.5px; line-height: 1.45; }
+.share-comp-earn b { color: var(--ryvo-green); font-size: 13.5px; }

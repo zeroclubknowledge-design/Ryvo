@@ -1,9 +1,11 @@
 "use client";
 
 import type { User } from "@supabase/supabase-js";
+import Link from "next/link";
 import { useState } from "react";
 
 import { money, type Competition } from "@/lib/demo";
+import { useEconomics } from "@/lib/use-economics";
 
 /* Share a competition so its seats fill and the draws open sooner. When the
    sharer is signed in, the link carries their referral code (?ref=), so
@@ -12,12 +14,16 @@ import { money, type Competition } from "@/lib/demo";
 export function ShareCompetition({ competition: c, user, waiting = false }: { competition: Competition; user: User | null; waiting?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+  const { current } = useEconomics();
+  const rate = Number(current?.referrals ?? 50);
   const left = Math.max(0, c.capacity - c.joined);
   if (left === 0) return null;
 
-  const username = typeof user?.user_metadata?.username === "string" ? user.user_metadata.username.trim().toLowerCase() : "";
+  const raw = typeof user?.user_metadata?.username === "string" ? user.user_metadata.username.trim().toLowerCase() : "";
+  const username = /^[a-z0-9_.]{3,24}$/.test(raw) ? raw : "";
+  // Same referral code as the Invite page link: friends who join through it are yours.
   const link = typeof window === "undefined" ? "" :
-    `${window.location.origin}/collection/${encodeURIComponent(c.id)}${/^[a-z0-9_.]{3,24}$/.test(username) ? `?ref=${encodeURIComponent(username)}` : ""}`;
+    `${window.location.origin}/collection/${encodeURIComponent(c.id)}${username ? `?ref=${encodeURIComponent(username)}` : ""}`;
   const text = `Join me on RYVO: "${c.title}" 🧩\n\n${left.toLocaleString()} of ${c.capacity.toLocaleString()} seats left · ${money(c.prize)} prize pool. The battle starts when every seat is filled 👇`;
   const full = `${text}\n${link}`;
   const encoded = encodeURIComponent(full);
@@ -44,8 +50,9 @@ export function ShareCompetition({ competition: c, user, waiting = false }: { co
         <b className="share-comp-left">{c.joined.toLocaleString()}<span>/{c.capacity.toLocaleString()}</span></b>
       </div>
       <i className="share-comp-bar" aria-hidden><i style={{ width: `${Math.min(100, (c.joined / Math.max(1, c.capacity)) * 100)}%` }} /></i>
+      {username && <p className="share-comp-earn"><b>Your link · @{username}</b>Earn {rate}% of what every friend pays when they join RYVO through it.</p>}
       <div className="share-comp-link">
-        <input readOnly aria-label="Competition link" value={link} onFocus={(e) => e.target.select()} />
+        <input readOnly aria-label={username ? "Your competition link" : "Competition link"} value={link} onFocus={(e) => e.target.select()} />
         <button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>
       </div>
       <div className="share-comp-actions">
@@ -54,7 +61,9 @@ export function ShareCompetition({ competition: c, user, waiting = false }: { co
         <a href={`https://wa.me/?text=${encoded}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">Telegram</a>
       </div>
-      {username && <p className="share-comp-fine">Friends who sign up through your link count as your referrals.</p>}
+      {username ? <p className="share-comp-fine">Counts for friends new to RYVO: they sign up through your link (or enter {username} as their referral code) before their first entry. You then earn {rate}% of every entry they pay, paid in USDC to your earnings.</p>
+        : user ? <p className="share-comp-fine">Add a username to your profile to get your own link and earn {rate}% of what friends pay. <Link href="/profile/edit">Add a username</Link></p>
+        : <p className="share-comp-fine">Have a RYVO account? <Link href={`/signin?next=/collection/${encodeURIComponent(c.id)}`}>Sign in</Link> to get your own link and earn {rate}% of what friends pay.</p>}
       {error && <p className="lc-error" role="alert">{error}</p>}
     </section>
   );
