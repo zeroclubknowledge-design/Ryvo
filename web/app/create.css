@@ -6,6 +6,8 @@
 @media (min-width: 900px) { .lc-layout { grid-template-columns: minmax(0, 1.25fr) minmax(300px, .9fr); align-items: start; gap: 24px; } .lc-preview { position: sticky; top: 96px; } }
 
 .lc-editor { padding: 22px; border-radius: 28px; background: #111211; }
+/* On phones the form sits straight on the page, full width, with no card around it. */
+@media (max-width: 899px) { .lc-editor { padding: 0; border-radius: 0; background: none; } }
 .lc-steps { display: flex; gap: 6px; margin: 0 0 24px; padding: 0; list-style: none; }
 .lc-steps li { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 9px 10px; border-radius: 999px; background: #ffffff08; color: #7d817a; font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; }
 .lc-steps li span { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #ffffff10; font-size: 11px; }

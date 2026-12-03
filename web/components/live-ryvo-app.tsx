@@ -374,11 +374,6 @@ export function LiveRyvoApp({
               {initialView === "boards" && (
                 <>
                   <h1 className="player-page-title">Boards</h1>
-                  <SceneBanner
-                    title="Every piece brings you closer."
-                    text="Your collection. Your progress. Your race to the finish."
-                    theme="bloom"
-                  />
                   {boards ? (
                     <div className="collection-grid">
                       {Object.entries(state?.boards ?? {}).map(([id, pieces]) => (

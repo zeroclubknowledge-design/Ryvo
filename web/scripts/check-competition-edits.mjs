@@ -37,7 +37,7 @@ const settle = (p) => service('select public.ryvo_settle_competition_payment($1,
 
 // Anyone can read the rules; the defaults match the old fixed list.
 const rules = await as(null, 'select public.ryvo_competition_rules() as data');
-assert.deepEqual([rules.feeOptions, rules.editFeeCredits, rules.proFreeEdits], [[200, 500, 1000, 2000], 2000, 3]);
+assert.deepEqual([rules.feeOptions, rules.editFeeCredits, rules.proFreeEdits], [[200, 500, 1000, 2000], 500, 3]);
 
 // A $10 competition, 10 players, 1 winner: launch fee $1.25.
 const comp = await launch(creator, 1000, 10, 1);
@@ -47,19 +47,19 @@ assert.equal(Number((await def(comp)).launchFeeMicro), 1250000);
 await assert.rejects(() => edit(ada, 'quote', { competitionId: comp }), /only edit competitions you created/);
 await assert.rejects(() => edit(null, 'quote', { competitionId: comp }));
 let q = await edit(creator, 'quote', { competitionId: comp, fee: 500, capacity: 5 });
-assert.deepEqual([q.allowed, q.pro, q.creditFee, q.changed, q.newLaunchMicro, q.deltaMicro], [true, false, 2000, true, 1180000, -70000]);
+assert.deepEqual([q.allowed, q.pro, q.creditFee, q.changed, q.newLaunchMicro, q.deltaMicro], [true, false, 500, true, 1180000, -70000]);
 assert.equal((await def(comp)).fee, 1000, 'A quote changes nothing');
 
-// Without PRO the edit costs 2,000 r/.
-await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 500, capacity: 5 }), /costs 2,000 r\/\. You have 0 r\//);
+// Without PRO the edit costs 500 r/.
+await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 500, capacity: 5 }), /costs 500 r\/\. You have 0 r\//);
 await db.query('insert into public.wallets(user_id,credits) values($1,5000) on conflict(user_id) do update set credits=5000', [creator]);
 await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 500, capacity: 5, expectedCredits: 0 }), /cost of this edit changed/);
-let r = await edit(creator, 'apply', { competitionId: comp, fee: 500, capacity: 5, title: 'Delta at dawn', expectedCredits: 2000, expectedDeltaMicro: -70000 });
+let r = await edit(creator, 'apply', { competitionId: comp, fee: 500, capacity: 5, title: 'Delta at dawn', expectedCredits: 500, expectedDeltaMicro: -70000 });
 assert.equal(r.status, 'saved');
 let d = await def(comp);
 assert.deepEqual([d.fee, d.capacity, d.title, Number(d.launchFeeMicro), d.edits], [500, 5, 'Delta at dawn', 1180000, 1]);
 assert.equal(d.prize, Math.round(500 * 5 * Number(d.winnerShare) / 100), 'Prize pool follows the new fee and players');
-assert.equal(await credits(creator), 3000);
+assert.equal(await credits(creator), 4500);
 assert.equal(await usdc(creator), 70000, 'The cheaper launch fee comes back to the RYVO Wallet');
 await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 500, capacity: 5, title: 'Delta at dawn' }), /Nothing has changed/);
 
@@ -70,7 +70,7 @@ await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, title: 
 
 // A bigger game costs more: the difference comes from the RYVO Wallet.
 await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, capacity: 100 }), /Your RYVO Wallet has/);
-assert.equal(await credits(creator), 3000, 'A failed edit charges nothing');
+assert.equal(await credits(creator), 4500, 'A failed edit charges nothing');
 
 // A player mid-checkout blocks edits; an old checkout can never join at the old price.
 const pending = await enter(ada, comp);
@@ -103,9 +103,9 @@ for (const [i, title] of ['One', 'Two', 'Three'].map((t, i) => [i, `Delta ${t}`]
 }
 assert.equal(await credits(pro), start, 'Free edits cost nothing');
 q = await edit(pro, 'quote', { competitionId: proComp, title: 'Delta Four' });
-assert.deepEqual([q.creditFee, q.freeLeft], [2000, 0]);
+assert.deepEqual([q.creditFee, q.freeLeft], [500, 0]);
 await edit(pro, 'apply', { competitionId: proComp, title: 'Delta Four' });
-assert.equal(await credits(pro), start - 2000);
+assert.equal(await credits(pro), start - 500);
 
 // Admin: entry-fee options, edit fee and free PRO edits.
 await assert.rejects(() => edit(creator, 'settings', { feeOptions: [100] }), /Administrator access required/);

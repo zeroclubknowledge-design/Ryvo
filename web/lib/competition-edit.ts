@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 
 /** Entry fees creators can pick (cents), the edit fee in RYVO Credit and free PRO edits. Set by the admin. */
 export type CompetitionRules = { feeOptions: number[]; editFeeCredits: number; proFreeEdits: number };
-export const DEFAULT_RULES: CompetitionRules = { feeOptions: [200, 500, 1000, 2000], editFeeCredits: 2000, proFreeEdits: 3 };
+export const DEFAULT_RULES: CompetitionRules = { feeOptions: [200, 500, 1000, 2000], editFeeCredits: 500, proFreeEdits: 3 };
 
 export type EditFields = { title: string; description: string; fee: number; capacity: number; winners: number };
 export type EditQuote = {

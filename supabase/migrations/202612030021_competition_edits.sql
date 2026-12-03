@@ -3,7 +3,7 @@
 --  * Creators edit their own competition (title, story, entry fee, players,
 --    winner slots) until the first player pays. Edits apply instantly.
 --  * RYVO PRO members get free edits (3 per competition by default); everyone
---    else pays an edit fee in RYVO Credit (2,000 r/ by default).
+--    else pays an edit fee in RYVO Credit (500 r/ by default).
 --  * The launch fee follows the new size: a cheaper game refunds the
 --    difference to the creator's RYVO Wallet, a bigger one takes it from there.
 --  * The admin sets which entry fees creators can choose, the edit fee and
@@ -22,12 +22,14 @@ end $$;
 create table if not exists public.ryvo_competition_settings(
  id int primary key default 1 check(id=1),
  fee_options int[] not null default '{200,500,1000,2000}',
- edit_fee_credits bigint not null default 2000 check(edit_fee_credits between 0 and 1000000),
+ edit_fee_credits bigint not null default 500 check(edit_fee_credits between 0 and 1000000),
  pro_free_edits int not null default 3 check(pro_free_edits between 0 and 20),
  updated_at timestamptz not null default now(),
  constraint ryvo_fee_options_valid check(cardinality(fee_options) between 1 and 8 and 100<=all(fee_options) and 10000>=all(fee_options))
 );
 insert into public.ryvo_competition_settings(id) values(1) on conflict do nothing;
+-- Edits cost 500 r/ (also when this update was run before with 2,000 r/).
+update public.ryvo_competition_settings set edit_fee_credits=500 where id=1 and edit_fee_credits=2000;
 alter table public.ryvo_competition_settings enable row level security;
 revoke all on public.ryvo_competition_settings from anon,authenticated;
 
