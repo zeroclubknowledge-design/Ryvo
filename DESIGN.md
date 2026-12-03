@@ -268,3 +268,9 @@ Players upload their own banner: cropped from the centre to 1600×600 JPEG, stor
 - Approving holds one of the 20 seats; the creator activates their special link (`/i/<ryvo username>`, which forwards to sign-up with their referral code). Removing a member frees the seat.
 - 20 creators share 20% of RYVO's revenue for 3 months, plus their normal referral earnings. Paying out the pool is not built yet.
 - Database: `supabase/migrations/202612030022_influencer_20.sql`, tested by `npm run test:influencers`.
+
+## Short competition links
+
+- Every competition has a short name made from its title (`definition->>'slug'`, e.g. "The Fisherman" → `thefisherman`), unique and fixed at creation so shared links survive edits. Duplicates get a number (`thefisherman2`); names of app pages are never used.
+- `ryvoplayers.com/<competition>/<username>` (`web/app/[slug]/[username]`) opens the competition with the sharer's referral code. The share box uses it for signed-in players; `/j/<username>/<competition id>` remains as a fallback.
+- Database: `supabase/migrations/202612030023_competition_slugs.sql`, tested by `npm run test:competition-slugs`.

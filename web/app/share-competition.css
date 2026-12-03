@@ -30,3 +30,6 @@
 }
 .share-comp-earn { margin: 0; display: grid; gap: 2px; padding: 11px 13px; border-radius: 13px; background: color-mix(in srgb, var(--ryvo-green) 11%, transparent); color: #d7d8d4; font-size: 12.5px; line-height: 1.45; }
 .share-comp-earn b { color: var(--ryvo-green); font-size: 13.5px; }
+.competition-link-missing { display: grid; gap: 12px; justify-items: start; max-width: 520px; margin: 18vh auto 0; padding: 0 24px; color: #f5f5f3; }
+.competition-link-missing h1 { margin: 0; font-size: 26px; letter-spacing: -.03em; }
+.competition-link-missing p { margin: 0; color: #a0a29e; }

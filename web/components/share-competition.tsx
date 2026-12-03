@@ -22,10 +22,13 @@ export function ShareCompetition({ competition: c, user, waiting = false }: { co
   const raw = typeof user?.user_metadata?.username === "string" ? user.user_metadata.username.trim().toLowerCase() : "";
   const username = /^[a-z0-9_.]{3,24}$/.test(raw) ? raw : "";
   // Same referral code as the Invite page link: friends who join through it are yours.
-  // The username comes first (/j/<username>/<competition>) so it's visible in the link.
-  const link = typeof window === "undefined" ? "" : username
-    ? `${window.location.origin}/j/${encodeURIComponent(username)}/${encodeURIComponent(c.id)}`
-    : `${window.location.origin}/collection/${encodeURIComponent(c.id)}`;
+  // Short and readable: ryvoplayers.com/<competition>/<username>, e.g. /thefisherman/verse.
+  // Before the competition has its short name, the username-first /j/ link still works.
+  const slug = (c as Competition & { slug?: string }).slug;
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const link = !origin ? "" : username
+    ? (slug && /^[a-z0-9]{2,50}$/.test(slug) ? `${origin}/${slug}/${encodeURIComponent(username)}` : `${origin}/j/${encodeURIComponent(username)}/${encodeURIComponent(c.id)}`)
+    : `${origin}/collection/${encodeURIComponent(c.id)}`;
   const text = `Join me on RYVO: "${c.title}" 🧩\n\n${left.toLocaleString()} of ${c.capacity.toLocaleString()} seats left · ${money(c.prize)} prize pool. The battle starts when every seat is filled 👇`;
   const full = `${text}\n${link}`;
   const encoded = encodeURIComponent(full);
