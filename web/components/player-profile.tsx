@@ -131,6 +131,7 @@ export function PlayerProfile({user,loading,boards,completed,level,progress,toke
             <Link href="/wallet"><span className="pp-link-icon"><Icon name="wallet" size={18} /></span><b>RYVO Wallet</b><small>USDC, credit and Universal pieces</small></Link>
             <Link href="/players"><span className="pp-link-icon"><Icon name="referrals" size={18} /></span><b>Find players</b><small>Follow friends and see their games</small></Link>
             <Link href="/merchant"><span className="pp-link-icon"><Icon name="marketplace" size={18} /></span><b>Merchant studio</b><small>Sell USDC to players for local currency</small></Link>
+            <Link href="/pro" className="pp-pro"><span className="pp-link-icon"><Icon name="spark" size={18} /></span><b>RYVO PRO</b><small>Free edits, a PRO badge and more</small><span className="pp-pro-go" aria-hidden>›</span></Link>
           </nav>
         </>
       )}

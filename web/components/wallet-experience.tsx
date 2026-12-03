@@ -11,7 +11,7 @@ import { UniversalPiece3D } from "@/components/universal-piece-3d";
 type WalletProps={state:DemoState;ready:boolean;busy:boolean;error:string;onAction:(action:string,payload:unknown)=>Promise<boolean>};
 function Modal({label,children,onClose}:{label:string;children:ReactNode;onClose:()=>void}){
  const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{ref.current?.showModal()},[]);
+ useEffect(()=>{const d=ref.current;d?.showModal();return()=>d?.close()},[]);
  return <dialog className="wallet-modal" ref={ref} aria-label={label} onCancel={onClose} onClick={e=>{if(e.target===ref.current)onClose()}}><button className="dialog-close icon-button" aria-label="Close wallet dialog" onClick={onClose}><Icon name="close"/></button>{children}</dialog>;
 }
 export function WalletPage({state,ready,busy,error,onAction}:WalletProps){

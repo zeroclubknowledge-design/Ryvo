@@ -35,7 +35,9 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
     capacity < 2 || capacity > 10000 ? "Enter 2 to 10,000 players." :
     winners < 1 || winners > capacity ? `Enter 1 to ${capacity.toLocaleString()} winner slots.` : "";
 
-  useEffect(() => { ref.current?.showModal(); }, []);
+  // Close on unmount or when Next hides this page in the background: an open modal
+  // dialog would otherwise keep the next page from taking any taps.
+  useEffect(() => { const d = ref.current; d?.showModal(); return () => d?.close(); }, []);
 
   // Price the edit as the creator types (after a short pause).
   useEffect(() => {

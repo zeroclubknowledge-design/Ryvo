@@ -59,6 +59,8 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
   const [sheet, setSheet] = useState<Sheet>(null);
   const [notice, setNotice] = useState("");
   const receiveRef = useRef<HTMLDialogElement>(null);
+  // Close the receive dialog if this page unmounts or is hidden in the background.
+  useEffect(() => { const d = receiveRef.current; return () => d?.close(); }, []);
   const mask = (value: string) => (hidden ? "••••" : value);
 
   useEffect(() => {
@@ -238,7 +240,7 @@ function RyvoWalletCard({ signedIn, rw, rwError, balances, phantomError, loading
 
 function SheetFrame({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
+  useEffect(() => { const d = ref.current; d?.showModal(); return () => d?.close(); }, []);
   return (
     <dialog ref={ref} className="wl-sheet" aria-labelledby="rw-sheet-title" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
       <div className="wl-sheet-body rw-sheet">

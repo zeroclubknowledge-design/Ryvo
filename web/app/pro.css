@@ -55,7 +55,8 @@
 .pro-join { display: grid; gap: 14px; }
 .pro-handle { display: flex; align-items: center; gap: 2px; padding: 0 14px; border-radius: 12px; background: #0b0c0b; border: 1px solid #ffffff18; }
 .pro-handle i { font-style: normal; color: var(--ryvo-purple-soft); font-weight: 750; }
-.pro-handle input { flex: 1; min-width: 0; border: 0; background: transparent; color: #f5f5f3; padding: 13px 0; font-size: 16px; outline: none; }
+/* The field is the whole box: reset the app-wide input look so it doesn't sit inset. */
+.pro-handle input, .pro-handle input:focus, .pro-handle input:hover { flex: 1; min-width: 0; width: auto; height: auto; margin: 0; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: #f5f5f3; padding: 14px 0 14px 2px !important; font-size: 16px; outline: none; }
 .pro-handle:focus-within { border-color: var(--ryvo-purple-soft); }
 .pro-note { margin: 0; color: #c4c6c0; font-size: 13px; line-height: 1.6; }
 
