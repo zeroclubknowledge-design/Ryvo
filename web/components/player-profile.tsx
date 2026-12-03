@@ -133,7 +133,7 @@ export function PlayerProfile({user,loading,boards,completed,level,progress,toke
             <Link href="/players"><span className="pp-link-icon"><Icon name="referrals" size={18} /></span><b>Find players</b><small>Follow friends</small></Link>
             <Link href="/merchant"><span className="pp-link-icon"><Icon name="marketplace" size={18} /></span><b>Merchant</b><small>Sell USDC</small></Link>
             <Link href="/tasks" className="pp-tasks"><span className="pp-link-icon"><Icon name="check" size={18} /></span><b>Earn credit</b><small>Tasks on X</small></Link>
-            <Link href="/referrals" className="pp-invite"><span className="pp-link-icon"><Icon name="heart" size={18} /></span><b>Invite</b><small>Earn 50%</small></Link>
+            <Link href="/referrals" className="pp-invite"><span className="pp-link-icon"><Icon name="heart" size={18} /></span><b>Invite</b><small>Your link</small></Link>
             <Link href="/pro" className="pp-pro"><span className="pp-link-icon"><Icon name="spark" size={18} /></span><b>RYVO PRO</b><small>Free edits, a PRO badge and more</small><span className="pp-pro-go" aria-hidden>›</span></Link>
           </nav>
           <Link href="/influencers" className="inf-promo pp-inf">
