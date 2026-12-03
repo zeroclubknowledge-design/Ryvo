@@ -24,9 +24,10 @@ function UploadedArtwork({assetKey}:{assetKey:string}){const [url,setUrl]=useSta
 export const storedArtworkUrl=(path:string)=>`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/competition-art/${path.split("/").map(encodeURIComponent).join("/")}`;
 /* Served through Next's image optimizer, so a card downloads a copy sized for
    the screen instead of the full upload (up to 8 MB). The first cards on a
-   page load straight away. */
+   page load straight away. It stays in the page flow (no `fill`) because some
+   frames, like the competition page, take their height from the picture. */
 function StoredArtwork({path,priority=false}:{path:string;priority?:boolean}){
  return /^[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(path)
-  ?<Image src={storedArtworkUrl(path)} alt="Competition artwork" className="uploaded-artwork" fill sizes="(max-width: 700px) 100vw, (max-width: 1200px) 50vw, 600px" quality={80} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"}/>
+  ?<Image src={storedArtworkUrl(path)} alt="Competition artwork" className="uploaded-artwork" width={0} height={0} sizes="(max-width: 700px) 100vw, (max-width: 1200px) 50vw, 600px" quality={80} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"}/>
   :<div className="uploaded-art-placeholder">Artwork preview</div>
 }
