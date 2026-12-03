@@ -1,0 +1,228 @@
+"use client";
+
+import type { User } from "@supabase/supabase-js";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { Icon } from "@/components/collection-art";
+import { X_HANDLE, cleanHandle } from "@/lib/influencers";
+import { credits, tasks, type AdminClaim, type AdminTask, type Task, type TaskList, type TasksAdmin } from "@/lib/tasks";
+
+/* Earn RYVO Credit: do a task on X, say you've done it, and the RYVO team
+   releases the reward once they've checked. */
+
+function TaskCard({ task, xUsername, busy, signedIn, onClaim }: { task: Task; xUsername: string; busy: boolean; signedIn: boolean; onClaim: (task: Task, handle: string, proof: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [handle, setHandle] = useState(xUsername);
+  const [proof, setProof] = useState("");
+  const status = task.claim?.status;
+  const proofOk = !proof.trim() || /^https:\/\/\S+$/.test(proof.trim());
+  return (
+    <li className={`tk-card${status ? ` is-${status}` : ""}`}>
+      <div className="tk-head">
+        <span className="tk-icon">{status === "approved" ? <Icon name="check" size={18} /> : <Icon name="spark" size={18} />}</span>
+        <div><b>{task.title}</b>{task.description && <p>{task.description}</p>}</div>
+        <span className="tk-reward">+{credits(task.claim?.reward ?? task.reward)}<small> r/</small></span>
+      </div>
+      {status === "approved" ? <p className="tk-status is-approved">Done · {credits(task.claim!.reward)} RYVO Credit added to your wallet.</p>
+        : status === "pending" ? <p className="tk-status is-pending">Waiting for review. We’ll check @{task.claim!.xUsername} and release your credit.</p>
+        : <>
+          {status === "rejected" && <p className="tk-status is-rejected">Not approved yet{task.claim!.note ? `: ${task.claim!.note}` : "."} You can try again.</p>}
+          <div className="tk-actions">
+            <a className="primary" href={task.actionUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(true)}>{task.actionLabel}</a>
+            {signedIn ? <button type="button" className="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>I’ve done it</button>
+              : <Link className="secondary" href="/signin?next=/tasks">Sign in to claim</Link>}
+          </div>
+          {open && signedIn && (
+            <form className="tk-form" onSubmit={(e) => { e.preventDefault(); if (X_HANDLE.test(handle) && proofOk) onClaim(task, handle, proof.trim()); }}>
+              <label className="lc-field">Your X username
+                <input autoCapitalize="none" spellCheck={false} value={handle ? `@${handle}` : ""} placeholder="@username" onChange={(e) => setHandle(cleanHandle(e.target.value))} />
+              </label>
+              <label className="lc-field">Link (optional)
+                <input inputMode="url" autoCapitalize="none" spellCheck={false} value={proof} placeholder="https://x.com/…" onChange={(e) => setProof(e.target.value)} />
+                <small>{proofOk ? "For a repost, paste the link to it if you can. It helps us check faster." : "Paste a full link that starts with https://"}</small>
+              </label>
+              <button className="primary" disabled={busy || !X_HANDLE.test(handle) || !proofOk}>{busy ? "Sending…" : "Send for review"}</button>
+            </form>
+          )}
+        </>}
+    </li>
+  );
+}
+
+export function TasksPage({ user }: { user: User | null }) {
+  const [list, setList] = useState<TaskList | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    tasks("list").then((l) => { if (active) setList(l); }).catch((e: Error) => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, []);
+
+  async function claim(task: Task, xUsername: string, proofUrl: string) {
+    setBusy(true); setError("");
+    try { setList(await tasks("claim", { taskId: task.id, xUsername, proofUrl })); }
+    catch (e) { setError(e instanceof Error ? e.message : "That didn’t work. Try again."); }
+    finally { setBusy(false); }
+  }
+
+  const open = list?.tasks.filter((t) => !t.claim || t.claim.status === "rejected") ?? [];
+  const waiting = open.reduce((sum, t) => sum + t.reward, 0);
+  return (
+    <div className="tk-page">
+      <div className="page-heading"><div><p className="eyebrow">EARN RYVO CREDIT</p><h1>Tasks<span>.</span></h1>
+        <p className="subheading">Follow RYVO and spread the word on X. Each task you finish adds RYVO Credit to your wallet once the team has checked it.</p></div></div>
+      {error && <p className="lc-error" role="alert">{error}</p>}
+      {!list ? !error && <p className="pro-note">Loading…</p>
+        : !list.tasks.length ? <section className="tk-empty"><b>No tasks right now</b><p>New tasks show up here. Check back soon.</p></section>
+        : <>
+          {waiting > 0 && <p className="tk-total"><b>{credits(waiting)} r/</b> waiting for you in {open.length} {open.length === 1 ? "task" : "tasks"}</p>}
+          {!user ? <section className="tk-empty"><b>Sign in to earn</b><p>Your RYVO Credit goes to your RYVO Wallet, so you need an account.</p><Link className="primary" href="/signin?next=/tasks">Sign in</Link></section> : null}
+          <ul className="tk-list">{list.tasks.map((t) => <TaskCard key={t.id} task={t} xUsername={list.xUsername ?? ""} busy={busy} signedIn={!!user} onClaim={claim} />)}</ul>
+          <p className="jc-fine">We check every task by hand on X. Unfollowing or deleting a repost after you’re paid can lose you future rewards.</p>
+        </>}
+    </div>
+  );
+}
+
+/* Admin: review claims, edit tasks, airdrop credit. */
+
+const blankTask = { id: "", title: "", description: "", actionLabel: "Open on X", actionUrl: "", reward: 500, active: false };
+type Draft = typeof blankTask;
+
+function TaskEditor({ task, busy, onSave, onCancel }: { task: Draft; busy: boolean; onSave: (t: Draft) => void; onCancel?: () => void }) {
+  const [t, setT] = useState(task);
+  const urlOk = !t.actionUrl || /^https:\/\/\S+$/.test(t.actionUrl.trim());
+  const ok = t.title.trim().length >= 2 && urlOk && t.reward >= 1 && (!t.active || !!t.actionUrl.trim());
+  return (
+    <form className="tk-editor" onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ ...t, actionUrl: t.actionUrl.trim() }); }}>
+      <label className="lc-field">Title<input value={t.title} maxLength={80} onChange={(e) => setT({ ...t, title: e.target.value })} /></label>
+      <label className="lc-field">What to do<input value={t.description} maxLength={240} onChange={(e) => setT({ ...t, description: e.target.value })} /></label>
+      <div className="tk-editor-row">
+        <label className="lc-field">Button<input value={t.actionLabel} maxLength={30} onChange={(e) => setT({ ...t, actionLabel: e.target.value })} /></label>
+        <label className="lc-field">Reward (r/)<input inputMode="numeric" value={t.reward || ""} onChange={(e) => setT({ ...t, reward: Number(e.target.value.replace(/\D/g, "").slice(0, 7)) })} /></label>
+      </div>
+      <label className="lc-field">Link on X<input inputMode="url" autoCapitalize="none" spellCheck={false} value={t.actionUrl} placeholder="https://x.com/ryvo or the pinned post's link" onChange={(e) => setT({ ...t, actionUrl: e.target.value })} />
+        {!urlOk && <small>Use a full link that starts with https://</small>}</label>
+      <label className="tk-switch"><input type="checkbox" checked={t.active} onChange={(e) => setT({ ...t, active: e.target.checked })} /> Show to players{t.active && !t.actionUrl.trim() ? " (add the link first)" : ""}</label>
+      <div className="tk-actions">
+        <button className="primary" disabled={busy || !ok}>Save task</button>
+        {onCancel && <button type="button" className="secondary" onClick={onCancel}>Cancel</button>}
+      </div>
+    </form>
+  );
+}
+
+export function TasksAdminPanel() {
+  const [data, setData] = useState<TasksAdmin | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<string | null>(null);
+  const [drop, setDrop] = useState({ recipient: "", credits: "", note: "" });
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const load = () => tasks<TasksAdmin>("admin").then((d) => { if (active) setData(d); }).catch((e: Error) => { if (active) setError(e.message); });
+    void load();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void load(); }, 30000);
+    return () => { active = false; clearInterval(timer); };
+  }, []);
+
+  async function run(action: string, payload: Record<string, unknown>, message = "") {
+    setBusy(true); setError(""); setDone("");
+    try { setData(await tasks<TasksAdmin>(action, payload)); setDone(message); return true; }
+    catch (e) { setError(e instanceof Error ? e.message : "That didn’t work."); return false; }
+    finally { setBusy(false); }
+  }
+
+  if (!data) return <section className="ops-panel"><h2>Tasks & airdrops</h2><p className="ops-context">{error || "Loading…"}</p></section>;
+  const pending = data.claims.filter((c) => c.status === "pending");
+  const reviewed = data.claims.filter((c) => c.status !== "pending").reverse();
+  const decide = (c: AdminClaim, decision: "approve" | "reject") =>
+    void run("review", { claimId: c.id, decision, note: notes[c.id] ?? "" }, decision === "approve" ? `${credits(c.reward)} r/ sent to ${c.ryvoUsername ?? c.email ?? "the player"}.` : "Claim rejected. The player can try again.");
+  const toDraft = (t: AdminTask): Draft => ({ id: t.id, title: t.title, description: t.description, actionLabel: t.actionLabel, actionUrl: t.actionUrl ?? "", reward: t.reward, active: t.active });
+  const amount = Number(drop.credits);
+  const who = (c: { ryvoUsername: string | null; email: string | null }) => `${c.ryvoUsername ? `@${c.ryvoUsername}` : "No username"}${c.email ? ` · ${c.email}` : ""}`;
+
+  return (
+    <>
+      {error && <p className="lc-error" role="alert">{error}</p>}
+      {done && <div className="ops-success" role="status"><Icon name="check" size={18} />{done}</div>}
+      <section className="ops-panel tk-admin" aria-labelledby="tk-claims-title">
+        <h2 id="tk-claims-title">Tasks to check {pending.length > 0 && <span className="ops-notification-count">{pending.length}</span>}</h2>
+        <p className="ops-context">Open the player’s X profile, check they follow RYVO or reposted the pinned post, then release their credit. Each player can be paid once per task.</p>
+        {pending.length ? <ul className="inf-admin-list">{pending.map((c) => (
+          <li key={c.id}>
+            <div className="inf-admin-who">
+              <a href={`https://x.com/${c.xUsername}`} target="_blank" rel="noopener noreferrer"><b>@{c.xUsername}</b></a>
+              <small>{c.task} · <b>{credits(c.reward)} r/</b></small>
+              <small>RYVO: {who(c)} · {new Date(c.createdAt).toLocaleString()}</small>
+            </div>
+            <span className="inf-status is-pending">pending</span>
+            <div className="inf-admin-actions">
+              {c.proofUrl && <a className="secondary" href={c.proofUrl} target="_blank" rel="noopener noreferrer">Open link</a>}
+              <input aria-label={`Note for @${c.xUsername}`} placeholder="Note to the player (shown if rejected)" value={notes[c.id] ?? ""} onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} />
+              <button className="primary" disabled={busy} onClick={() => decide(c, "approve")}>Release {credits(c.reward)} r/</button>
+              <button className="secondary" disabled={busy} onClick={() => decide(c, "reject")}>Reject</button>
+            </div>
+          </li>))}</ul> : <p className="ops-context">Nothing waiting. New claims show up here and on the Tasks tab badge.</p>}
+        {reviewed.length > 0 && <details className="tk-history"><summary>Checked in the last 3 days · {reviewed.length}</summary>
+          <ul>{reviewed.map((c) => <li key={c.id}><span>@{c.xUsername} · {c.task}</span><span className={`inf-status is-${c.status}`}>{c.status}</span></li>)}</ul></details>}
+      </section>
+
+      <section className="ops-panel tk-admin" aria-labelledby="tk-tasks-title">
+        <h2 id="tk-tasks-title">Tasks</h2>
+        <p className="ops-context">Players see a task only when it has a link and “Show to players” is on.</p>
+        <ul className="tk-admin-tasks">{data.tasks.map((t) => editing === t.id
+          ? <li key={t.id}><TaskEditor task={toDraft(t)} busy={busy} onCancel={() => setEditing(null)} onSave={async (d) => { if (await run("save-task", d, "Task saved.")) setEditing(null); }} /></li>
+          : <li key={t.id}>
+            <div className="inf-admin-who"><b>{t.title}</b><small>{credits(t.reward)} r/ · {t.done} paid{t.actionUrl ? ` · ${t.actionUrl.replace(/^https:\/\//, "")}` : " · no link yet"}</small></div>
+            <span className={`inf-status${t.active ? " is-active" : ""}`}>{t.active ? "live" : "hidden"}</span>
+            <div className="inf-admin-actions"><button className="secondary" disabled={busy} onClick={() => setEditing(t.id)}>Edit</button></div>
+          </li>)}
+          {editing === "new" ? <li><TaskEditor task={blankTask} busy={busy} onCancel={() => setEditing(null)} onSave={async (d) => { if (await run("save-task", { ...d, id: undefined }, "Task added.")) setEditing(null); }} /></li>
+            : <li className="tk-add"><button className="secondary" onClick={() => setEditing("new")}>Add a task</button></li>}
+        </ul>
+      </section>
+
+      <section className="ops-panel tk-admin" aria-labelledby="tk-drop-title">
+        <h2 id="tk-drop-title">Airdrop RYVO Credit</h2>
+        <p className="ops-context">Send credit straight to a player’s RYVO Wallet. They see your note in their wallet history. This can’t be undone.</p>
+        <form className="tk-editor" onSubmit={(e) => {
+          e.preventDefault();
+          const to = drop.recipient.trim();
+          if (!to || !amount || !drop.note.trim()) return;
+          if (!window.confirm(`Send ${credits(amount)} RYVO Credit to ${to}?`)) return;
+          void run("airdrop", { recipient: to, credits: amount, note: drop.note.trim() }, `${credits(amount)} r/ sent to ${to}.`).then((ok) => { if (ok) setDrop({ recipient: "", credits: "", note: "" }); });
+        }}>
+          <div className="tk-editor-row">
+            <label className="lc-field">Player<input autoCapitalize="none" spellCheck={false} placeholder="Username or email" value={drop.recipient} onChange={(e) => setDrop({ ...drop, recipient: e.target.value })} /></label>
+            <label className="lc-field">Credit (r/)<input inputMode="numeric" value={drop.credits} onChange={(e) => setDrop({ ...drop, credits: e.target.value.replace(/\D/g, "").slice(0, 8) })} /></label>
+          </div>
+          <label className="lc-field">Note<input maxLength={120} placeholder="Welcome to RYVO" value={drop.note} onChange={(e) => setDrop({ ...drop, note: e.target.value })} /></label>
+          <div className="tk-actions"><button className="primary" disabled={busy || !drop.recipient.trim() || !amount || !drop.note.trim()}>{amount ? `Send ${credits(amount)} r/` : "Send credit"}</button></div>
+        </form>
+        {data.airdrops.length > 0 && <details className="tk-history"><summary>Recent airdrops · {data.airdrops.length}</summary>
+          <ul>{data.airdrops.map((a) => <li key={a.id}><span>{who(a)} · {a.note}</span><b>{credits(a.credits)} r/</b></li>)}</ul></details>}
+      </section>
+    </>
+  );
+}
+
+/** The number of claims waiting, for the admin nav badge. */
+export function usePendingTasks(enabled: boolean) {
+  const [pending, setPending] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    const load = () => { if (document.visibilityState === "visible") tasks<{ pending: number }>("queue").then((q) => { if (active) setPending(q.pending); }).catch(() => {}); };
+    load();
+    const timer = setInterval(load, 60000);
+    return () => { active = false; clearInterval(timer); };
+  }, [enabled]);
+  return pending;
+}

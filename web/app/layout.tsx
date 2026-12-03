@@ -26,6 +26,7 @@ import "./universal-3d.css";
 import "./taskbar-p2p.css";
 import "./link-chip.css";
 import "./influencer.css";
+import "./tasks.css";
 import "./share-competition.css";
 import "./skeleton.css";
 import { PwaSetup } from "@/components/pwa-setup";

@@ -8,3 +8,16 @@
 @media(hover:hover) and (pointer:fine){.community-follow-button:not(:disabled):hover,.profile-route-action:hover{filter:brightness(1.12)}}
 
 .community-follow-feedback:empty{display:none}
+/* Players search: a circle with the search icon that expands from right to left. */
+.community-controls{position:relative;flex-wrap:nowrap;align-items:center;gap:12px}
+.community-search{position:absolute;right:0;top:50%;z-index:3;display:flex;align-items:center;width:52px;height:52px;transform:translateY(-50%);border-radius:999px;background:#121312;border:1px solid #ffffff14;overflow:hidden;transition:width .34s cubic-bezier(.2,.8,.2,1),background-color .2s ease,border-color .2s ease}
+.community-search.is-open{width:100%;background:#0b0c0b;border-color:color-mix(in srgb,var(--ryvo-green) 45%,transparent)}
+.community-search-toggle{flex:0 0 50px;height:50px;display:grid;place-items:center;border:0;background:none;color:#f5f5f3;cursor:pointer;padding:0}
+.community-search.is-open .community-search-toggle{color:var(--ryvo-green)}
+.community-search input,.community-search input:focus{flex:1;min-width:0;height:100%;margin:0;padding:0 4px 0 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none;color:#f5f5f3;font-size:16px;opacity:0;transition:opacity .2s ease}
+.community-search.is-open input{opacity:1;transition-delay:.12s}
+.community-search-close{flex:0 0 44px;height:44px;display:grid;place-items:center;border:0;border-radius:999px;background:none;color:#a0a29e;cursor:pointer}
+.community-controls .px-tabs{flex-wrap:nowrap!important;min-width:0;margin-right:62px;transition:opacity .2s ease}
+.community-controls .px-tabs button{white-space:nowrap;padding-inline:clamp(8px,2.6vw,22px);font-size:clamp(12px,3.4vw,14px)}
+.community-controls:has(.community-search.is-open) .px-tabs{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.community-search,.community-search input{transition:none}}

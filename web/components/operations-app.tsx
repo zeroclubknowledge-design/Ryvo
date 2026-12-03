@@ -16,10 +16,11 @@ import { supabase } from "@/lib/supabase";
 import { loadOperations, operation, tradeStatus, type Merchant, type OpsData, type StockRequest, type Trade } from "@/lib/operations";
 import { credit, localMoney, money } from "@/lib/demo";
 import { InfluencerAdmin } from "@/components/influencer-program";
+import { TasksAdminPanel, usePendingTasks } from "@/components/ryvo-tasks";
 
 export type Portal="merchant"|"admin";
 const merchantNav=[['overview','Overview','explore'],['orders','Orders','boards'],['crypto','USDC desk','wallet'],['stock','Credit stock','spark'],['offer','Your offer','marketplace']] as const;
-const adminNav=[['overview','Overview','explore'],['merchants','Merchants','marketplace'],['orders','Payments','wallet'],['stock','Wholesale','boards'],['competitions','Competitions','spark'],['economy','Economy','wallet'],['p2p','Treasury','marketplace'],['players','Players','referrals'],['influencers','Influencer 20','spark'],['audit','Audit trail','time'],['settings','Settings','profile']] as const;
+const adminNav=[['overview','Overview','explore'],['merchants','Merchants','marketplace'],['orders','Payments','wallet'],['stock','Wholesale','boards'],['competitions','Competitions','spark'],['economy','Economy','wallet'],['p2p','Treasury','marketplace'],['players','Players','referrals'],['influencers','Influencer 20','spark'],['tasks','Tasks','check'],['audit','Audit trail','time'],['settings','Settings','profile']] as const;
 const date=(value:string)=>new Date(value).toLocaleDateString('en-NG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 export function OperationsApp({portal,section="overview"}:{portal:Portal;section?:string}){
  const [user,setUser]=useState<User|null>(null),[data,setData]=useState<OpsData|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[retry,setRetry]=useState(0);
@@ -38,7 +39,7 @@ export function OperationsApp({portal,section="overview"}:{portal:Portal;section
  const logout=async()=>{setBusy(true);try{const {error}=await supabase().auth.signOut();if(error)throw error;router.push(`/signin?next=/${portal}`)}catch{setError("Unable to sign out. Please try again.")}finally{setBusy(false)}};
  const allowed=!!data&&(portal==="admin"?data.admin:data.merchant?.status==="approved");
  return <div className={`ops-app ops-${portal}`}><a className="skip-to-game" href="#ops-content">Skip to workspace</a><header className="ops-header"><Link href={`/${portal}`} className="wordmark"><Image src="/ryvo-logo.png" alt="" width={40} height={40}/><span>Ryvo</span></Link><span className="ops-role">{portal==="admin"?"Control room":"Merchant studio"}</span><div className="ops-header-actions"><Link className="pill-link" href="/explore">Player app <Icon name="arrow" size={15}/></Link>{user&&<button aria-label="Sign out of workspace" onClick={logout} disabled={busy}>Log out</button>}</div></header>
- {allowed&&<OperationsNavigation portal={portal} section={section} pendingMerchants={data.merchants.filter(m=>m.status==='pending').length}/>}
+ {allowed&&<OperationsNavigation portal={portal} section={section} pendingMerchants={data.merchants.filter(m=>m.status==='pending').length} admin={portal==='admin'&&data.admin}/>}
  <main id="ops-content" className="ops-content" tabIndex={-1}>
  {error&&<div className="ops-alert" role="alert"><div><b>Something needs attention.</b><p>{error}</p></div><button className="secondary" onClick={()=>{setError("");setLoading(true);setRetry(v=>v+1)}} disabled={busy}>Try again</button></div>}
  {notice&&<div className="ops-success" role="status"><Icon name="check" size={18}/>{notice}<button aria-label="Dismiss update" onClick={()=>setNotice("")}>×</button></div>}
@@ -46,9 +47,9 @@ export function OperationsApp({portal,section="overview"}:{portal:Portal;section
  </main></div>;
 }
 type Run=(action:string,payload:Record<string,unknown>)=>Promise<boolean>;
-export function OperationsNavigation({portal,section,pendingMerchants=0}:{portal:Portal;section:string;pendingMerchants?:number}){
- const router=useRouter(),nav=portal==='admin'?adminNav:merchantNav;
- const links=nav.map(([key,label,icon],index)=><Link className={portal==='admin'&&index>3?'ops-nav-desktop':''} key={key} href={key==='overview'?`/${portal}`:`/${portal}/${key}`} aria-current={section===key?'page':undefined}><Icon name={icon} size={17}/>{label}{portal==='admin'&&key==='merchants'&&pendingMerchants>0&&<span className="ops-notification-count" aria-label={`${pendingMerchants} merchant applications pending review`}>{pendingMerchants>99?'99+':pendingMerchants}</span>}</Link>);
+export function OperationsNavigation({portal,section,pendingMerchants=0,admin=false}:{portal:Portal;section:string;pendingMerchants?:number;admin?:boolean}){
+ const router=useRouter(),nav=portal==='admin'?adminNav:merchantNav,pendingTasks=usePendingTasks(admin);
+ const links=nav.map(([key,label,icon],index)=><Link className={portal==='admin'&&index>3?'ops-nav-desktop':''} key={key} href={key==='overview'?`/${portal}`:`/${portal}/${key}`} aria-current={section===key?'page':undefined}><Icon name={icon} size={17}/>{label}{portal==='admin'&&key==='tasks'&&pendingTasks>0&&<span className="ops-notification-count" aria-label={`${pendingTasks} task claims waiting for review`}>{pendingTasks>99?'99+':pendingTasks}</span>}{portal==='admin'&&key==='merchants'&&pendingMerchants>0&&<span className="ops-notification-count" aria-label={`${pendingMerchants} merchant applications pending review`}>{pendingMerchants>99?'99+':pendingMerchants}</span>}</Link>);
  return <><div className="ops-navigation-backdrop" aria-hidden="true"/><nav className="ops-navigation" aria-label={`${portal} navigation`}>{links}{portal==='admin'&&<div className="ops-nav-mobile"><Menu.Root><Menu.Trigger className={`ops-more-trigger ${nav.slice(4).some(([key])=>key===section)?'selected':''}`} aria-label="More admin pages"><Icon name="menu" size={18}/><span>More</span></Menu.Trigger><Menu.Portal><Menu.Positioner className="ryvo-select-positioner" side="top" align="end" sideOffset={18}><Menu.Popup className="ops-more-menu">{nav.slice(4).map(([key,label,icon])=><Menu.Item key={key} className="ops-more-item" onClick={()=>router.push(`/${portal}/${key}`)}><Icon name={icon} size={17}/>{label}</Menu.Item>)}</Menu.Popup></Menu.Positioner></Menu.Portal></Menu.Root></div>}</nav></>;
 }
 export function OperationsWorkbench({portal,section,data,busy,run}:{portal:Portal;section:string;data:OpsData;busy:boolean;run:Run}){
@@ -71,6 +72,7 @@ export function OperationsWorkbench({portal,section,data,busy,run}:{portal:Porta
  {section==='audit'&&admin&&<section className="ops-panel"><h2>Latest platform actions</h2><p className="ops-context">Latest 200 actions. Records are created by the database and cannot be edited here.</p>{data.audit.length?<ol className="ops-audit">{data.audit.map(a=><li key={a.id}><span><Icon name="check" size={17}/></span><div><b>{a.action.replaceAll('-',' ')}</b><small>{a.actor_name} · {a.subject}</small></div><time>{date(a.created_at)}</time></li>)}</ol>:<OpsEmpty title="A clear trail from the start." text="Merchant approvals, payment confirmations and settings changes will be recorded here."/>}</section>}
  {section==='economy'&&admin&&<EconomyPanel/>}
  {section==='influencers'&&admin&&<InfluencerAdmin/>}
+ {section==='tasks'&&admin&&<TasksAdminPanel/>}
  {section==='p2p'&&admin&&<MerchantCryptoDesk admin/>}
  {section==='crypto'&&!admin&&merchant&&<MerchantCryptoDesk/>}
  {section==='settings'&&admin&&<SettingsForm data={data} busy={busy} run={run}/>}
