@@ -1,0 +1,66 @@
+/* RYVO email theme, layered on Foundation for Emails. Inlined at build time;
+   the @media rules stay in <style> for clients that support them. */
+
+body, table.body, table.body td, table.body th, table.body p, table.body h1, table.body a, table.body span, table.body b {
+  font-family: Montserrat, "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+html, body, table.body { background: #050505; background-color: #050505; color: #f5f5f3; }
+table.body center { min-width: 0; }
+
+/* Brand bar */
+table.container.brand, table.container.footer { background: transparent; background-color: transparent; }
+table.brand-lockup { width: auto; }
+table.brand-lockup td { padding: 0; vertical-align: middle; width: auto; }
+img.brand-mark { display: block; width: 30px; height: 33px; border: 0; }
+td.brand-name { padding-left: 10px; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: #f5f5f3; }
+th.brand-left, th.brand-right { vertical-align: middle; padding: 0 4px; }
+p.brand-tag { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 2.6px; color: #8d9189; }
+
+/* Card */
+table.container.card { background: #0e0f0e; background-color: #0e0f0e; border: 1px solid #222422; border-radius: 28px; overflow: hidden; }
+th.card-accent { height: 4px; line-height: 4px; font-size: 4px; padding: 0; background-color: #f828f8; background-image: linear-gradient(90deg, #f828f8 0%, #7a4fe0 50%, #a8e36a 100%); }
+th.hero { padding: 0; background-color: #050505; }
+img.hero-img { display: block; width: 100%; max-width: 580px; height: auto; border: 0; }
+th.card-body, th.card-body.first.last { padding: 40px 44px 36px 44px; }
+
+p.eyebrow { margin: 0 0 14px 0; font-size: 12px; font-weight: 700; letter-spacing: 3px; color: #e5b7ed; }
+p.eyebrow.eyebrow-green { color: #a8e36a; }
+h1.headline { margin: 0 0 14px 0; padding: 0; font-size: 34px; line-height: 40px; font-weight: 800; letter-spacing: -1px; color: #ffffff; text-align: left; word-break: normal; }
+span.dot { color: #a8e36a; }
+p.lead { margin: 0 0 18px 0; font-size: 16px; line-height: 26px; font-weight: 500; color: #bbc0b7; }
+
+/* The code */
+table.code-panel { width: 100%; border-collapse: separate; background-color: #141614; border: 1px solid #3a4f2a; border-radius: 22px; }
+td.code-cell { padding: 26px 16px 24px 16px; text-align: center; }
+p.code-label { margin: 0 0 10px 0; font-size: 11px; font-weight: 700; letter-spacing: 2.6px; color: #8d9189; text-align: center; }
+p.code { margin: 0; font-size: 46px; line-height: 54px; font-weight: 800; letter-spacing: 14px; padding-left: 14px; color: #a8e36a; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+p.code-meta { margin: 10px 0 0 0; font-size: 12px; font-weight: 600; color: #8d9189; text-align: center; }
+p.alt-link { margin: 0; font-size: 13px; line-height: 20px; color: #8d9189; }
+p.alt-link a { color: #e5b7ed; font-weight: 700; text-decoration: none; }
+
+table.rule { width: 100%; }
+table.rule td { height: 1px; line-height: 1px; font-size: 1px; border-top: 1px solid #222422; }
+
+/* Steps */
+p.section-label { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 2.6px; color: #8d9189; }
+table.steps { width: 100%; }
+table.steps td { padding: 12px 0; vertical-align: top; }
+td.step-num { width: 56px; }
+span.num { display: inline-block; width: 40px; height: 32px; line-height: 32px; border-radius: 10px; font-size: 13px; font-weight: 800; text-align: center; }
+span.num-pink { background-color: #2a1029; color: #f828f8; }
+span.num-purple { background-color: #1c1430; color: #b79cff; }
+span.num-green { background-color: #18230f; color: #a8e36a; }
+td.step-copy b { display: block; font-size: 16px; line-height: 22px; font-weight: 800; color: #ffffff; }
+td.step-copy span { display: block; margin-top: 2px; font-size: 14px; line-height: 21px; font-weight: 500; color: #9da19a; }
+
+/* Safety note */
+table.note { width: 100%; background-color: #121312; border-radius: 16px; }
+table.note td { padding: 16px 18px; }
+table.note p { margin: 0; font-size: 13px; line-height: 20px; color: #9da19a; }
+table.note b { color: #e9eae6; }
+
+/* Footer */
+p.footer-brand { margin: 0 0 10px 0; font-size: 14px; font-weight: 800; color: #f5f5f3; }
+p.footer-links { margin: 0 0 14px 0; font-size: 13px; font-weight: 600; color: #5d605a; }
+p.footer-links a { color: #bbc0b7; text-decoration: none; }
+p.footer-fine { margin: 0 auto; max-width: 440px; font-size: 11px; line-height: 17px; color: #5d605a; }

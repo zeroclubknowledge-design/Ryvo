@@ -1,0 +1,53 @@
+<!--
+title: Welcome to RYVO
+preheader: Your RYVO access code is {{ .Token }}. Enter it to activate your player account.
+reason: create a player account
+-->
+            <row class="collapse">
+              <columns small="12" large="12" class="hero">
+                <a href="https://www.ryvoplayers.com"><img src="https://www.ryvoplayers.com/email/welcome-hero.jpg" width="580" alt="A RYVO gift box glowing inside neon rings" class="hero-img"></a>
+              </columns>
+            </row>
+            <row>
+              <columns small="12" large="12" class="card-body">
+                <p class="eyebrow">WELCOME TO RYVO</p>
+                <h1 class="headline">Your board is ready<span class="dot">.</span></h1>
+                <p class="lead">You’re one step from your first round. Enter this code on RYVO to activate your player account.</p>
+
+                <spacer size="8"></spacer>
+                <table role="presentation" class="code-panel" align="center"><tr><td class="code-cell">
+                  <p class="code-label">YOUR 6-DIGIT ACCESS CODE</p>
+                  <p class="code">{{ .Token }}</p>
+                  <p class="code-meta">Expires in 1 hour&nbsp;&nbsp;·&nbsp;&nbsp;Works once</p>
+                </td></tr></table>
+                <spacer size="20"></spacer>
+                <p class="text-center alt-link">On the device you signed up with? <a href="{{ .ConfirmationURL }}">Confirm with one tap&nbsp;→</a></p>
+
+                <spacer size="28"></spacer>
+                <table role="presentation" class="rule"><tr><td>&nbsp;</td></tr></table>
+                <spacer size="28"></spacer>
+
+                <p class="section-label">HOW YOU WIN ON RYVO</p>
+                <spacer size="6"></spacer>
+                <table role="presentation" class="steps">
+                  <tr>
+                    <td class="step-num"><span class="num num-pink">01</span></td>
+                    <td class="step-copy"><b>Collect</b><span>Join a competition and open pieces of the artwork from a shared supply.</span></td>
+                  </tr>
+                  <tr>
+                    <td class="step-num"><span class="num num-purple">02</span></td>
+                    <td class="step-copy"><b>Connect</b><span>Trade your spare pieces with other players on the same board.</span></td>
+                  </tr>
+                  <tr>
+                    <td class="step-num"><span class="num num-green">03</span></td>
+                    <td class="step-copy"><b>Complete</b><span>Finish the picture among the first to take a winner slot.</span></td>
+                  </tr>
+                </table>
+
+                <spacer size="24"></spacer>
+                <table role="presentation" class="note"><tr><td>
+                  <p><b>Didn’t sign up?</b> Ignore this email and nothing happens. RYVO will never ask you for this code by phone, chat or DM.</p>
+                </td></tr></table>
+                <spacer size="8"></spacer>
+              </columns>
+            </row>
