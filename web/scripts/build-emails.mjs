@@ -27,6 +27,26 @@ const responsive = `
 :root { color-scheme: dark light; supported-color-schemes: dark light; }
 u + .body a, #MessageViewBody a { color: inherit; text-decoration: none; }`;
 
+// Supabase caps a template at 50,000 characters. Inlining Foundation leaves
+// repeated and overridden properties on every tag, so keep only the last value
+// of each property, drop the vendor-prefix noise, and squeeze the whitespace.
+const DROP = /^(-webkit-hyphens|-moz-hyphens|hyphens|-moz-box-sizing|-webkit-box-sizing|box-sizing|Margin|word-wrap)$/;
+function slim(html) {
+  html = html.replace(/style="([^"]*)"/g, (_, css) => {
+    const props = new Map();
+    for (const decl of css.split(';')) {
+      const i = decl.indexOf(':');
+      if (i < 0) continue;
+      const name = decl.slice(0, i).trim(), value = decl.slice(i + 1).trim();
+      if (!name || DROP.test(name)) continue;
+      props.delete(name);
+      props.set(name, value);
+    }
+    return `style="${[...props].map(([n, v]) => `${n}:${v}`).join(';')}"`;
+  });
+  return html.replace(/>\s*\n\s*</g, '><').replace(/\n\s*\n/g, '\n').replace(/[ \t]{2,}/g, ' ');
+}
+
 const preview = process.argv.includes('--preview') ? process.argv[process.argv.indexOf('--preview') + 1] : null;
 const inky = new Inky();
 
@@ -40,6 +60,7 @@ for (const name of ['confirm-signup', 'sign-in-code']) {
   html = html.replace('</head>', `<style type="text/css">${responsive}</style>\n</head>`);
   html = html.replace(/&amp;(nbsp|#\d+);/g, '&$1;');
   html = html.replaceAll(' width="auto"', '');
+  html = slim(html);
   // Supabase fills these in with Go templates: keep them exactly as written.
   html = html.replace(/\{\{\s*\.(\w+)\s*\}\}/g, '{{ .$1 }}').replace(/%7B%7B%20\.(\w+)%20%7D%7D/g, '{{ .$1 }}');
   for (const v of ['Token', 'Email']) if (!html.includes(`{{ .${v} }}`)) throw Error(`${name}: lost {{ .${v} }}`);
