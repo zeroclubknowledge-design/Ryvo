@@ -7,11 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import { BackLink } from "@/components/back-button";
 import { Artwork, Icon } from "@/components/collection-art";
 import { referredBy } from "@/lib/referral";
-import { supabase } from "@/lib/supabase";
+import { passwordMatches, supabase } from "@/lib/supabase";
 
 /* Sign up and sign in. New players confirm their email with the 6-digit code
-   from the "Welcome to RYVO" email. Returning players sign in with their
-   password, or ask for a 6-digit code by email ("Welcome back" email). */
+   from the "Welcome to RYVO" email. Returning players enter their password,
+   then confirm it's them with the 6-digit code from the "Welcome back" email. */
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
@@ -21,6 +21,7 @@ function friendly(e: unknown, fallback: string) {
   const text = e instanceof Error ? e.message : "";
   if (/rate limit|over_email_send_rate_limit|too many/i.test(text)) return "We’ve sent a lot of emails just now. Wait a minute, then try again.";
   if (/expired|invalid.*(otp|token)|token.*(invalid|expired)/i.test(text)) return "That code is wrong or has expired. Check the latest email, or send a new code.";
+  if (/invalid login credentials/i.test(text)) return "That email and password don’t match. Check them and try again.";
   if (/signups? not allowed|user not found/i.test(text)) return "There’s no RYVO account for that email yet. Create one to start playing.";
   return text || fallback;
 }
@@ -73,8 +74,6 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
   const [error, setError] = useState("");
   const [next, setNext] = useState("/explore");
   const [refCode, setRefCode] = useState("");
-  // Sign in with an emailed code instead of a password.
-  const [useCode, setUseCode] = useState(false);
   // The code step: which kind of code we sent, what the player typed, and the resend timer.
   const [codeFor, setCodeFor] = useState<CodeFor | null>(null);
   const [code, setCode] = useState("");
@@ -128,9 +127,8 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
     if (signup && password !== confirm) { setError("Your passwords do not match."); return; }
     setBusy(true);
     try {
-      const db = supabase();
       if (signup) {
-        const { data, error } = await db.auth.signUp({
+        const { data, error } = await supabase().auth.signUp({
           email: address,
           password,
           options: {
@@ -144,23 +142,23 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
         });
         if (error) throw error;
         if (!data.session) { openCodeStep("signup"); return; }
-      } else if (useCode) {
-        await sendSignInCode();
-        openCodeStep("email");
-        return;
+        enter();
       } else {
-        const { error } = await db.auth.signInWithPassword({ email: address, password });
-        if (error) {
-          // Signed up but never confirmed: send a fresh code and confirm right here.
-          if (/email not confirmed/i.test(error.message)) {
+        // Step 1: the password. Step 2: the emailed code, which starts the session.
+        try {
+          await passwordMatches(address, password);
+        } catch (e) {
+          // Signed up but never confirmed: send a fresh sign-up code and confirm right here.
+          if (e instanceof Error && /email not confirmed/i.test(e.message)) {
             await resendSignupCode();
             openCodeStep("signup", "Your email isn’t confirmed yet, so we’ve sent you a new code.");
             return;
           }
-          throw error;
+          throw e;
         }
+        await sendSignInCode();
+        openCodeStep("email");
       }
-      enter();
     } catch (e) {
       setError(friendly(e, "Unable to access your account. Please try again."));
       setBusy(false);
@@ -217,7 +215,7 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
             <p className="eyebrow">{welcome ? "ONE LAST STEP" : "WELCOME BACK, PLAYER"}</p>
             <h1>Check your email.</h1>
             <p className="auth-intro">
-              We sent a {CODE_LENGTH}-digit code to <b className="auth-code-email">{address}</b>. Enter it here to {welcome ? "activate your player account" : "sign in"}.
+              We sent a {CODE_LENGTH}-digit code to <b className="auth-code-email">{address}</b>. Enter it here to {welcome ? "activate your player account" : "finish signing in"}.
             </p>
             <CodeBoxes value={code} onChange={(v) => { setCode(v); setError(""); }} onComplete={(v) => void verify(v)} disabled={busy} />
             {message && <p className="auth-confirmation" role="status">{message}</p>}
@@ -231,8 +229,8 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
                 : <>No email? Check spam, or <button type="button" className="auth-text-button" disabled={busy} onClick={() => void resend()}>send a new code</button>.</>}
             </p>
             <p className="auth-switch">
-              Wrong email?{" "}
-              <button type="button" className="auth-text-button" onClick={() => { setCodeFor(null); setCode(""); setError(""); setMessage(""); setBusy(false); }}>Change it</button>
+              {welcome ? "Wrong email?" : "Not your account?"}{" "}
+              <button type="button" className="auth-text-button" onClick={() => { setCodeFor(null); setCode(""); setPassword(""); setError(""); setMessage(""); setBusy(false); }}>{welcome ? "Change it" : "Start again"}</button>
             </p>
           </form>
         ) : (
@@ -241,7 +239,7 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
             <h1>{signup ? "Get in the game." : "Your next move awaits."}</h1>
             <p className="auth-intro">
               {signup ? "Create your player account, enter competitions and launch challenges of your own."
-                : useCode ? "We’ll email you a 6-digit code. No password needed." : "Sign in to your player account and get back to your boards."}
+                : "Enter your password, then the 6-digit code we email you."}
             </p>
             {signup && (
               <div className="auth-fields-row">
@@ -262,15 +260,13 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
             <label>Email address
               <input type="email" autoComplete="email" required maxLength={150} placeholder="player@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
-            {!useCode && (
-              <label>Password
-                <div className="auth-password">
-                  <input type={show ? "text" : "password"} autoComplete={signup ? "new-password" : "current-password"} required minLength={8} maxLength={128}
-                    placeholder={signup ? "At least 8 characters" : "Enter your password"} value={password} onChange={(e) => setPassword(e.target.value)} />
-                  <button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
-                </div>
-              </label>
-            )}
+            <label>Password
+              <div className="auth-password">
+                <input type={show ? "text" : "password"} autoComplete={signup ? "new-password" : "current-password"} required minLength={8} maxLength={128}
+                  placeholder={signup ? "At least 8 characters" : "Enter your password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+              </div>
+            </label>
             {signup && (
               <label>Confirm password
                 <input type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} placeholder="Enter your password again" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
@@ -279,16 +275,9 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
             {message && <p className="auth-confirmation" role="status">{message}</p>}
             {error && <p className="error" role="alert">{error}</p>}
             <button className="primary auth-submit" disabled={busy}>
-              {busy ? "Getting you ready…" : signup ? "Create player account" : useCode ? "Email me a code" : "Sign in & play"}
+              {busy ? "Getting you ready…" : signup ? "Create player account" : "Continue"}
               <Icon name="arrow" />
             </button>
-            {!signup && (
-              <p className="auth-code-help">
-                <button type="button" className="auth-text-button" onClick={() => { setUseCode(!useCode); setError(""); setMessage(""); }}>
-                  {useCode ? "Use my password instead" : "Email me a 6-digit code instead"}
-                </button>
-              </p>
-            )}
             <p className="auth-switch">
               {signup ? "Already in the game?" : "New to Ryvo?"}{" "}
               <Link href={`${signup ? "/signin" : "/signup"}?next=${encodeURIComponent(next)}`}>{signup ? "Sign in" : "Create your account"}</Link>
