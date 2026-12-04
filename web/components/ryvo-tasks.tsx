@@ -5,11 +5,47 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/collection-art";
+import { RyvoSelect } from "@/components/ryvo-select";
 import { X_HANDLE, cleanHandle } from "@/lib/influencers";
-import { credits, tasks, type AdminClaim, type AdminTask, type Task, type TaskList, type TasksAdmin } from "@/lib/tasks";
+import { TASK_KINDS, credits, kindInfo, tasks, type AdminClaim, type AdminTask, type Task, type TaskKind, type TaskList, type TasksAdmin } from "@/lib/tasks";
 
-/* Earn RYVO Credit: do a task on X, say you've done it, and the RYVO team
-   releases the reward once they've checked. */
+/* Earn RYVO Credit. Social tasks: do it on X, say you've done it, and the RYVO
+   team releases the reward once they've checked. Automatic tasks (refer friends,
+   join competitions, open pieces, complete boards): RYVO counts it and you claim
+   the moment it's done. */
+
+const unitText = (kind: TaskKind | undefined, n: number) => { const u = kindInfo(kind).unit; return `${n.toLocaleString()} ${n === 1 ? u[0] : u[1]}`; };
+
+function AutoTaskCard({ task, busy, signedIn, onClaim }: { task: Task; busy: boolean; signedIn: boolean; onClaim: (task: Task) => void }) {
+  const info = kindInfo(task.kind);
+  const target = task.target ?? 1;
+  const progress = Math.min(target, task.progress ?? 0);
+  const ready = signedIn && progress >= target;
+  const paid = task.claim?.status === "approved";
+  return (
+    <li className={`tk-card tk-auto${paid ? " is-approved" : ""}`}>
+      <div className="tk-head">
+        <span className="tk-icon">{paid ? <Icon name="check" size={18} /> : <Icon name="spark" size={18} />}</span>
+        <div><b>{task.title}</b>{task.description && <p>{task.description}</p>}</div>
+        <span className="tk-reward">+{credits(task.claim?.reward ?? task.reward)}<small> r/</small></span>
+      </div>
+      {paid ? <p className="tk-status is-approved">Done · {credits(task.claim!.reward)} RYVO Credit added to your wallet.</p> : <>
+        {signedIn && (
+          <div className="tk-progress" role="progressbar" aria-valuemin={0} aria-valuemax={target} aria-valuenow={progress} aria-label={`${task.title} progress`}>
+            <span><i style={{ width: `${(progress / target) * 100}%` }} /></span>
+            <small>{progress.toLocaleString()} of {unitText(task.kind, target)}</small>
+          </div>
+        )}
+        <div className="tk-actions">
+          {ready ? <button type="button" className="primary" disabled={busy} onClick={() => onClaim(task)}>{busy ? "Claiming…" : `Claim ${credits(task.reward)} r/`}</button>
+            : info.href && <Link className="primary" href={info.href}>{task.actionLabel || info.button}</Link>}
+          {!signedIn && <Link className="secondary" href="/signin?next=/tasks">Sign in to claim</Link>}
+        </div>
+        <p className="tk-auto-note">{signedIn ? "RYVO counts this by itself. Only what you do after the task was added counts." : "RYVO counts this by itself once you’re signed in."}</p>
+      </>}
+    </li>
+  );
+}
 
 function TaskCard({ task, xUsername, busy, signedIn, onClaim }: { task: Task; xUsername: string; busy: boolean; signedIn: boolean; onClaim: (task: Task, handle: string, proof: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -29,7 +65,7 @@ function TaskCard({ task, xUsername, busy, signedIn, onClaim }: { task: Task; xU
         : <>
           {status === "rejected" && <p className="tk-status is-rejected">Not approved yet{task.claim!.note ? `: ${task.claim!.note}` : "."} You can try again.</p>}
           <div className="tk-actions">
-            <a className="primary" href={task.actionUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(true)}>{task.actionLabel}</a>
+            <a className="primary" href={task.actionUrl ?? undefined} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(true)}>{task.actionLabel}</a>
             {signedIn ? <button type="button" className="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>I’ve done it</button>
               : <Link className="secondary" href="/signin?next=/tasks">Sign in to claim</Link>}
           </div>
@@ -73,15 +109,17 @@ export function TasksPage({ user }: { user: User | null }) {
   return (
     <div className="tk-page">
       <div className="page-heading"><div><p className="eyebrow">EARN RYVO CREDIT</p><h1>Tasks<span>.</span></h1>
-        <p className="subheading">Follow RYVO and spread the word on X. Each task you finish adds RYVO Credit to your wallet once the team has checked it.</p></div></div>
+        <p className="subheading">Invite friends, join competitions, play your boards and spread the word on X. Each task you finish adds RYVO Credit to your wallet.</p></div></div>
       {error && <p className="lc-error" role="alert">{error}</p>}
       {!list ? !error && <p className="pro-note">Loading…</p>
         : !list.tasks.length ? <section className="tk-empty"><b>No tasks right now</b><p>New tasks show up here. Check back soon.</p></section>
         : <>
           {waiting > 0 && <p className="tk-total"><b>{credits(waiting)} r/</b> waiting for you in {open.length} {open.length === 1 ? "task" : "tasks"}</p>}
           {!user ? <section className="tk-empty"><b>Sign in to earn</b><p>Your RYVO Credit goes to your RYVO Wallet, so you need an account.</p><Link className="primary" href="/signin?next=/tasks">Sign in</Link></section> : null}
-          <ul className="tk-list">{list.tasks.map((t) => <TaskCard key={t.id} task={t} xUsername={list.xUsername ?? ""} busy={busy} signedIn={!!user} onClaim={claim} />)}</ul>
-          <p className="jc-fine">We check every task by hand on X. Unfollowing or deleting a repost after you’re paid can lose you future rewards.</p>
+          <ul className="tk-list">{list.tasks.map((t) => (t.kind ?? "social") === "social"
+            ? <TaskCard key={t.id} task={t} xUsername={list.xUsername ?? ""} busy={busy} signedIn={!!user} onClaim={claim} />
+            : <AutoTaskCard key={t.id} task={t} busy={busy} signedIn={!!user} onClaim={(task) => void claim(task, "", "")} />)}</ul>
+          <p className="jc-fine">We check social tasks by hand on X. Unfollowing or deleting a repost after you’re paid can lose you future rewards. A friend counts once they sign up with your link and join a competition.</p>
         </>}
     </div>
   );
@@ -89,24 +127,37 @@ export function TasksPage({ user }: { user: User | null }) {
 
 /* Admin: review claims, edit tasks, airdrop credit. */
 
-const blankTask = { id: "", title: "", description: "", actionLabel: "Open on X", actionUrl: "", reward: 500, active: false };
+const blankTask = { id: "", title: "", description: "", actionLabel: "Open on X", actionUrl: "", reward: 500, active: false, kind: "social" as TaskKind, target: 1 };
 type Draft = typeof blankTask;
 
 function TaskEditor({ task, busy, onSave, onCancel }: { task: Draft; busy: boolean; onSave: (t: Draft) => void; onCancel?: () => void }) {
   const [t, setT] = useState(task);
-  const urlOk = !t.actionUrl || /^https:\/\/\S+$/.test(t.actionUrl.trim());
-  const ok = t.title.trim().length >= 2 && urlOk && t.reward >= 1 && (!t.active || !!t.actionUrl.trim());
+  const social = t.kind === "social";
+  const info = kindInfo(t.kind);
+  const urlOk = !social || !t.actionUrl || /^https:\/\/\S+$/.test(t.actionUrl.trim());
+  const targetOk = social || (t.target >= 1 && t.target <= 1000);
+  const ok = t.title.trim().length >= 2 && urlOk && targetOk && t.reward >= 1 && t.reward <= 1_000_000 && (!social || !t.active || !!t.actionUrl.trim());
+  function pickKind(kind: string) {
+    const next = kindInfo(kind as TaskKind);
+    const wasDefault = !t.actionLabel || TASK_KINDS.some((k) => k.button === t.actionLabel);
+    setT({ ...t, kind: next.kind, target: next.kind === "social" ? 1 : Math.max(1, t.target), actionLabel: wasDefault ? next.button : t.actionLabel });
+  }
   return (
-    <form className="tk-editor" onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ ...t, actionUrl: t.actionUrl.trim() }); }}>
-      <label className="lc-field">Title<input value={t.title} maxLength={80} onChange={(e) => setT({ ...t, title: e.target.value })} /></label>
+    <form className="tk-editor" onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ ...t, actionUrl: social ? t.actionUrl.trim() : "", target: social ? 1 : t.target }); }}>
+      <label className="lc-field">The player has to<RyvoSelect label="What the player has to do" value={t.kind} onValueChange={pickKind} options={TASK_KINDS.map((k) => ({ value: k.kind, label: k.label }))} />
+        <small>{social ? "You check these by hand before paying." : "RYVO counts these by itself and pays when the player claims. Only activity after you add the task counts."}</small></label>
+      <label className="lc-field">Title<input value={t.title} maxLength={80} placeholder={social ? "Follow RYVO on X" : `For example: ${info.kind === "refer" ? "Refer 3 friends" : info.kind === "join" ? "Join 2 competitions" : info.kind === "draw" ? "Open 10 pieces" : "Complete a board"}`} onChange={(e) => setT({ ...t, title: e.target.value })} /></label>
       <label className="lc-field">What to do<input value={t.description} maxLength={240} onChange={(e) => setT({ ...t, description: e.target.value })} /></label>
       <div className="tk-editor-row">
+        {!social && <label className="lc-field">How many {info.unit[1]}<input inputMode="numeric" value={t.target || ""} aria-invalid={!targetOk} onChange={(e) => setT({ ...t, target: Number(e.target.value.replace(/\D/g, "").slice(0, 4)) })} />
+          {!targetOk && <small>1 to 1,000.</small>}</label>}
+        <label className="lc-field">Reward (r/)<input inputMode="numeric" value={t.reward || ""} onChange={(e) => setT({ ...t, reward: Number(e.target.value.replace(/\D/g, "").slice(0, 7)) })} />
+          {!social && t.reward > 0 && targetOk && <small>Paid once per player, after {unitText(t.kind, t.target)}.</small>}</label>
         <label className="lc-field">Button<input value={t.actionLabel} maxLength={30} onChange={(e) => setT({ ...t, actionLabel: e.target.value })} /></label>
-        <label className="lc-field">Reward (r/)<input inputMode="numeric" value={t.reward || ""} onChange={(e) => setT({ ...t, reward: Number(e.target.value.replace(/\D/g, "").slice(0, 7)) })} /></label>
       </div>
-      <label className="lc-field">Link on X<input inputMode="url" autoCapitalize="none" spellCheck={false} value={t.actionUrl} placeholder="https://x.com/ryvo or the pinned post's link" onChange={(e) => setT({ ...t, actionUrl: e.target.value })} />
-        {!urlOk && <small>Use a full link that starts with https://</small>}</label>
-      <label className="tk-switch"><input type="checkbox" checked={t.active} onChange={(e) => setT({ ...t, active: e.target.checked })} /> Show to players{t.active && !t.actionUrl.trim() ? " (add the link first)" : ""}</label>
+      {social && <label className="lc-field">Link on X<input inputMode="url" autoCapitalize="none" spellCheck={false} value={t.actionUrl} placeholder="https://x.com/ryvo or the pinned post's link" onChange={(e) => setT({ ...t, actionUrl: e.target.value })} />
+        {!urlOk && <small>Use a full link that starts with https://</small>}</label>}
+      <label className="tk-switch"><input type="checkbox" checked={t.active} onChange={(e) => setT({ ...t, active: e.target.checked })} /> Show to players{social && t.active && !t.actionUrl.trim() ? " (add the link first)" : ""}</label>
       <div className="tk-actions">
         <button className="primary" disabled={busy || !ok}>Save task</button>
         {onCancel && <button type="button" className="secondary" onClick={onCancel}>Cancel</button>}
@@ -144,11 +195,11 @@ export function TasksAdminPanel() {
   const reviewed = data.claims.filter((c) => c.status !== "pending").reverse();
   const decide = (c: AdminClaim, decision: "approve" | "reject") =>
     void run("review", { claimId: c.id, decision, note: notes[c.id] ?? "" }, decision === "approve" ? `${credits(c.reward)} r/ sent to ${c.ryvoUsername ?? c.email ?? "the player"}.` : "Claim rejected. The player can try again.");
-  const toDraft = (t: AdminTask): Draft => ({ id: t.id, title: t.title, description: t.description, actionLabel: t.actionLabel, actionUrl: t.actionUrl ?? "", reward: t.reward, active: t.active });
+  const toDraft = (t: AdminTask): Draft => ({ id: t.id, title: t.title, description: t.description, actionLabel: t.actionLabel, actionUrl: t.actionUrl ?? "", reward: t.reward, active: t.active, kind: t.kind ?? "social", target: t.target ?? 1 });
   const amount = Number(drop.credits);
   const who = (c: { ryvoUsername: string | null; email: string | null }) => `${c.ryvoUsername ? `@${c.ryvoUsername}` : "No username"}${c.email ? ` · ${c.email}` : ""}`;
 
-  const live = data.tasks.filter((t) => t.active && t.actionUrl).length;
+  const live = data.tasks.filter((t) => t.active && ((t.kind ?? "social") !== "social" || t.actionUrl)).length;
   const paid = data.tasks.reduce((sum, t) => sum + t.done * t.reward, 0);
   const dropped = data.airdrops.reduce((sum, a) => sum + a.credits, 0);
   return (
@@ -180,16 +231,16 @@ export function TasksAdminPanel() {
             </div>
           </li>))}</ul> : <p className="ops-context">Nothing waiting. New claims show up here and on the Tasks tab badge.</p>}
         {reviewed.length > 0 && <details className="tk-history"><summary>Checked in the last 3 days · {reviewed.length}</summary>
-          <ul>{reviewed.map((c) => <li key={c.id}><span>@{c.xUsername} · {c.task}</span><span className={`inf-status is-${c.status}`}>{c.status}</span></li>)}</ul></details>}
+          <ul>{reviewed.map((c) => <li key={c.id}><span>{c.xUsername ? `@${c.xUsername}` : who(c)} · {c.task}{c.xUsername ? "" : " · automatic"}</span><span className={`inf-status is-${c.status}`}>{c.status}</span></li>)}</ul></details>}
       </section>
 
       <section className="ops-panel tk-admin" aria-labelledby="tk-tasks-title">
         <h2 id="tk-tasks-title">Tasks</h2>
-        <p className="ops-context">Players see a task only when it has a link and “Show to players” is on.</p>
+        <p className="ops-context">Players see a task when “Show to players” is on (social tasks also need their X link). Automatic tasks pay as soon as the player has done it and claims.</p>
         <ul className="tk-admin-tasks">{data.tasks.map((t) => editing === t.id
           ? <li key={t.id}><TaskEditor task={toDraft(t)} busy={busy} onCancel={() => setEditing(null)} onSave={async (d) => { if (await run("save-task", d, "Task saved.")) setEditing(null); }} /></li>
           : <li key={t.id}>
-            <div className="inf-admin-who"><b>{t.title}</b><small>{credits(t.reward)} r/ · {t.done} paid{t.actionUrl ? ` · ${t.actionUrl.replace(/^https:\/\//, "")}` : " · no link yet"}</small></div>
+            <div className="inf-admin-who"><b>{t.title}</b><small>{credits(t.reward)} r/ · {t.done} paid · {(t.kind ?? "social") === "social" ? (t.actionUrl ? t.actionUrl.replace(/^https:\/\//, "") : "no link yet") : `Automatic · ${unitText(t.kind, t.target ?? 1)}`}</small></div>
             <span className={`inf-status${t.active ? " is-active" : ""}`}>{t.active ? "live" : "hidden"}</span>
             <div className="inf-admin-actions"><button className="secondary" disabled={busy} onClick={() => setEditing(t.id)}>Edit</button></div>
           </li>)}

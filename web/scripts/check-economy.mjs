@@ -63,27 +63,17 @@ assert.deepEqual([t1.tokenMicro, t1.pieces], [1_000_000, 10]);
 assert.equal((await universal(seller, 'state')).pieces.length, 2, 'Ten pieces were used');
 await assert.rejects(() => universal(seller, 'to-token', {}), /You need 10 Universal pieces/);
 await assert.rejects(() => universal(buyer, 'to-token', {}), /You have 1/);
-await assert.rejects(() => universal(seller, 'list', { id: state.pieces[0].id, competitionId: id, price: 500 }), /no longer available/, 'A piece is spent once');
-
 // Universal pieces never become USDC.
 const usdPiece = (await universal(creator, 'state')).pieces[0];
 await assert.rejects(() => universal(creator, 'to-usd', { id: usdPiece.id, expectedCents: 75 }), /only be turned into RYVO Token/);
 
-// List in the competition marketplace; another player buys it with RYVO Credit.
+// They can't be listed, bought or sent either: only unlocked on a board.
 const piece = (await universal(seller, 'state')).pieces[0];
-await assert.rejects(() => universal(creator, 'buy', { listingId: crypto.randomUUID() }), /already been sold/);
-const sellerCredits = Number((await db.query('select credits from public.wallets where user_id=$1', [seller])).rows[0]?.credits ?? 0);
-const { listingId } = await universal(seller, 'list', { id: piece.id, competitionId: id, price: 1000 });
-await assert.rejects(() => universal(seller, 'list', { id: piece.id, competitionId: id, price: 900 }), /already listed/);
-assert.equal((await universal(buyer, 'market', { competitionId: id })).length, 1);
-await assert.rejects(() => universal(creator, 'buy', { listingId }), /Join this competition/);
-await universal(buyer, 'buy', { listingId });
-await assert.rejects(() => universal(buyer, 'buy', { listingId }), /already been sold/, 'Sold once');
-assert.equal(Number((await db.query('select credits from public.wallets where user_id=$1', [buyer])).rows[0].credits), 9000, 'Buyer pays 1,000 r/');
-assert.equal(Number((await db.query('select credits from public.wallets where user_id=$1', [seller])).rows[0].credits), sellerCredits + 1000, 'Seller gets the 1,000 r/ the buyer paid');
-assert.equal(Number((await db.query('select coalesce(sum(available_micro),0) n from public.ryvo_usdc_earnings where user_id=$1', [seller])).rows[0].n), 0, 'and no USDC');
-assert.equal((await universal(buyer, 'state')).pieces.length, 2, 'Buyer now holds the bought piece too');
+await assert.rejects(() => universal(seller, 'list', { id: piece.id, competitionId: id, price: 1000 }), /can't be sold or sent/);
+await assert.rejects(() => universal(buyer, 'buy', { listingId: crypto.randomUUID() }), /can't be sold or sent/);
+await assert.rejects(() => universal(seller, 'offer', { id: piece.id, to: 'buyer', price: 1000 }), /can't be sold or sent/);
+assert.equal((await universal(buyer, 'market', { competitionId: id })).length, 0);
 
 const after = await economy(admin, 'report');
-assert.equal(after.universal.sold, 1); assert.equal(after.universal.usdMicro, 0); assert.equal(after.settings.universalUsdCents, 75);
+assert.equal(after.universal.sold, 0); assert.equal(after.universal.usdMicro, 0); assert.equal(after.settings.universalUsdCents, 75);
 console.log('Economy checks passed.');

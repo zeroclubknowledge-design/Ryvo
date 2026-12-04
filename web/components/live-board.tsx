@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { BackLink } from "@/components/back-button";
+import { BoardMarket } from "@/components/board-market";
 import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionViewSwitch } from "@/components/collection-view-switch";
 import { JoinCompetition } from "@/components/join-competition";
@@ -44,7 +45,7 @@ const daysLeft = (endsAt: string | null) => (endsAt ? Math.max(0, Math.ceil((new
 export function LiveBoard({ competition: c, user, registered, onChanged }: { competition: Competition; user: User | null; registered: boolean; onChanged: () => void }) {
   const [state, setState] = useState<BoardState | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"" | "draw" | "universal" | "buy" | "unlock">("");
+  const [busy, setBusy] = useState<"" | "draw" | "buy" | "unlock">("");
   const [confirmBuy, setConfirmBuy] = useState(false);
   const [note, setNote] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
@@ -87,23 +88,13 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
     } catch (e) { setError(e instanceof Error ? e.message : "The draw didn’t go through. Nothing was charged."); }
     finally { setBusy(""); }
   }
-  async function placeUniversal() {
-    if (selected === null) return;
-    setBusy("universal"); setError(""); setReveal(null);
-    try {
-      const r = await play<{ piece: number }>("use-universal", { competitionId: c.id, piece: selected, requestId: crypto.randomUUID() });
-      setReveal(r.piece); refresh(); onChanged();
-    } catch (e) { setError(e instanceof Error ? e.message : "That didn’t go through."); }
-    finally { setBusy(""); }
-  }
-
   // RYVO Credit → a sealed piece. Which piece it is gets decided only when it's unlocked.
   async function buySealed() {
     if (!state?.universalPrice) return;
     setBusy("buy"); setError(""); setNote(""); setReveal(null);
     try {
       await play("buy-universal", { competitionId: c.id, requestId: crypto.randomUUID(), expectedPrice: state.universalPrice });
-      setConfirmBuy(false); setNote(state.live ? "Sealed piece bought. Unlock it to see what you got." : "Sealed piece bought. You can unlock it when the round goes live."); refresh(); onChanged();
+      setConfirmBuy(false); setNote(state.live ? "Universal piece bought. Unlock it to see what you got." : "Universal piece bought. You can unlock it when the round goes live."); refresh(); onChanged();
     } catch (e) { setError(e instanceof Error ? e.message : "That didn’t go through. Nothing was charged."); setConfirmBuy(false); }
     finally { setBusy(""); }
   }
@@ -136,7 +127,8 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
     );
   }
 
-  const missingSelected = selected !== null && counts[selected] === 0;
+  // Universal pieces you can open here: the ones bought for this board, then any others you hold.
+  const unlockable = (state?.sealed ?? 0) + (state?.universal ?? 0);
 
   return (
     <div className="dedicated-board-page live-board">
@@ -209,7 +201,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
         <div>
           <h2>{reveal !== null ? `You got piece #${label(reveal)}.` : "Open a piece. Find your next move."}</h2>
           <p>{reveal !== null
-            ? counts[reveal] > 1 ? "It’s a duplicate — keep it for trading." : "A new piece for your board."
+            ? counts[reveal] > 1 ? "It’s a duplicate. Sell it or send it to a player in the marketplace below." : "A new piece for your board."
             : "Each draw takes a random copy from what’s left in this competition. You may get a duplicate."}</p>
           {state && <span className="universal-reveal-count">{state.remaining.toLocaleString()} / {(c.capacity * c.total).toLocaleString()} copies left · {state.universal} Universal {state.universal === 1 ? "piece" : "pieces"}</span>}
           <p className="piece-inventory-note">{c.fee ? <>{c.total} draws cost {credit(c.fee * 10)} in total — the credit a {money(c.fee)} entry gives you.</> : <>This competition is free: your first {c.total} draws cost nothing{state?.free ? ` (${state.freeDrawsLeft ?? 0} left)` : ""}, then 100 r/ a draw.</>} A complete board isn’t guaranteed. If you don’t finish, every 2 pieces on your board become 1 Universal piece when the round ends.</p>
@@ -218,37 +210,32 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
           <button className="primary" disabled={!!lock || !!busy || !!short} onClick={() => void draw()}>
             {busy === "draw" ? "Opening…" : lock || (short ? `You need ${credit(state!.price)}` : state!.price === 0 ? "Open a free piece" : `Open a piece · ${credit(state!.price)}`)}{!lock && !busy && !short && <Icon name="arrow" />}
           </button>
-          {state && state.universal > 0 && (
-            <button className="secondary" disabled={!!lock || !!busy || !missingSelected} onClick={() => void placeUniversal()}>
-              {busy === "universal" ? "Placing…" : missingSelected ? `Use a Universal piece on #${label(selected!)}` : "Select a missing piece to use a Universal piece"}
-            </button>
-          )}
         </div>
         {error && <p className="error" role="alert">{error}</p>}
       </section>
 
-      {state && state.universalPrice != null && !state.finish && !state.ended && (
+      {state && !state.ended && ((state.universalPrice != null && !state.finish) || unlockable > 0) && (
         <section className="universal-reveal-card live-sealed-card" aria-live="polite" aria-labelledby="live-sealed-title">
           <div className="universal-reveal-symbol"><UniversalPiece3D size={40} /></div>
           <div>
-            <h2 id="live-sealed-title">Unlock a piece with RYVO Credit.</h2>
-            <p>Each sealed piece costs {credit(state.universalPrice)}, set by this competition’s entry fee. It opens as a random copy from what’s left: a piece you’re missing or a duplicate, and no one can tell which until it opens. Or wait for other players here to list their duplicates.</p>
-            <span className="universal-reveal-count">{state.sealed ?? 0} sealed {state.sealed === 1 ? "piece" : "pieces"} · {credit(state.credits)} RYVO Credit</span>
+            <h2 id="live-sealed-title">{state.universalPrice != null ? "Unlock a piece with RYVO Credit." : "Unlock your Universal pieces."}</h2>
+            <p>{state.universalPrice != null && <>Each Universal piece here costs {credit(state.universalPrice)}, set by this competition’s entry fee. </>}A Universal piece opens as a random copy from what’s left: a piece you’re missing or a duplicate, and no one can tell which until it opens. Or wait for other players here to sell their duplicates in the marketplace.</p>
+            <span className="universal-reveal-count">{unlockable} Universal {unlockable === 1 ? "piece" : "pieces"} to unlock{state.sealed ? ` · ${state.sealed} bought for this board` : ""} · {credit(state.credits)} RYVO Credit</span>
           </div>
           <div className="piece-draw-actions">
-            {confirmBuy ? (
+            {state.universalPrice == null || state.finish ? null : confirmBuy ? (
               <span className="up-buy-confirm">
                 <button className="lc-ghost" disabled={!!busy} onClick={() => setConfirmBuy(false)}>Cancel</button>
                 <button className="primary" disabled={!!busy} onClick={() => void buySealed()}>{busy === "buy" ? "Buying…" : `Pay ${credit(state.universalPrice)}`}</button>
               </span>
             ) : (
               <button className="secondary" disabled={!!busy || state.credits < state.universalPrice} onClick={() => { setConfirmBuy(true); setNote(""); }}>
-                {state.credits < state.universalPrice ? `You need ${credit(state.universalPrice)}` : `Buy a sealed piece · ${credit(state.universalPrice)}`}
+                {state.credits < state.universalPrice ? `You need ${credit(state.universalPrice)}` : `Buy a Universal piece · ${credit(state.universalPrice)}`}
               </button>
             )}
-            {(state.sealed ?? 0) > 0 && (
+            {unlockable > 0 && (
               <button className="primary" disabled={!!busy || !state.live} onClick={() => void unlock()}>
-                {busy === "unlock" ? "Unlocking…" : state.live ? `Unlock a sealed piece (${state.sealed})` : "Unlocks open when the round goes live"}{!busy && state.live && <Icon name="arrow" />}
+                {busy === "unlock" ? "Unlocking…" : state.live ? `Unlock a Universal piece (${unlockable})` : "Unlocks open when the round goes live"}{!busy && state.live && <Icon name="arrow" />}
               </button>
             )}
           </div>
@@ -270,7 +257,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
           </ol>
         </section>
       )}
-      <p className="piece-inventory-note live-trade-note">Trading extra pieces with other players is coming next. Keep your duplicates — they’ll be tradeable on this board.</p>
+      {state && state.joined && <BoardMarket competitionId={c.id} counts={counts} revision={revision} onChanged={() => { refresh(); onChanged(); }} />}
       <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link className="pill-link" href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
     </div>
   );

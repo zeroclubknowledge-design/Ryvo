@@ -16,7 +16,6 @@ import { LiveBoard } from "@/components/live-board";
 import { P2PMarket } from "@/components/p2p-market";
 import { JoinCompetition } from "@/components/join-competition";
 import { LiveCreate } from "@/components/live-create";
-import { UniversalMarket } from "@/components/universal-pieces";
 import { ProPage, ProPopup } from "@/components/ryvo-pro";
 import { InfluencerPage } from "@/components/influencer-program";
 import { TasksPage } from "@/components/ryvo-tasks";
@@ -313,9 +312,6 @@ export function LiveRyvoApp({
                       onJoined={() => setRetry(value => value + 1)}
                     />
                     <ShareCompetition competition={detail} user={user} />
-                    {user && state?.boards[detail.id] && (
-                      <UniversalMarket competitionId={detail.id} onBought={() => setRetry(value => value + 1)} />
-                    )}
                   </section>
                 ) : (
                   <Empty

@@ -339,3 +339,26 @@
 .live-sealed-card { margin-top: 16px; background: #1f1a2b; }
 .live-sealed-card .up-done { grid-column: 1 / -1; }
 .live-sealed-card .piece-draw-actions { display: grid; gap: 8px; }
+
+/* Board marketplace: spare unlocked pieces, listed or sent to a player. */
+.live-market { display: grid; gap: 18px; }
+.lm-block { display: grid; gap: 10px; }
+.lm-block h3 { margin: 0; font-size: 14px; font-weight: 700; color: #e9eae6; }
+.lm-block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.lm-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lm-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: #191a19; flex-wrap: wrap; }
+.lm-piece { flex: none; display: grid; place-items: center; min-width: 46px; height: 34px; padding: 0 8px; border-radius: 10px; background: color-mix(in srgb, var(--ryvo-green) 14%, #141514); color: var(--ryvo-green); font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lm-copy { flex: 1 1 160px; min-width: 0; display: grid; gap: 2px; }
+.lm-copy b { font-size: 14px; }
+.lm-copy span { font-size: 12.5px; color: #8d9189; overflow-wrap: anywhere; }
+.lm-copy a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.lm-spares { display: flex; flex-wrap: wrap; gap: 8px; }
+.lm-spares .ops-chip small { opacity: .75; }
+.lm-form .ops-chip-row { margin: 0; }
+.up-price-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border-radius: 16px; background: #191a19; }
+.up-price-line > div { display: grid; gap: 2px; }
+.up-price-line b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.up-price-line span { font-size: 12.5px; color: #8d9189; }
+.up-inline-link { padding: 0; border: 0; background: none; color: var(--ryvo-green); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.up-inline-link:disabled { opacity: .5; cursor: default; }
+@media (max-width: 560px) { .lm-list li .up-buy-confirm, .lm-list li > .wl-chip { margin-left: auto; } }

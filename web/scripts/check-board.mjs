@@ -72,22 +72,30 @@ await assert.rejects(() => board(ada, 'draw', { ...c, requestId: req() }), /has 
 const held = (await db.query('select sum(cardinality(pieces))::int n from public.player_boards where competition_id=$1', [id])).rows[0].n;
 assert.equal(held, 20, 'Every drawn copy is on a board');
 
-// Universal pieces fill missing slots; finishing is recorded in order.
+// Universal pieces open as a random copy from what's left. Nobody picks the slot.
 const missing = async (who) => { const st = await board(who, 'state', c); return [...Array(10).keys()].filter((i) => !st.pieces.includes(i)); };
 const give = async (who, k) => { for (let i = 0; i < k; i++) await db.query(`insert into public.ryvo_universal_entitlements(user_id,source,source_reference,issued_at,expires_at) values($1,'welcome',$2,now(),now()+interval '720 hours')`, [who, `t-${who}-${i}-${Math.random()}`]); };
-const adaMissing = await missing(ada), bolaMissing = await missing(bola);
-await give(ada, adaMissing.length); await give(bola, bolaMissing.length);
-const owned = (await board(ada, 'state', c)).pieces;
-if (owned.length) await assert.rejects(() => board(ada, 'use-universal', { ...c, piece: owned[0], requestId: req() }), /already have that piece/);
-for (const p of adaMissing) await board(ada, 'use-universal', { ...c, piece: p, requestId: req() });
+const heldBefore = (await board(ada, 'state', c)).universal;
+await give(ada, 1);
+await assert.rejects(() => board(ada, 'unlock', { ...c, requestId: req() }), /still yours for another board/, 'An empty supply keeps the Universal piece');
+assert.equal((await board(ada, 'state', c)).universal, heldBefore + 1);
+// Put back exactly the copies one player is missing, so their unlocks finish the board; finishing is recorded in order.
+const refill = async (pieces) => { await db.query('update public.ryvo_board_supply set remaining=0 where competition_id=$1', [id]); for (const p of pieces) await db.query('update public.ryvo_board_supply set remaining=remaining+1 where competition_id=$1 and piece=$2', [id, p]); };
+const adaMissing = await missing(ada);
+await refill(adaMissing); await give(ada, adaMissing.length - 1);
+for (const _ of adaMissing) await board(ada, 'unlock', { ...c, requestId: req() });
+assert.deepEqual(await missing(ada), []);
 const adaFinish = (await board(ada, 'state', c)).finish;
 assert.deepEqual([adaFinish.place, adaFinish.winner], [1, true], 'First to finish takes the winner slot');
-for (const p of bolaMissing) await board(bola, 'use-universal', { ...c, piece: p, requestId: req() });
+const bolaMissing = await missing(bola);
+await refill(bolaMissing); await give(bola, bolaMissing.length);
+// The old call with a chosen slot is now the same random unlock.
+for (const _ of bolaMissing) await board(bola, 'use-universal', { ...c, piece: 0, requestId: req() });
 s = await board(bola, 'state', c);
 assert.deepEqual([s.finish.place, s.finish.winner], [2, false], 'With one winner slot, the second finisher is recorded but not a winner');
 assert.equal(s.leaders[0].name, 'ada'); assert.equal(s.leaders[0].place, 1);
 assert.equal(Number((await db.query('select definition->>$2 r from public.competitions where id=$1', [id, 'remaining'])).rows[0].r), 0, 'No winner slots remain');
-await assert.rejects(() => board(ada, 'use-universal', { ...c, piece: 0, requestId: req() }), /already have|no Universal/);
+await assert.rejects(() => board(outsider, 'unlock', { ...c, requestId: req() }), /Join this competition|no Universal/);
 
 // Ended rounds are closed.
 await db.query(`update public.competitions set definition=definition||'{"endsAt":"2000-01-01T00:00:00Z"}' where id=$1`, [id]);

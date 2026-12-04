@@ -18,6 +18,7 @@ for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')).sort()) 
 // Rerunnable.
 await db.exec(await readFile(new URL('202612040025_free_competitions_offers.sql', dir), 'utf8'));
 await db.exec(await readFile(new URL('202612040026_custom_fees_credit_pieces.sql', dir), 'utf8'));
+await db.exec(await readFile(new URL('202612040027_auto_tasks_piece_trading.sql', dir), 'utf8'));
 
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [creator, ada, bola, chi, admin] = [1, 2, 3, 4, 9].map(uid);
@@ -119,49 +120,16 @@ await db.query('update public.wallets set credits=250 where user_id=$1', [ada]);
 await board(ada, 'draw', { competitionId: free, requestId: crypto.randomUUID() });
 assert.equal(await credits(ada), 150);
 
-// Direct offers: send a Universal piece to one player at a price.
+// Universal pieces stay with their owner.
 const piece = async (who) => (await db.query(`insert into public.ryvo_universal_entitlements(user_id,source,source_reference,issued_at,expires_at) values($1,'referral',$2,now(),now()+interval '720 hours') returning id`, [who, `test:${crypto.randomUUID()}`])).rows[0].id;
 // Start from no pieces (new players get a welcome piece).
 await db.query(`update public.ryvo_universal_entitlements set redeemed_at=now(),redeemed_for='board' where redeemed_at is null`);
 const gift = await piece(bola);
-await assert.rejects(() => uni(bola, 'offer', { id: gift, to: '@nobody', price: 500 }), /No player uses the username @nobody/);
-await assert.rejects(() => uni(bola, 'offer', { id: gift, to: 'bola', price: 500 }), /to yourself/);
-await assert.rejects(() => uni(bola, 'offer', { id: gift, to: 'chi', price: 50 }), /from 100 to 1,000,000/);
-await assert.rejects(() => uni(ada, 'offer', { id: gift, to: 'chi', price: 500 }), /no longer available/, 'Only the owner can offer it');
-r = await uni(bola, 'offer', { id: gift, to: '@Chi', price: 500, note: 'For your lagoon board' });
-assert.equal(r.to, 'chi');
-await assert.rejects(() => uni(bola, 'offer', { id: gift, to: 'ada', price: 500 }), /already listed or offered/);
-await assert.rejects(() => uni(bola, 'list', { id: gift, competitionId: free, price: 500 }), /already listed or offered/);
-let bs = await uni(bola, 'state');
-assert.deepEqual([bs.offersOut.length, bs.offersOut[0].to, bs.pieces.find(x => x.id === gift).offerId], [1, 'chi', r.offerId]);
-let cs = await uni(chi, 'state');
-assert.deepEqual([cs.offersIn.length, cs.offersIn[0].from, cs.offersIn[0].price, cs.offersIn[0].note], [1, 'bola', 500, 'For your lagoon board']);
-// An offered piece can't be placed on a board.
-s = await board(bola, 'state', { competitionId: free });
-assert.equal(s.universal, 0);
-await assert.rejects(() => uni(ada, 'accept-offer', { offerId: r.offerId }), /no longer open/, 'Only the recipient accepts');
-await assert.rejects(() => uni(chi, 'accept-offer', { offerId: r.offerId }), /costs 500 r\/\. You have 0 r\//);
-await db.query('insert into public.wallets(user_id,credits) values($1,800) on conflict(user_id) do update set credits=800', [chi]);
-await assert.rejects(() => uni(chi, 'accept-offer', { offerId: r.offerId, expectedPrice: 400 }), /price of this offer changed/);
-assert.equal((await uni(chi, 'accept-offer', { offerId: r.offerId, expectedPrice: 500 })).status, 'accepted');
-assert.deepEqual([await credits(chi), await credits(bola)], [300, 500]);
-cs = await uni(chi, 'state');
-assert.deepEqual([cs.offersIn.length, cs.pieces.length], [0, 1]);
-assert.equal((await uni(bola, 'state')).pieces.length, 0);
-await assert.rejects(() => uni(chi, 'accept-offer', { offerId: r.offerId }), /no longer open/, 'Accepted once');
-// Decline and cancel free the piece again.
-const second = await piece(bola);
-r = await uni(bola, 'offer', { id: second, to: 'ada', price: 200 });
-await uni(ada, 'decline-offer', { offerId: r.offerId });
-r = await uni(bola, 'offer', { id: second, to: 'ada', price: 200 });
-await assert.rejects(() => uni(ada, 'cancel-offer', { offerId: r.offerId }), /no longer open/);
-await uni(bola, 'cancel-offer', { offerId: r.offerId });
-assert.equal((await uni(bola, 'state')).pieces[0].offerId, null);
-// Expired offers close by themselves.
-r = await uni(bola, 'offer', { id: second, to: 'ada', price: 200 });
-await db.query(`update public.ryvo_piece_offers set expires_at=now()-interval '1 minute' where id=$1`, [r.offerId]);
-assert.equal((await uni(ada, 'state')).offersIn.length, 0);
-await assert.rejects(() => uni(ada, 'accept-offer', { offerId: r.offerId }), /no longer open/);
+// Universal pieces can't be offered, listed or bought from another player any more.
+await assert.rejects(() => uni(bola, 'offer', { id: gift, to: 'chi', price: 500 }), /can't be sold or sent/);
+await assert.rejects(() => uni(bola, 'list', { id: gift, competitionId: free, price: 500 }), /can't be sold or sent/);
+await assert.rejects(() => uni(chi, 'accept-offer', { offerId: crypto.randomUUID() }), /can't be sold or sent/);
+assert.equal((await uni(bola, 'state')).pieces.length, 1);
 
 // Admin delete: hidden for good, entries refunded to RYVO Wallets, unwon prize back to the creator.
 await assert.rejects(() => comp(ada, 'delete', { competitionId: paid }), /Administrator access required/);
@@ -230,7 +198,7 @@ assert.deepEqual([s.sealed, s.universal], [1, wildBefore], 'Sealed, not a wildca
 let ds = await uni(dee, 'state');
 assert.deepEqual([ds.pieces.length, ds.boardPieces[0].count], [wildBefore, 1]);
 const bound = (await db.query(`select id from public.ryvo_universal_entitlements where user_id=$1 and competition_id=$2`, [dee, sid])).rows[0].id;
-await assert.rejects(() => uni(dee, 'offer', { id: bound, to: 'eve', price: 500 }), /already listed or offered/);
+await assert.rejects(() => uni(dee, 'offer', { id: bound, to: 'eve', price: 500 }), /can't be sold or sent/);
 await assert.rejects(() => board(dee, 'buy-universal', { competitionId: gift1, requestId: crypto.randomUUID() }), /Free competitions/);
 // Can't unlock before the round is live; never more sealed pieces than missing slots.
 await assert.rejects(() => board(dee, 'unlock', { competitionId: sid, requestId: crypto.randomUUID() }), /Draws open/);
@@ -247,7 +215,9 @@ assert.equal(s.sealed, 0);
 assert.deepEqual([...s.pieces].sort(), [...got].sort());
 assert.equal(s.remaining, 20 - 10, 'Unlocks use the shared supply');
 assert.ok(new Set(got).size >= 2, 'Not the same piece every time');
-await assert.rejects(() => board(dee, 'unlock', { competitionId: sid, requestId: crypto.randomUUID() }), /no sealed pieces/);
+// Bound pieces open first; with none left (and no wildcard), there's nothing to unlock.
+await db.query(`update public.ryvo_universal_entitlements set redeemed_at=now(),redeemed_for='board' where user_id=$1 and redeemed_at is null`, [dee]);
+await assert.rejects(() => board(dee, 'unlock', { competitionId: sid, requestId: crypto.randomUUID() }), /no Universal pieces to unlock/);
 // The picker is uniform: across 20,000 picks from 10 values every value lands near 2,000.
 const counts = (await db.query(`select v, count(*)::int n from (select public.ryvo_secure_below(10) v from generate_series(1,20000)) q group by v order by v`)).rows;
 assert.equal(counts.length, 10);
@@ -263,4 +233,63 @@ const beforeRefund = await credits(dee);
 assert.equal((await board(dee, 'unlock', { competitionId: tiny.competitionId, requestId: crypto.randomUUID() })).status, 'refunded');
 assert.equal(await credits(dee), beforeRefund + 1500);
 
-console.log('Free competitions, admin launches, custom fees, sponsored prizes, deletes, piece offers, starting credit and sealed pieces: all checks passed.');
+// Trading unlocked pieces: only spare copies, in the live round, by listing or a direct offer.
+const market = (id, action, payload = {}) => as(id, 'select public.ryvo_board_market($1,$2::jsonb) as data', [action, JSON.stringify(payload)]);
+const piecesOf = async (who) => (await db.query('select pieces from public.player_boards where competition_id=$1 and user_id=$2', [sid, who])).rows[0].pieces;
+await db.query('update public.player_boards set pieces=$3 where competition_id=$1 and user_id=$2', [sid, dee, [0, 0, 0, 1, 2]]);
+await db.query('update public.player_boards set pieces=$3 where competition_id=$1 and user_id=$2', [sid, eve, [3]]);
+const at = { competitionId: sid };
+await assert.rejects(() => market(chi, 'state', at), /Join this competition to trade/);
+let ms = await market(dee, 'state', at);
+assert.deepEqual([ms.live, ms.spare], [true, [{ piece: 0, count: 2 }]]);
+await assert.rejects(() => market(dee, 'list', { ...at, piece: 1, price: 500 }), /only trade a spare copy\. Keep one #02/);
+await assert.rejects(() => market(dee, 'list', { ...at, piece: 0, price: 50 }), /from 100 to 1,000,000/);
+await assert.rejects(() => market(dee, 'list', { ...at, piece: 10, price: 500 }), /Choose one of your pieces/);
+const sale = await market(dee, 'list', { ...at, piece: 0, price: 600 });
+await assert.rejects(() => market(dee, 'offer', { ...at, piece: 0, to: 'chi', price: 0 }), /hasn't joined this competition/);
+await assert.rejects(() => market(dee, 'offer', { ...at, piece: 0, to: 'dee', price: 0 }), /to yourself/);
+const gift3 = await market(dee, 'offer', { ...at, piece: 0, to: '@Eve', price: 0, note: 'For your board' });
+assert.equal(gift3.to, 'eve');
+await assert.rejects(() => market(dee, 'list', { ...at, piece: 0, price: 500 }), /only trade a spare copy/, 'Both spares are taken');
+assert.deepEqual((await market(dee, 'state', at)).spare, []);
+ms = await market(eve, 'state', at);
+assert.deepEqual([ms.listings.length, ms.listings[0].piece, ms.listings[0].seller, ms.offersIn.length, ms.offersIn[0].price, ms.offersIn[0].note], [1, 0, 'dee', 1, 0, 'For your board']);
+assert.equal((await market(eve, 'inbox')).length, 1);
+await assert.rejects(() => market(dee, 'buy', { listingId: sale.listingId }), /your own listing/);
+await db.query('insert into public.wallets(user_id,credits) values($1,500) on conflict(user_id) do update set credits=500', [eve]);
+await assert.rejects(() => market(eve, 'buy', { listingId: sale.listingId }), /costs 600 r\/\. You have 500 r\//);
+await db.query('update public.wallets set credits=1000 where user_id=$1', [eve]);
+const deeCredit = await credits(dee);
+await assert.rejects(() => market(eve, 'buy', { listingId: sale.listingId, expectedPrice: 500 }), /price of this piece changed/);
+assert.equal((await market(eve, 'buy', { listingId: sale.listingId, expectedPrice: 600 })).status, 'sold');
+await assert.rejects(() => market(eve, 'buy', { listingId: sale.listingId }), /already been sold/, 'Sold once');
+assert.deepEqual([await credits(eve), await credits(dee)], [400, deeCredit + 600]);
+assert.deepEqual([(await piecesOf(dee)).filter(x => x === 0).length, (await piecesOf(eve)).sort()], [2, [0, 3]]);
+// A free offer: accepting moves the piece and costs nothing.
+await assert.rejects(() => market(dee, 'accept-offer', { offerId: gift3.offerId }), /no longer open/, 'Only the recipient accepts');
+assert.equal((await market(eve, 'accept-offer', { offerId: gift3.offerId, expectedPrice: 0 })).status, 'accepted');
+assert.equal(await credits(eve), 400);
+assert.deepEqual([(await piecesOf(dee)).sort(), (await piecesOf(eve)).sort()], [[0, 1, 2], [0, 0, 3]]);
+assert.equal((await db.query(`select count(*)::int n from public.ryvo_board_draws where competition_id=$1 and user_id=$2 and source='trade'`, [sid, eve])).rows[0].n, 2);
+// Cancel and decline free the spare again.
+const back = await market(eve, 'list', { ...at, piece: 0, price: 100 });
+await assert.rejects(() => market(dee, 'cancel', { listingId: back.listingId }), /no longer active/);
+await market(eve, 'cancel', { listingId: back.listingId });
+let o2 = await market(eve, 'offer', { ...at, piece: 0, to: 'dee', price: 100 });
+await assert.rejects(() => market(eve, 'cancel-offer', { offerId: crypto.randomUUID() }), /no longer open/);
+await market(dee, 'decline-offer', { offerId: o2.offerId });
+o2 = await market(eve, 'offer', { ...at, piece: 0, to: 'dee', price: 100 });
+await db.query(`update public.ryvo_board_offers set expires_at=now()-interval '1 minute' where id=$1`, [o2.offerId]);
+assert.equal((await market(dee, 'state', at)).offersIn.length, 0, 'Expired offers close by themselves');
+assert.deepEqual((await market(eve, 'state', at)).spare, [{ piece: 0, count: 1 }]);
+// When the round ends, trading stops.
+await db.query(`update public.competitions set definition=definition||'{"endsAt":"2000-01-01T00:00:00Z"}' where id=$1`, [sid]);
+ms = await market(eve, 'state', at);
+assert.deepEqual([ms.live, ms.listings, ms.spare], [false, [], []]);
+await assert.rejects(() => market(eve, 'list', { ...at, piece: 0, price: 100 }), /round has ended/);
+// Only the database function touches these tables.
+await db.exec('set role authenticated');
+await assert.rejects(() => db.query('select * from public.ryvo_board_listings'), /permission denied/);
+await db.exec('reset role');
+
+console.log('Free competitions, admin launches, custom fees, sponsored prizes, deletes, starting credit, sealed pieces and piece trading: all checks passed.');

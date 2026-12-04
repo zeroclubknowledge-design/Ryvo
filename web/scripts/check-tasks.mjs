@@ -17,6 +17,7 @@ const dir = new URL('../../supabase/migrations/', import.meta.url);
 for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')).sort()) await db.exec(await readFile(new URL(file, dir), 'utf8'));
 // Rerunnable.
 await db.exec(await readFile(new URL('202612030024_tasks_airdrops.sql', dir), 'utf8'));
+await db.exec(await readFile(new URL('202612040027_auto_tasks_piece_trading.sql', dir), 'utf8'));
 
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [ada, bola, chi, admin] = [1, 2, 3, 9].map(uid);
@@ -34,7 +35,8 @@ const history = async (id) => (await db.query(`select label,amount::int from pub
 
 // The two launch tasks exist (once, even after a rerun) but stay hidden until they have a link and are switched on.
 let a = await call(admin, 'admin');
-assert.deepEqual(a.tasks.map(t => [t.title, t.active, t.reward]), [['Follow RYVO on X', false, 500], ['Repost the pinned post', false, 500]]);
+assert.deepEqual(a.tasks.map(t => [t.title, t.kind, t.active, t.reward]), [['Follow RYVO on X', 'social', false, 500], ['Repost the pinned post', 'social', false, 500],
+  ['Refer 1 friend to RYVO', 'refer', false, 1000], ['Join a competition', 'join', false, 500]]);
 assert.equal((await call(null, 'list')).tasks.length, 0);
 const [follow, repost] = a.tasks;
 await assert.rejects(() => call(admin, 'save-task', { ...follow, active: true, actionUrl: '' }), /Add the X link/);
@@ -92,4 +94,55 @@ assert.deepEqual((await history(chi)).map(r => [r.label, r.amount]), [['Airdrop 
 assert.equal(a.airdrops.length, 2);
 assert.ok((await db.query(`select count(*)::int n from public.ryvo_audit where action in ('airdrop','task:approve','task:reject','task:save')`)).rows[0].n >= 8);
 
-console.log('Task and airdrop checks passed.');
+// Automatic tasks: RYVO counts the activity itself and pays at once, once.
+a = await call(admin, 'admin');
+const refer = a.tasks.find(t => t.kind === 'refer'), joinTask = a.tasks.find(t => t.kind === 'join');
+await assert.rejects(() => call(admin, 'save-task', { ...joinTask, kind: 'dance' }), /Choose what the player has to do/);
+await assert.rejects(() => call(admin, 'save-task', { ...joinTask, target: 0 }), /1 to 1,000/);
+await assert.rejects(() => call(admin, 'save-task', { ...joinTask, reward: 0 }), /reward from 1/);
+await call(admin, 'save-task', { ...refer, active: true, reward: 1500 });
+await call(admin, 'save-task', { ...joinTask, active: true, target: 2, reward: 400 });
+await call(admin, 'save-task', { title: 'Open 3 pieces', description: 'Draw or unlock 3 pieces on any board.', actionLabel: 'Play', kind: 'draw', target: 3, reward: 250, active: true });
+let auto = (await call(ada, 'list')).tasks.filter(t => t.kind !== 'social');
+assert.deepEqual(auto.map(t => [t.kind, t.target, t.progress, t.reward]), [['refer', 1, 0, 1500], ['join', 2, 0, 400], ['draw', 3, 0, 250]]);
+assert.ok((await call(null, 'list')).tasks.filter(t => t.kind !== 'social').every(t => t.progress === null), 'No progress when signed out');
+await assert.rejects(() => call(ada, 'claim', { taskId: refer.id }), /Finish the task first: 0 of 1 done/);
+
+// Some activity: a competition, a friend who signs up with Ada's link, joins and draws.
+const comp = (n) => db.query(`insert into public.competitions(id,creator_id,definition,published) values($1,$2,$3,true)`, [n, admin, JSON.stringify({ id: n, title: n, total: 10, status: 'open' })]);
+await comp('task-c1'); await comp('task-c2');
+const enter = (cid, who) => db.query('insert into public.competition_entries(competition_id,user_id,payment_id,paid_micro,credits) values($1,$2,null,0,0)', [cid, who]);
+await db.query(`insert into public.ryvo_referrals(referred_id,referrer_id,via_username) values($1,$2,'ada')`, [bola, ada]);
+assert.equal((await call(ada, 'list')).tasks.find(t => t.kind === 'refer').progress, 0, 'A friend counts once they join a competition');
+await enter('task-c1', bola);
+auto = (await call(ada, 'list')).tasks.filter(t => t.kind !== 'social');
+assert.equal(auto[0].progress, 1);
+const adaBefore = await credits(ada);
+list = await call(ada, 'claim', { taskId: refer.id });
+assert.equal(list.tasks.find(t => t.id === refer.id).claim.status, 'approved');
+assert.equal(await credits(ada), adaBefore + 1500);
+await assert.rejects(() => call(ada, 'claim', { taskId: refer.id }), /already been rewarded/);
+assert.equal(await credits(ada), adaBefore + 1500, 'Paid once');
+// Join 2 competitions.
+await enter('task-c1', ada);
+await assert.rejects(() => call(ada, 'claim', { taskId: joinTask.id }), /1 of 2 done/);
+await enter('task-c2', ada);
+await call(ada, 'claim', { taskId: joinTask.id });
+assert.equal(await credits(ada), adaBefore + 1900);
+// Open pieces: only activity after the task was created counts.
+const drawTask = (await call(admin, 'admin')).tasks.find(t => t.kind === 'draw');
+const draw = (who, when, src = 'draw') => db.query(`insert into public.ryvo_board_draws(competition_id,user_id,piece,price,source,request_id,created_at) values('task-c1',$1,0,0,$3,$4,$2)`, [who, when, src, crypto.randomUUID()]);
+await draw(bola, new Date(Date.now() - 86_400_000).toISOString());
+await draw(bola, new Date().toISOString()); await draw(bola, new Date().toISOString(), 'trade');
+assert.equal((await call(bola, 'list')).tasks.find(t => t.id === drawTask.id).progress, 1, 'Old draws and trades don’t count');
+await draw(bola, new Date().toISOString(), 'unlock'); await draw(bola, new Date().toISOString());
+const bolaBefore = await credits(bola);
+await call(bola, 'claim', { taskId: drawTask.id });
+assert.equal(await credits(bola), bolaBefore + 250);
+// Admin sees automatic claims as already paid, never in the review queue.
+a = await call(admin, 'admin');
+assert.equal(a.pending, 0);
+assert.ok(a.claims.some(c => c.kind === 'refer' && c.status === 'approved' && c.xUsername === null));
+assert.deepEqual((await history(ada)).slice(-2).map(r => r.label), ['Task reward · Refer 1 friend to RYVO', 'Task reward · Join a competition']);
+
+console.log('Task and airdrop checks passed, including automatic tasks.');

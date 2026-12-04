@@ -96,15 +96,13 @@ const queued = (await db.query(`select * from public.ryvo_treasury_payouts where
 assert.deepEqual([queued.length, Number(queued[0].amount_micro), queued[0].wallet, queued[0].asset], [1, 5000000, adaWallet, 'USDC']);
 assert.equal((await wallet(ada, 'state')).withdrawals[0].status, 'queued');
 
-// Universal pieces: never USDC. A sale pays the seller the RYVO Credit the buyer paid.
+// Universal pieces: never USDC, and they can't be sold or sent (only unlocked on a board).
 const universal = (who, action, payload = {}) => as(who, 'select public.ryvo_universal($1,$2::jsonb) as data', [action, JSON.stringify(payload)]);
 const piece = (await universal(ada, 'state')).pieces[0];
 await assert.rejects(() => universal(ada, 'to-usd', { id: piece.id }), /only be turned into RYVO Token/);
-const before = { ada: await credits(ada), bola: await credits(bola), adaUsdc: await balance(ada) };
-const { listingId } = await universal(ada, 'list', { id: piece.id, competitionId: id, price: 1500 });
-await universal(bola, 'buy', { listingId });
-assert.deepEqual([await credits(ada), await credits(bola)], [before.ada + 1500, before.bola - 1500]);
-assert.equal(await balance(ada), before.adaUsdc, 'No USDC from a Universal sale');
+const before = { ada: await credits(ada), adaUsdc: await balance(ada) };
+await assert.rejects(() => universal(ada, 'list', { id: piece.id, competitionId: id, price: 1500 }), /can't be sold or sent/);
+assert.deepEqual([await credits(ada), await balance(ada)], [before.ada, before.adaUsdc]);
 
 // Only these functions touch balances.
 await db.exec('set role authenticated');
