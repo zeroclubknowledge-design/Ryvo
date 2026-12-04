@@ -9,8 +9,8 @@ import { Artwork, Icon, storedArtworkUrl } from "@/components/collection-art";
 import { WalletConnectOptions } from "@/components/wallet-page";
 import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchant-pay";
 import { RyvoWalletPay } from "@/components/ryvo-wallet-pay";
-import { payCompetition, resumeCompetitionPayment, stageLabel, type LaunchDraft, type PayStage } from "@/lib/competition-pay";
-import { fragmentLayout, money, type Competition } from "@/lib/demo";
+import { adminLaunch, payCompetition, resumeCompetitionPayment, stageLabel, type LaunchDraft, type PayStage } from "@/lib/competition-pay";
+import { entryLabel, fragmentLayout, money, type Competition } from "@/lib/demo";
 import { useEconomics } from "@/lib/use-economics";
 import { entrySplit } from "@/lib/economics";
 import { CREATOR_SHARE, launchFeeBreakdown } from "@/lib/launch-fee";
@@ -27,7 +27,7 @@ type Mine = { id: string; definition: Competition; created_at: string };
 
 /* An unfinished launch is saved per account, so leaving the app never loses it. */
 type Draft = {
-  step: number; title: string; story: string; total: number; capacity: number; winners: number; fee: number;
+  step: number; title: string; story: string; total: number; capacity: number; winners: number; fee: number; prizePerWinner?: string;
   artworkPath: string | null; coverPath: string | null; competitionId: string; savedAt: number;
 };
 const DRAFT_TTL = 7 * 24 * 60 * 60 * 1000;
@@ -76,9 +76,14 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   const winners = Number(winnersText) || 0;
   const [feePick, setFee] = useState(saved?.fee ?? 1000);
   // Entry fees on offer are set by the admin; a saved pick that's no longer offered falls back to one that is.
-  const rules = useCompetitionRules();
+  // Free entry (0) is always on offer.
+  const rules = useCompetitionRules(user?.id);
+  const admin = !!rules.admin;
   const FEES = rules.feeOptions;
-  const fee = FEES.includes(feePick) ? feePick : FEES[Math.floor((FEES.length - 1) / 2)];
+  const fee = feePick === 0 || FEES.includes(feePick) ? feePick : FEES[Math.floor((FEES.length - 1) / 2)];
+  // The USDC prize per winner slot: a creator's free competition needs one (they sponsor it),
+  // a paid one can add a bonus, and an admin can reward winners without paying anything.
+  const [prizeText, setPrizeText] = useState(saved?.prizePerWinner ?? "");
   const [editing, setEditing] = useState<Mine | null>(null);
   const [editedAt, setEditedAt] = useState(0);
   const [error, setError] = useState("");
@@ -107,16 +112,22 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     if (!user) return;
     if (done) { clearDraft(user.id); return; }
     if (!artwork && !title && !story) return;
-    const draft: Draft = { step, title, story, total, capacity, winners, fee, artworkPath: artwork?.path ?? null, coverPath: cover?.path ?? null, competitionId, savedAt: Date.now() };
+    const draft: Draft = { step, title, story, total, capacity, winners, fee, prizePerWinner: prizeText, artworkPath: artwork?.path ?? null, coverPath: cover?.path ?? null, competitionId, savedAt: Date.now() };
     try { localStorage.setItem(draftKey(user.id), JSON.stringify(draft)); } catch { /* storage full or blocked */ }
-  }, [user, done, step, title, story, total, capacity, winners, fee, artwork, cover, competitionId]);
+  }, [user, done, step, title, story, total, capacity, winners, fee, prizeText, artwork, cover, competitionId]);
 
   const projected = fee * capacity;
   const feeParts = launchFeeBreakdown(capacity, winners, total);
-  const launchFee = feeParts.total;
+  const launchFee = admin ? 0 : feeParts.total;
+  const prizeValid = /^\d{0,5}(\.\d{0,2})?$/.test(prizeText.trim());
+  const perWinner = prizeValid ? Math.round(Number(prizeText.trim() || 0) * 100) : 0; // cents
+  const minPerWinner = Math.round((rules.minPrizePerWinnerMicro ?? 1_000_000) / 10000);
+  const needsSponsor = !admin && fee === 0;
+  const sponsorPool = perWinner * Math.max(0, winners); // cents
+  const payToday = launchFee + sponsorPool; // cents
   const {current:economics,error:economicsError}=useEconomics();
   const split = entrySplit(economics?.users??0);
-  const prize = Math.round((projected * split.winners) / 100);
+  const prize = Math.round((projected * split.winners) / 100) + sponsorPool;
   const creatorEarnings = Math.round((projected * CREATOR_SHARE) / 100);
   const rulesValid = capacity >= 2 && capacity <= 10000 && winners >= 1 && winners <= capacity;
   const layout = useMemo(() => fragmentLayout(total), [total]);
@@ -149,11 +160,15 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     if (step === 1 && !rulesValid) {
       return setError(capacity < 2 || capacity > 10000 ? "Enter 2 to 10,000 players." : `Enter 1 to ${capacity.toLocaleString()} winner slots.`);
     }
+    if (step === 1 && !prizeValid) return setError("Enter the prize per winner in USDC, like 5 or 2.50.");
+    if (step === 1 && needsSponsor && perWinner < minPerWinner) {
+      return setError(`Free competitions need a prize you sponsor: at least ${money(minPerWinner)} for each winner slot.`);
+    }
     setStep(step + 1);
   }
 
   const draft: LaunchDraft | null = artwork
-    ? { title: title.trim(), description: story.trim(), artist, fee, capacity, winners, creatorShare: CREATOR_SHARE, total, artworkPath: artwork.path, coverPath: (cover ?? artwork).path }
+    ? { title: title.trim(), description: story.trim(), artist, fee, capacity, winners, creatorShare: CREATOR_SHARE, total, artworkPath: artwork.path, coverPath: (cover ?? artwork).path, prizeMicro: sponsorPool * 10000 }
     : null;
 
   async function launch() {
@@ -161,10 +176,24 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     setError("");
     try {
       const result = await payCompetition(
-        { kind: "launch", competitionId, expectedMicro: launchFee * 10000, draft },
+        { kind: "launch", competitionId, expectedMicro: payToday * 10000, draft },
         { publicKey, signTransaction, sendTransaction },
         setStage,
       );
+      if (result.status === "paid") { setLaunched(result.competitionId); onLaunched(); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The launch could not be completed.");
+    } finally {
+      setStage(null);
+    }
+  }
+
+  // Admins launch straight away: no launch fee and no payment.
+  async function launchAsAdmin() {
+    if (!draft) return;
+    setError(""); setStage("confirming");
+    try {
+      const result = await adminLaunch(competitionId, draft);
       if (result.status === "paid") { setLaunched(result.competitionId); onLaunched(); }
     } catch (e) {
       setError(e instanceof Error ? e.message : "The launch could not be completed.");
@@ -196,7 +225,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     return (
       <section className="lc-success" aria-live="polite">
         <span className="lc-success-icon" aria-hidden="true"><Icon name="check" size={30} /></span>
-        <p className="eyebrow">LAUNCH FEE PAID</p>
+        <p className="eyebrow">{admin ? "LAUNCHED" : "LAUNCH FEE PAID"}</p>
         <h2>{launchedDef?.title ?? title} is open to join.</h2>
         <p>Share it with your community. The one-month round starts when all {(launchedDef?.capacity ?? capacity).toLocaleString()} places are filled.</p>
         <div className="lc-success-actions">
@@ -248,14 +277,28 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
               </div>
               <fieldset className="lc-choice">
                 <legend>Entry fee</legend>
-                {FEES.map((v) => (
-                  <label key={v} className={fee === v ? "is-on" : ""}><input type="radio" name="fee" checked={fee === v} onChange={() => setFee(v)} /><b>{money(v)}</b><span>{(v * 10).toLocaleString()} r/</span></label>
+                {[0, ...FEES].map((v) => (
+                  <label key={v} className={fee === v ? "is-on" : ""}><input type="radio" name="fee" checked={fee === v} onChange={() => setFee(v)} /><b>{v ? money(v) : "Free"}</b><span>{v ? `${(v * 10).toLocaleString()} r/` : "No entry fee"}</span></label>
                 ))}
               </fieldset>
+              <label className="lc-field">
+                {admin ? "Reward per winner · optional" : needsSponsor ? "Prize per winner · you sponsor it" : "Bonus prize per winner · optional"}
+                <span className="lc-money-input"><i aria-hidden="true">$</i><input type="text" inputMode="decimal" autoComplete="off" maxLength={8}
+                  placeholder={needsSponsor ? `${(minPerWinner / 100).toFixed(2)} or more` : "0.00"} value={prizeText}
+                  onChange={(e) => setPrizeText(e.target.value.replace(/[^\d.]/g, ""))}
+                  aria-invalid={!prizeValid || (needsSponsor && prizeText !== "" && perWinner < minPerWinner)} /><small>USDC</small></span>
+                <small>{admin
+                  ? sponsorPool > 0 ? `${money(sponsorPool)} in total for ${winners.toLocaleString()} winners, paid by RYVO.` : "Leave empty for no USDC reward."
+                  : needsSponsor
+                    ? `Players join free, so you fund the prize: ${sponsorPool > 0 ? `${money(sponsorPool)} for ${winners.toLocaleString()} winners` : `at least ${money(minPerWinner)} per winner`}, paid with the launch fee.`
+                    : sponsorPool > 0 ? `Adds ${money(sponsorPool)} on top of the entry share, paid with the launch fee.` : "Add USDC on top of what entries pay into the prize pool."}</small>
+              </label>
               <div className="lc-fee-live" aria-live="polite">
-                <span>Launch fee</span>
-                <b>{rulesValid ? money(launchFee) : "—"}</b>
-                <small>Set by players, winner slots and pieces. Winners share {rulesValid ? split.winners : "30–40"}% of entries; you earn {CREATOR_SHARE}%.</small>
+                <span>{admin ? "Launch fee" : sponsorPool > 0 ? "You pay today" : "Launch fee"}</span>
+                <b>{admin ? "Free" : rulesValid ? money(payToday) : "—"}</b>
+                <small>{admin
+                  ? "Admins launch without a launch fee."
+                  : `${sponsorPool > 0 && rulesValid ? `${money(launchFee)} launch fee + ${money(sponsorPool)} prize. ` : ""}The launch fee is set by players, winner slots and pieces.${fee ? ` Winners share ${rulesValid ? split.winners : "30–40"}% of entries; you earn ${CREATOR_SHARE}%.` : ""}`}</small>
               </div>
               <p className="lc-note"><Icon name="time" size={18} /> The one-month round starts only when every place is filled.</p>
             </div>
@@ -264,15 +307,15 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
           {step === 2 && (
             <div className="lc-form">
               <h2 id="lc-step-title">Review and launch.</h2>
-              <p className="lc-hint">Players can join as soon as your launch fee is confirmed.</p>
+              <p className="lc-hint">{admin ? "As an admin you launch without a launch fee. Players can join straight away." : "Players can join as soon as your payment is confirmed."}</p>
               <dl className="lc-summary">
-                <div><dt>Entry fee</dt><dd>{money(fee)} <small>· {(fee * 10).toLocaleString()} r/ issued</small></dd></div>
+                <div><dt>Entry fee</dt><dd>{fee ? <>{money(fee)} <small>· {(fee * 10).toLocaleString()} r/ issued</small></> : <>Free <small>· first {total} draws free</small></>}</dd></div>
                 <div><dt>Players · winners</dt><dd>{capacity.toLocaleString()} · {winners.toLocaleString()}</dd></div>
-                <div><dt>Projected entries</dt><dd>{money(projected)}</dd></div>
-                <div><dt>Prize pool · {split.winners}%</dt><dd>{money(prize)}</dd></div>
-                <div><dt>Creator marketing fee · {CREATOR_SHARE}%</dt><dd>{money(creatorEarnings)}</dd></div>
+                {fee > 0 && <div><dt>Projected entries</dt><dd>{money(projected)}</dd></div>}
+                <div><dt>Prize pool{fee > 0 ? ` · ${split.winners}% of entries` : ""}{sponsorPool > 0 ? (fee > 0 ? " + bonus" : admin ? " · RYVO reward" : " · sponsored") : ""}</dt><dd>{money(prize)}{winners > 0 && prize > 0 && <small> · {money(Math.floor(prize / winners))} each</small>}</dd></div>
+                {fee > 0 && <div><dt>Creator marketing fee · {CREATOR_SHARE}%</dt><dd>{money(creatorEarnings)}</dd></div>}
               </dl>
-              <div className="lc-split" aria-label="Where every entry goes">
+              {fee > 0 && <div className="lc-split" aria-label="Where every entry goes">
                 <p className="lc-split-title">Where every entry goes · {economics?`Phase ${economics.phase}`:'phase loading'}</p>
                 <div className="lc-split-bar" aria-hidden="true">
                   <i className="is-winners" style={{ flexGrow: split.winners }} /><i className="is-creator" style={{ flexGrow: split.creator }} />
@@ -285,21 +328,30 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
                   <li><i className="is-pool" />Referrals {split.referrals}%</li>
                 </ul>
                 <small>{economicsError||(!economics?'Loading the current economic phase. These figures are a phase 1 preview. ':'')}Phase {split.phase}: allocations depend on Ryvo’s platform player count. Winners share {split.winners}% of entry payments; the creator marketing fee stays at 10%. New payments follow the user-count phase, and any unassigned referral share goes to RYVO.</small>
-              </div>
-              <dl className="lc-summary lc-fee-breakdown" aria-label="How the launch fee is worked out">
-                <div><dt>Base</dt><dd>{money(feeParts.base)}</dd></div>
-                <div><dt>{capacity.toLocaleString()} players × $0.01</dt><dd>{money(feeParts.playerCost)}</dd></div>
-                <div><dt>{winners.toLocaleString()} winner slots × $0.10</dt><dd>{money(feeParts.winnerCost)}</dd></div>
-                <div><dt>{feeParts.piecesInPlay.toLocaleString()} pieces in play × $0.0005</dt><dd>{money(feeParts.supplyCost)}</dd></div>
-                <div className="is-total"><dt>Launch fee today</dt><dd>{money(launchFee)} <small>USDC</small></dd></div>
-              </dl>
-              <div className="lc-pay">
+              </div>}
+              {admin ? (
+                <dl className="lc-summary lc-fee-breakdown" aria-label="What this launch costs">
+                  <div><dt>Launch fee</dt><dd>Free for admins</dd></div>
+                  {sponsorPool > 0 && <div><dt>Winner reward · {winners.toLocaleString()} × {money(perWinner)}</dt><dd>{money(sponsorPool)} <small>from RYVO</small></dd></div>}
+                  <div className="is-total"><dt>You pay today</dt><dd>Nothing</dd></div>
+                </dl>
+              ) : (
+                <dl className="lc-summary lc-fee-breakdown" aria-label="How the launch fee is worked out">
+                  <div><dt>Base</dt><dd>{money(feeParts.base)}</dd></div>
+                  <div><dt>{capacity.toLocaleString()} players × $0.01</dt><dd>{money(feeParts.playerCost)}</dd></div>
+                  <div><dt>{winners.toLocaleString()} winner slots × $0.10</dt><dd>{money(feeParts.winnerCost)}</dd></div>
+                  <div><dt>{feeParts.piecesInPlay.toLocaleString()} pieces in play × $0.0005</dt><dd>{money(feeParts.supplyCost)}</dd></div>
+                  {sponsorPool > 0 && <div><dt>{fee ? "Bonus prize" : "Sponsored prize"} · {winners.toLocaleString()} × {money(perWinner)}</dt><dd>{money(sponsorPool)}</dd></div>}
+                  <div className="is-total"><dt>{sponsorPool > 0 ? "You pay today" : "Launch fee today"}</dt><dd>{money(payToday)} <small>USDC</small></dd></div>
+                </dl>
+              )}
+              {!admin && <div className="lc-pay">
                 <PayMethodTabs value={method} onChange={(m) => { setError(""); setMethod(m); }} />
                 {method === "ryvo" ? (
-                  draft && economics && !economicsError && <RyvoWalletPay kind="launch" competitionId={competitionId} draft={draft} amountMicro={launchFee * 10000} label={`Pay ${money(launchFee)} & launch`}
+                  draft && economics && !economicsError && <RyvoWalletPay kind="launch" competitionId={competitionId} draft={draft} amountMicro={payToday * 10000} label={`Pay ${money(payToday)} & launch`}
                     onPaid={(r) => { if (r.status === "paid") { setLaunched(r.competitionId); onLaunched(); } }} />
                 ) : method === "merchant" ? (
-                  draft && economics && !economicsError && <MerchantPay kind="launch" competitionId={competitionId} draft={draft} amountMicro={launchFee * 10000}
+                  draft && economics && !economicsError && <MerchantPay kind="launch" competitionId={competitionId} draft={draft} amountMicro={payToday * 10000}
                     onPaid={(r) => { if (r.status === "paid") { setLaunched(r.competitionId); onLaunched(); } }} />
                 ) : connected && publicKey ? (
                   <p className="lc-pay-wallet"><span aria-hidden="true" className="lc-dot" />Paying from {shortAddress(publicKey.toBase58())}</p>
@@ -309,7 +361,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
                     <WalletConnectOptions />
                   </>
                 )}
-              </div>
+              </div>}
             </div>
           )}
 
@@ -318,9 +370,13 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
             {step > 0 && <button className="lc-ghost" onClick={() => { setError(""); setStep(step - 1); }} disabled={!!stage}>Back</button>}
             {step < 2 ? (
               <button className="primary" onClick={next} disabled={!!uploading}>Continue <Icon name="arrow" /></button>
+            ) : admin ? (
+              <button className="primary" onClick={() => void launchAsAdmin()} disabled={!!stage || !draft}>
+                {stage ? "Launching…" : "Launch competition"} {!stage && <Icon name="arrow" />}
+              </button>
             ) : method === "wallet" && (
               <button className="primary" onClick={() => void launch()} disabled={!connected || !signTransaction || !!stage || !economics || !!economicsError}>
-                {stage ? stageLabel(stage) : `Pay ${money(launchFee)} & launch`} {!stage && <Icon name="arrow" />}
+                {stage ? stageLabel(stage) : `Pay ${money(payToday)} & launch`} {!stage && <Icon name="arrow" />}
               </button>
             )}
           </div>
@@ -345,7 +401,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
             <span>by {artist} · {total} pieces</span>
           </div>
           <div className="lc-preview-facts">
-            <span><small>Entry</small>{money(fee)}</span>
+            <span><small>Entry</small>{entryLabel(fee)}</span>
             <span><small>Players</small>{capacity.toLocaleString()}</span>
             <span><small>Prize pool</small>{money(prize)}</span>
           </div>
@@ -363,7 +419,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
                 <div key={id} className="lc-mine-item">
                   <Link className="lc-mine-row" href={`/collection/${id}`}>
                     <span className="lc-mine-art"><Artwork theme={c.theme} /></span>
-                    <span className="lc-mine-copy"><b>{c.title}</b><span>{c.joined.toLocaleString()} / {c.capacity.toLocaleString()} joined · {money(c.fee)} entry</span></span>
+                    <span className="lc-mine-copy"><b>{c.title}</b><span>{c.joined.toLocaleString()} / {c.capacity.toLocaleString()} joined · {c.fee ? `${money(c.fee)} entry` : "Free entry"}</span></span>
                     <span className={`lc-status is-${c.status}`}>{c.status === "open" ? "Open" : c.status === "active" ? "Live" : "Ended"}</span>
                   </Link>
                   {editable && <button type="button" className="lc-mine-edit" onClick={() => setEditing(row)} aria-label={`Edit ${c.title}`}>

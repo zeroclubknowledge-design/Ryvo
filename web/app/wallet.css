@@ -245,6 +245,13 @@ a.wl-row:active, button.wl-row:active { transform: scale(.985); }
 .up-buy-confirm { display: flex; gap: 6px; }
 .up-buy-confirm .primary, .up-buy-confirm .lc-ghost { min-height: 40px; padding: 0 14px; font-size: 12.5px; }
 .up-listed .wl-chip { flex: none; white-space: nowrap; }
+.up-offers-in { margin-bottom: 12px; box-shadow: inset 0 0 0 1.5px #6338bc; }
+.up-offers-title { font-size: 14px; font-weight: 800; color: #f5f5f3; }
+.up-offer-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.up-offer-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: #191a19; flex-wrap: wrap; }
+.up-offer-copy { flex: 1; min-width: 150px; display: grid; gap: 3px; }
+.up-offer-copy b { font-size: 14px; font-weight: 800; color: #f5f5f3; overflow-wrap: anywhere; }
+.up-offer-copy span { font-size: 12px; color: #8d9189; overflow-wrap: anywhere; }
 .wl-chip-phantom { background: #ab9ff2; color: #1c1533; }
 
 /* ---------- RYVO Wallet card: balance, four actions, and the Phantom strip ---------- */

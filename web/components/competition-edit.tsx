@@ -28,7 +28,7 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
   const winners = Number(winnersText) || 0;
   const fields: EditFields = { title: title.trim(), description: story.trim(), fee, capacity, winners };
   const key = JSON.stringify(fields);
-  const fees = Array.from(new Set([...feeOptions, c.fee])).sort((a, b) => a - b);
+  const fees = Array.from(new Set([0, ...feeOptions, c.fee])).sort((a, b) => a - b);
   const localError =
     fields.title.length < 3 ? "Use a title of at least 3 characters." :
     fields.description.length < 20 ? "Use a story of at least 20 characters." :
@@ -79,13 +79,13 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
           </>
         ) : (
           <>
-            <p className="ce-intro">You can edit until the first player pays. After that, the details are locked so everyone plays by the same rules.</p>
+            <p className="ce-intro">You can edit until the first player joins. After that, the details are locked so everyone plays by the same rules.</p>
             <label className="lc-field">Title<input maxLength={70} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
             <label className="lc-field">Story<textarea maxLength={1200} value={story} onChange={(e) => setStory(e.target.value)} /></label>
             <fieldset className="lc-choice ce-fees">
               <legend>Entry fee</legend>
               {fees.map((v) => (
-                <label key={v} className={fee === v ? "is-on" : ""}><input type="radio" name="ce-fee" checked={fee === v} onChange={() => setFee(v)} /><b>{money(v)}</b><span>{(v * 10).toLocaleString()} r/</span></label>
+                <label key={v} className={fee === v ? "is-on" : ""}><input type="radio" name="ce-fee" checked={fee === v} onChange={() => setFee(v)} /><b>{v ? money(v) : "Free"}</b><span>{v ? `${(v * 10).toLocaleString()} r/` : "No entry fee"}</span></label>
               ))}
             </fieldset>
             <div className="lc-pair">
@@ -111,7 +111,7 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
                     <div><span>New prize pool</span><b>{money(q.prize)}</b></div>
                     {short === "credits" && <p className="ce-warn">You need {credit(q.creditFee - q.credits)} more RYVO Credit. <Link href="/wallet">Swap USDC for credit</Link></p>}
                     {short === "wallet" && <p className="ce-warn">Add {usd(q.deltaMicro - q.walletMicro)} to your RYVO Wallet first. <Link href="/wallet">Open wallet</Link></p>}
-                    {!q.pro && <p className="ce-muted">Edits are free with <Link href="/pro">RYVO PRO</Link>.</p>}
+                    {!q.pro && !q.official && <p className="ce-muted">Edits are free with <Link href="/pro">RYVO PRO</Link>.</p>}
                   </>
                 )}
             </div>
@@ -172,7 +172,7 @@ export function CompetitionRulesPanel() {
         <fieldset className="lc-choice ce-fees">
           <legend>Entry fees on offer</legend>
           {choices.map((v) => (
-            <label key={v} className={picked.includes(v) ? "is-on" : ""}><input type="checkbox" checked={picked.includes(v)} onChange={() => toggle(v)} /><b>{money(v)}</b><span>{(v * 10).toLocaleString()} r/</span></label>
+            <label key={v} className={picked.includes(v) ? "is-on" : ""}><input type="checkbox" checked={picked.includes(v)} onChange={() => toggle(v)} /><b>{v ? money(v) : "Free"}</b><span>{v ? `${(v * 10).toLocaleString()} r/` : "No entry fee"}</span></label>
           ))}
         </fieldset>
         <label className="lc-field">Edit fee (RYVO Credit)

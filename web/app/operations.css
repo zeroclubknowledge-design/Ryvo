@@ -108,3 +108,14 @@
  .ops-app.has-sidebar .ops-header{flex-wrap:nowrap;padding:18px 20px;min-height:0}
  .ops-app.has-sidebar .ops-role,.ops-app.has-sidebar .ops-header-actions>a{display:none}
 }
+/* Admin competitions: filter chips, row actions and delete. */
+.ops-chip-row{display:flex;flex-wrap:wrap;gap:8px;margin:-10px 0 8px}
+.ops-chip{min-height:38px;padding:0 16px;border-radius:999px;background:#171b14;color:#a3ae97;font:600 12px var(--font-ryvo),Arial,sans-serif;cursor:pointer}
+.ops-chip.is-on{background:#6338bc;color:#fff}
+.ops-row-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ops-row-actions .secondary{padding:10px 16px;font-size:11px}
+.ops-danger.secondary{color:color-mix(in srgb, var(--ryvo-pink) 55%, #f5f5f3)}
+.ops-danger.primary{background:#b8326f;color:#fff}
+.ops-delete{border:1px solid #4a2340}
+.ops-delete h2{margin-bottom:6px}
+.ops-delete .ops-form{max-width:560px;gap:18px}

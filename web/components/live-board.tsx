@@ -20,6 +20,7 @@ type Leader = { name: string; you: boolean; unique_pieces: number; place: number
 type BoardState = {
   joined: boolean; live: boolean; ended: boolean; status: string; endsAt: string | null;
   pieces: number[]; draws: number; price: number; credits: number; remaining: number; universal: number;
+  free?: boolean; freeDrawsLeft?: number;
   finish: { place: number; winner: boolean; completedAt: string } | null; leaders: Leader[];
   settlement?: { uniquePieces: number; universal: number } | null;
 };
@@ -99,7 +100,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
       <div className="dedicated-board-page live-board">
         <nav className="collection-breadcrumb" aria-label="Breadcrumb"><BackLink href={`/collection/${c.id}`} ariaLabel="Back to the collectible" /><span>/</span><Link href={`/collection/${c.id}`}>{c.title}</Link><span>/</span><b>Your board</b></nav>
         <header className="board-page-title">
-          <div><h1>{c.title}<span>.</span></h1><p>Register to get your board and {credit(c.fee * 10)} to collect its {c.total} pieces.</p></div>
+          <div><h1>{c.title}<span>.</span></h1><p>{c.fee ? <>Register to get your board and {credit(c.fee * 10)} to collect its {c.total} pieces.</> : <>Join free to get your board. Your first {c.total} draws are free.</>}</p></div>
         </header>
         <div className="live-board-join">
           <div className="live-board-join-art"><Artwork theme={c.theme} /><span><Icon name="boards" /> {c.total} pieces · {c.winners.toLocaleString()} winner slots</span></div>
@@ -123,7 +124,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
 
       {state && !state.live && !state.ended && (
         <div className="round-waiting-note"><Icon name="time" /><p>{inGame
-          ? `You’re in. Draws open when all ${c.capacity.toLocaleString()} places fill — ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} so far. Your ${credit(c.fee * 10)} stays in your wallet until then, and the one-month clock starts when the round goes live.`
+          ? `You’re in. Draws open when all ${c.capacity.toLocaleString()} places fill — ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} so far. ${c.fee ? `Your ${credit(c.fee * 10)} stays in your wallet until then, and` : "Your free draws wait for you, and"} the one-month clock starts when the round goes live.`
           : `Registration is open: ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} places filled.`}</p></div>
       )}
       {state && !state.live && !state.ended && <ShareCompetition competition={c} user={user} waiting />}
@@ -186,11 +187,11 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
             ? counts[reveal] > 1 ? "It’s a duplicate — keep it for trading." : "A new piece for your board."
             : "Each draw takes a random copy from what’s left in this competition. You may get a duplicate."}</p>
           {state && <span className="universal-reveal-count">{state.remaining.toLocaleString()} / {(c.capacity * c.total).toLocaleString()} copies left · {state.universal} Universal {state.universal === 1 ? "piece" : "pieces"}</span>}
-          <p className="piece-inventory-note">{c.total} draws cost {credit(c.fee * 10)} in total — the credit a {money(c.fee)} entry gives you. A complete board isn’t guaranteed. If you don’t finish, every 2 pieces on your board become 1 Universal piece when the round ends.</p>
+          <p className="piece-inventory-note">{c.fee ? <>{c.total} draws cost {credit(c.fee * 10)} in total — the credit a {money(c.fee)} entry gives you.</> : <>This competition is free: your first {c.total} draws cost nothing{state?.free ? ` (${state.freeDrawsLeft ?? 0} left)` : ""}, then 100 r/ a draw.</>} A complete board isn’t guaranteed. If you don’t finish, every 2 pieces on your board become 1 Universal piece when the round ends.</p>
         </div>
         <div className="piece-draw-actions">
           <button className="primary" disabled={!!lock || !!busy || !!short} onClick={() => void draw()}>
-            {busy === "draw" ? "Opening…" : lock || (short ? `You need ${credit(state!.price)}` : `Open a piece · ${credit(state!.price)}`)}{!lock && !busy && !short && <Icon name="arrow" />}
+            {busy === "draw" ? "Opening…" : lock || (short ? `You need ${credit(state!.price)}` : state!.price === 0 ? "Open a free piece" : `Open a piece · ${credit(state!.price)}`)}{!lock && !busy && !short && <Icon name="arrow" />}
           </button>
           {state && state.universal > 0 && (
             <button className="secondary" disabled={!!lock || !!busy || !missingSelected} onClick={() => void placeUniversal()}>

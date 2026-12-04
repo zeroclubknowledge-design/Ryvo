@@ -6,6 +6,8 @@ export type PayResult = { status: string; competitionId: string; credits?: numbe
 export type LaunchDraft = {
   title: string; description: string; artist: string; fee: number; capacity: number; winners: number;
   creatorShare: 5 | 10; total: number; artworkPath: string; coverPath: string;
+  /** USDC prize pool (micro) sponsored by the creator, or the admin's reward. Required for a creator's free competition. */
+  prizeMicro?: number;
 };
 
 async function post(body: Record<string, unknown>) {
@@ -61,3 +63,19 @@ export const resumeCompetitionPayment = (competitionId?: string, kind: "entry" |
 
 export const stageLabel = (stage: PayStage | null) =>
   stage === "preparing" ? "Preparing payment…" : stage === "signing" ? "Approve in your wallet…" : stage === "confirming" ? "Confirming on Solana…" : "";
+
+async function competitionCall<T>(action: "launch" | "join-free" | "delete", payload: Record<string, unknown>) {
+  const { data, error } = await supabase().rpc("ryvo_competition", { action, payload });
+  if (error) throw Error(error.code === "PGRST202" ? "This needs the latest Ryvo database update (202612040025_free_competitions_offers.sql)." : error.message);
+  return data as T;
+}
+
+/** Admins launch without a launch fee: no payment, the competition opens at once. */
+export const adminLaunch = (competitionId: string, draft: LaunchDraft) => competitionCall<PayResult>("launch", { competitionId, draft });
+
+/** Join a competition with no entry fee. */
+export const joinFree = (competitionId: string) => competitionCall<PayResult>("join-free", { competitionId });
+
+/** Admin only: hide a competition for good, refunding paid entries (and an unwon sponsored prize) to RYVO Wallets. */
+export const deleteCompetition = (competitionId: string, refund: boolean, reason: string) =>
+  competitionCall<{ status: string; refundedMicro: number; players: number; sponsorRefundMicro: number }>("delete", { competitionId, refund, reason });

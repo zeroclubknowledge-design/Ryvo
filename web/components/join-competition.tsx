@@ -10,7 +10,7 @@ import { Icon } from "@/components/collection-art";
 import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchant-pay";
 import { RyvoWalletPay } from "@/components/ryvo-wallet-pay";
 import { WalletConnectOptions } from "@/components/wallet-page";
-import { payCompetition, resumeCompetitionPayment, stageLabel, type PayStage } from "@/lib/competition-pay";
+import { joinFree, payCompetition, resumeCompetitionPayment, stageLabel, type PayStage } from "@/lib/competition-pay";
 import { money, type Competition } from "@/lib/demo";
 import { shortAddress } from "@/lib/solana-config";
 
@@ -41,6 +41,20 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
   }, [user?.id, c.id, joined]);
   const placesLeft = Math.max(0, c.capacity - c.joined);
   const credits = c.fee * 10;
+  const free = c.fee === 0;
+  const [joining, setJoining] = useState(false);
+
+  async function registerFree() {
+    setError(""); setJoining(true);
+    try {
+      const r = await joinFree(c.id);
+      if (r.status === "paid") { setResult("joined"); onJoined(); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Registration didn’t go through. Try again.");
+    } finally {
+      setJoining(false);
+    }
+  }
 
   async function join() {
     if (!publicKey || !signTransaction) return;
@@ -58,7 +72,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
 
   const head = (
     <div className="jc-head">
-      <div><span className="jc-eyebrow">Entry</span><strong>{money(c.fee)}</strong><span className="jc-sub">You get {credits.toLocaleString()} r/ to collect pieces</span></div>
+      <div><span className="jc-eyebrow">Entry</span><strong>{free ? "Free" : money(c.fee)}</strong><span className="jc-sub">{free ? `Your first ${c.total} draws are free${c.prize > 0 ? ` · ${money(c.prize)} prize pool` : ""}` : `You get ${credits.toLocaleString()} r/ to collect pieces`}</span></div>
       <div className="jc-places"><b>{placesLeft.toLocaleString()}</b><span>{placesLeft === 1 ? "place left" : "places left"}</span></div>
     </div>
   );
@@ -69,7 +83,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
       <section className="jc is-in" aria-live="polite">
         <span className="jc-badge"><Icon name="check" size={16} /> You’re in</span>
         <h2>Your board is ready.</h2>
-        <p>{result === "joined" ? `${credits.toLocaleString()} r/ was added to your RYVO Credit. ` : ""}{c.status === "open" ? "Draws unlock when every place is filled." : "The round is live. Start collecting."}</p>
+        <p>{result === "joined" && !free ? `${credits.toLocaleString()} r/ was added to your RYVO Credit. ` : ""}{c.status === "open" ? "Draws unlock when every place is filled." : "The round is live. Start collecting."}</p>
         <Link className="primary" href={`/board/${c.id}`}>Open your board <Icon name="arrow" /></Link>
       </section>
     );
@@ -99,6 +113,15 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
       </section>
     );
   }
+  if (free) return (
+    <section className="jc" aria-labelledby="jc-register-title">
+      <h2 id="jc-register-title" className="jc-title">Make your first move.</h2>
+      {head}{meter}
+      <button type="button" className="primary jc-cta" disabled={joining} onClick={() => void registerFree()}>{joining ? "Joining…" : <>Join free <Icon name="arrow" /></>}</button>
+      {error && <p className="lc-error" role="alert">{error}</p>}
+      <p className="jc-fine">No payment needed. Piece draws open when registration fills. After your first {c.total} free draws, each extra draw costs 100 r/.</p>
+    </section>
+  );
   if (!checkout) return (
     <section className="jc" aria-labelledby="jc-register-title">
       <h2 id="jc-register-title" className="jc-title">Make your first move.</h2>

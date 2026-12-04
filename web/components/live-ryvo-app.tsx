@@ -31,7 +31,7 @@ import { RyvoSelect } from "@/components/ryvo-select";
 import { SceneBanner } from "@/components/scene-banner";
 import { TokenWalletCard } from "@/components/token-experience";
 
-import { credit, money, type Competition, type DemoState } from "@/lib/demo";
+import { credit, entryLabel, money, type Competition, type DemoState } from "@/lib/demo";
 import {
   clearSnapshot,
   getServerSnapshot,
@@ -294,7 +294,7 @@ export function LiveRyvoApp({
                     <p>{detail.description}</p>
                     <div className="live-facts">
                       <span>
-                        Registration<b>{money(detail.fee)}</b>
+                        Registration<b>{entryLabel(detail.fee)}</b>
                       </span>
                       <span>
                         Players<b>{detail.joined} / {detail.capacity}</b>

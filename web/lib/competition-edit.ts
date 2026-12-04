@@ -3,14 +3,21 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 /** Entry fees creators can pick (cents), the edit fee in RYVO Credit and free PRO edits. Set by the admin. */
-export type CompetitionRules = { feeOptions: number[]; editFeeCredits: number; proFreeEdits: number };
-export const DEFAULT_RULES: CompetitionRules = { feeOptions: [200, 500, 1000, 2000], editFeeCredits: 500, proFreeEdits: 3 };
+export type CompetitionRules = {
+  feeOptions: number[]; editFeeCredits: number; proFreeEdits: number;
+  /** Free entry is always allowed; creators sponsor the prize (at least this much USDC per winner slot). */
+  freeEntry?: boolean; minPrizePerWinnerMicro?: number; freeExtraDrawCredits?: number;
+  /** The signed-in account is an admin: launches are free and need no payment. */
+  admin?: boolean;
+};
+export const DEFAULT_RULES: CompetitionRules = { feeOptions: [200, 500, 1000, 2000], editFeeCredits: 500, proFreeEdits: 3, freeEntry: true, minPrizePerWinnerMicro: 1_000_000, freeExtraDrawCredits: 100, admin: false };
 
 export type EditFields = { title: string; description: string; fee: number; capacity: number; winners: number };
 export type EditQuote = {
   allowed: boolean; reason: string | null; pro: boolean; freeLeft: number; proFreeEdits: number;
   creditFee: number; credits: number; walletMicro: number;
   oldLaunchMicro: number; newLaunchMicro: number; deltaMicro: number; prize: number; changed: boolean; feeOptions: number[];
+  official?: boolean; sponsorMicro?: number;
   status?: "saved";
 };
 
@@ -32,12 +39,12 @@ export async function competitionEdit<T = EditQuote>(action: "quote" | "apply" |
 }
 
 /** The admin's rules, falling back to the defaults until the database update is applied. */
-export function useCompetitionRules() {
+export function useCompetitionRules(refreshKey?: string) {
   const [rules, setRules] = useState<CompetitionRules>(DEFAULT_RULES);
   useEffect(() => {
     let active = true;
-    competitionRules().then((r) => { if (active && r?.feeOptions?.length) setRules(r); }).catch(() => {});
+    competitionRules().then((r) => { if (active && r?.feeOptions?.length) setRules({ ...DEFAULT_RULES, ...r }); }).catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [refreshKey]);
   return rules;
 }

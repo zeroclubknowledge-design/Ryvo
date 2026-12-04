@@ -46,6 +46,10 @@
 .lc-field-row { display: flex; justify-content: space-between; align-items: baseline; }
 .lc-field-row b { font-size: 22px; font-weight: 800; letter-spacing: -.03em; color: #f5f5f3; }
 .lc-field input[type=range] { width: 100%; accent-color: #6338bc; height: 28px; }
+.lc-money-input { position: relative; display: flex; align-items: center; }
+.lc-money-input i { position: absolute; left: 16px; font-style: normal; font-size: 15px; font-weight: 700; color: #8d9189; pointer-events: none; }
+.lc-field .lc-money-input input { padding-left: 32px; padding-right: 64px; font-variant-numeric: tabular-nums; }
+.lc-field .lc-money-input small { position: absolute; right: 16px; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #8d9189; pointer-events: none; }
 .lc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 .lc-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }

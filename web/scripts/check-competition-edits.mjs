@@ -87,8 +87,8 @@ const paid = await enter(bola, comp);
 assert.equal(Number(paid.amountMicro), 2000000);
 assert.equal((await settle(paid)).status, 'paid');
 q = await edit(creator, 'quote', { competitionId: comp, fee: 500 });
-assert.equal(q.allowed, false); assert.match(q.reason, /already paid to join/);
-await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 500 }), /already paid to join/);
+assert.equal(q.allowed, false); assert.match(q.reason, /already (paid to )?joined?/);
+await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 500 }), /already (paid to )?joined?/);
 
 // RYVO PRO: three free edits per competition, then the normal fee.
 const pp = await service('select public.ryvo_pro_prepare($1,$2,$3) as data', [pro, 'pro.desk', b58()]);
