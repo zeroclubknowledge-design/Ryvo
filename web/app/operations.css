@@ -65,3 +65,46 @@
  .ops-navigation>a svg{flex-shrink:0}
  .ops-navigation-backdrop{display:block;position:fixed;z-index:39;pointer-events:none;left:0;right:0;bottom:0;height:calc(104px + env(safe-area-inset-bottom));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:linear-gradient(0deg,#050505,transparent);mask-image:linear-gradient(0deg,#000 55%,transparent)}
 }
+
+/* Side bar, in the style of the landing page's: always open on wide screens,
+   a drawer behind the menu button on phones and tablets. */
+.ops-sidebar{position:fixed;inset:0 auto 0 0;z-index:40;width:248px;display:flex;flex-direction:column;background:#1b1c1b;border-right:1px solid #ffffff12;padding:30px 20px 26px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.ops-sidebar-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px}
+.ops-sidebar .wordmark{display:flex;align-items:center;gap:10px;color:#fff;font-size:30px;font-weight:800;letter-spacing:-.03em}
+.ops-sidebar .wordmark img{width:38px;height:38px}
+.ops-sidebar-close{display:none}
+.ops-sidebar>.eyebrow{font-size:10px;letter-spacing:.1em;color:#c9b8d7;margin:26px 4px 22px}
+.ops-sidebar nav{display:flex;flex-direction:column;gap:3px}
+.ops-sidebar nav a{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;color:#bdc2b8;font-size:12.5px}
+.ops-sidebar nav a b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ops-sidebar nav a small{font-size:10.5px;color:#606b58;font-variant-numeric:tabular-nums}
+.ops-sidebar nav a svg{color:#7d8676}
+.ops-sidebar nav a[aria-current=page]{background:var(--ryvo-green);color:#172500}
+.ops-sidebar nav a[aria-current=page] b{font-weight:800}
+.ops-sidebar nav a[aria-current=page] svg,.ops-sidebar nav a[aria-current=page] small{color:inherit;opacity:.8}
+.ops-admin .ops-sidebar nav a[aria-current=page]{background:#6338bc;color:#fff}
+.ops-sidebar .ops-notification-count{position:static;margin:0}
+.ops-sidebar-bottom{margin-top:auto;padding:34px 4px 0;display:grid;gap:12px}
+.ops-sidebar-bottom>span{font-size:22px;color:var(--ryvo-pink)}
+.ops-sidebar-bottom>p{margin:0;font-size:15px;font-weight:750;line-height:1.35;color:#f5f5f3}
+.ops-sidebar-bottom>.primary{width:100%;justify-content:space-between;min-height:44px;padding:12px 18px}
+.ops-app.has-sidebar .ops-body{margin-left:248px}
+.ops-app.has-sidebar .ops-header .wordmark{display:none}
+.ops-menu-button,.ops-scrim{display:none}
+@media(hover:hover) and (pointer:fine){.ops-sidebar nav a:not([aria-current]):hover{background:#ffffff0a;color:#f5f5f3}}
+@media(max-width:1000px){
+ .ops-app.has-sidebar .ops-body{margin-left:0}
+ .ops-app.has-sidebar .ops-header .wordmark{display:flex}
+ .ops-app.has-sidebar .ops-content{padding-bottom:48px}
+ .ops-sidebar{width:min(290px,86vw);visibility:hidden;pointer-events:none;transform:translateX(-100%);box-shadow:24px 0 60px #0008;transition:transform 260ms cubic-bezier(.2,.8,.2,1),visibility 0s linear 260ms}
+ .ops-sidebar.open{visibility:visible;pointer-events:auto;transform:none;transition:transform 260ms cubic-bezier(.2,.8,.2,1),visibility 0s}
+ .ops-sidebar-close{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:0;background:#ffffff0d;color:#d2d5ce}
+ .ops-scrim{display:block;position:fixed;inset:0;z-index:39;padding:0;margin:0;border:0;background:#07080ac9;opacity:0;pointer-events:none;transition:opacity 200ms ease}
+ .ops-app.menu-open .ops-scrim{opacity:1;pointer-events:auto}
+ .ops-menu-button{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;border:0;background:#171a14;color:#eef0ea}
+}
+@media(prefers-reduced-motion:reduce){.ops-sidebar,.ops-sidebar.open,.ops-scrim{transition:none}}
+@media(max-width:700px){
+ .ops-app.has-sidebar .ops-header{flex-wrap:nowrap;padding:18px 20px;min-height:0}
+ .ops-app.has-sidebar .ops-role,.ops-app.has-sidebar .ops-header-actions>a{display:none}
+}

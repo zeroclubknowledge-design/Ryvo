@@ -51,3 +51,15 @@
   .tk-reward { grid-column: 2; justify-self: start; }
   .tk-editor-row { grid-template-columns: 1fr; }
 }
+
+/* Admin summary strip */
+.tk-metrics { margin: 8px 0 24px !important; }
+.tk-metrics .ops-metric { padding: 18px; border-radius: 20px; background: #12160f; }
+.tk-metrics .ops-metric strong { margin: 10px 0 8px; font-size: clamp(20px, 2.2vw, 28px); }
+.tk-metrics .ops-metric.is-alert { background: color-mix(in srgb, var(--ryvo-pink) 14%, #12160f); }
+.tk-metrics .ops-metric.is-alert strong { color: var(--ryvo-pink-soft, #ff9ad5); }
+.tk-admin input:not([type=checkbox]) { width: 100%; min-width: 0; min-height: 46px; padding: 12px 14px; border: 1px solid #ffffff12; border-radius: 12px; background: #1a2016; color: #f5f5f3; font: inherit; font-size: 14px; outline: none; }
+.tk-admin input:focus-visible { border-color: #e5b7ed80; }
+.tk-admin .lc-field { display: grid; gap: 7px; font-size: 12px; color: #aeb9a3; }
+.tk-admin .lc-field small { color: #7f8a75; font-size: 11px; }
+.tk-switch input { width: 18px; height: 18px; accent-color: var(--ryvo-green); }

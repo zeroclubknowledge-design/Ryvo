@@ -148,8 +148,17 @@ export function TasksAdminPanel() {
   const amount = Number(drop.credits);
   const who = (c: { ryvoUsername: string | null; email: string | null }) => `${c.ryvoUsername ? `@${c.ryvoUsername}` : "No username"}${c.email ? ` · ${c.email}` : ""}`;
 
+  const live = data.tasks.filter((t) => t.active && t.actionUrl).length;
+  const paid = data.tasks.reduce((sum, t) => sum + t.done * t.reward, 0);
+  const dropped = data.airdrops.reduce((sum, a) => sum + a.credits, 0);
   return (
     <>
+      <div className="ops-metrics tk-metrics">
+        <article className={`ops-metric${pending.length ? " is-alert" : ""}`}><span>Waiting for you</span><strong>{pending.length}</strong><small>Task claims to check</small></article>
+        <article className="ops-metric"><span>Live tasks</span><strong>{live} / {data.tasks.length}</strong><small>Shown to players</small></article>
+        <article className="ops-metric"><span>Task rewards paid</span><strong>{credits(paid)} r/</strong><small>Approved claims, all time</small></article>
+        <article className="ops-metric"><span>Recent airdrops</span><strong>{credits(dropped)} r/</strong><small>Last {data.airdrops.length || 0} sent</small></article>
+      </div>
       {error && <p className="lc-error" role="alert">{error}</p>}
       {done && <div className="ops-success" role="status"><Icon name="check" size={18} />{done}</div>}
       <section className="ops-panel tk-admin" aria-labelledby="tk-claims-title">
@@ -165,7 +174,7 @@ export function TasksAdminPanel() {
             <span className="inf-status is-pending">pending</span>
             <div className="inf-admin-actions">
               {c.proofUrl && <a className="secondary" href={c.proofUrl} target="_blank" rel="noopener noreferrer">Open link</a>}
-              <input aria-label={`Note for @${c.xUsername}`} placeholder="Note to the player (shown if rejected)" value={notes[c.id] ?? ""} onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} />
+              <input aria-label={`Note for @${c.xUsername}`} placeholder="Note if you reject (optional)" value={notes[c.id] ?? ""} onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} />
               <button className="primary" disabled={busy} onClick={() => decide(c, "approve")}>Release {credits(c.reward)} r/</button>
               <button className="secondary" disabled={busy} onClick={() => decide(c, "reject")}>Reject</button>
             </div>
