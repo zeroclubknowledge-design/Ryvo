@@ -175,3 +175,13 @@ button,a { touch-action:manipulation; }
 .auth-code-step .auth-switch { text-align: center; }
 @media (max-width: 420px) { .auth-code-boxes { gap: 7px; } .auth-code-boxes span { border-radius: 13px; } }
 @media (prefers-reduced-motion: reduce) { .auth-code-boxes span { transition: none; } .auth-code-boxes span.is-active::after { animation: none; } }
+
+/* Sign in with Phantom */
+.auth-wallet { margin-top: 18px; }
+.auth-or { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; color: #6f7470; font-size: 11px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: #2a2d29; }
+.auth-wallet-button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 15px 22px; border: 1px solid #3a3550; border-radius: 24px; background: #1a1823; color: #f2effa; font-size: 13px; font-weight: 700; transition: background .2s, border-color .2s, transform .2s; }
+.auth-wallet-button:hover:not(:disabled) { background: #221f30; border-color: #ab9ff2; transform: translateY(-1px); }
+.auth-wallet-button svg { flex-shrink: 0; border-radius: 6px; }
+.auth-wallet .error { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .auth-wallet-button { transition: none; } .auth-wallet-button:hover:not(:disabled) { transform: none; } }

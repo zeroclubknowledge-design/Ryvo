@@ -3,6 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { WalletReadyState } from "@solana/wallet-adapter-base";
+import { useWallet } from "@solana/wallet-adapter-react";
+import type { SolanaWallet, User } from "@supabase/supabase-js";
 
 import { BackLink } from "@/components/back-button";
 import { Artwork, Icon } from "@/components/collection-art";
@@ -11,7 +14,8 @@ import { passwordMatches, supabase } from "@/lib/supabase";
 
 /* Sign up and sign in. New players confirm their email with the 6-digit code
    from the "Welcome to RYVO" email. Returning players enter their password,
-   then confirm it's them with the 6-digit code from the "Welcome back" email. */
+   then confirm it's them with the 6-digit code from the "Welcome back" email.
+   Phantom players can skip both and sign in with a wallet signature instead. */
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
@@ -24,6 +28,66 @@ function friendly(e: unknown, fallback: string) {
   if (/invalid login credentials/i.test(text)) return "That email and password don’t match. Check them and try again.";
   if (/signups? not allowed|user not found/i.test(text)) return "There’s no RYVO account for that email yet. Create one to start playing.";
   return text || fallback;
+}
+
+const WALLET_STATEMENT = "Sign in to RYVO. This only proves you own this wallet. It does not send a transaction or move funds.";
+
+/** Sign in with Phantom. Uses Phantom's own "Sign in" screen (Sign In With Solana,
+ *  which shows the verified site address) when available, else a signed message. */
+function PhantomSignIn({ onUser, label }: { onUser: (user: User) => void; label: string }) {
+  const { wallets, select } = useWallet();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const phantom = wallets.find((w) => w.adapter.name === "Phantom");
+  const available = phantom && (phantom.readyState === WalletReadyState.Installed || phantom.readyState === WalletReadyState.Loadable);
+
+  async function start() {
+    setError("");
+    if (!phantom || !available) {
+      // No Phantom here: on a phone, reopen RYVO inside Phantom's browser; on a computer, get the extension.
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        window.location.href = `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`;
+      } else {
+        window.open("https://phantom.com/download", "_blank", "noopener");
+        setError("Install Phantom, refresh this page, then try again.");
+      }
+      return;
+    }
+    setBusy(true);
+    try {
+      const adapter = phantom.adapter as typeof phantom.adapter & SolanaWallet;
+      if (!adapter.connected) await adapter.connect();
+      select(adapter.name);
+      const wallet: SolanaWallet = typeof adapter.signIn === "function"
+        ? { signIn: adapter.signIn.bind(adapter) }
+        : { publicKey: adapter.publicKey!, signMessage: adapter.signMessage!.bind(adapter) };
+      const { data, error } = await supabase().auth.signInWithWeb3({
+        chain: "solana",
+        wallet,
+        statement: WALLET_STATEMENT,
+      });
+      if (error) throw error;
+      if (!data.user) throw new Error("Phantom didn’t finish signing in. Try again.");
+      onUser(data.user);
+    } catch (e) {
+      const text = e instanceof Error ? e.message : "";
+      setError(/reject|declin|cancel/i.test(text) ? "You cancelled in Phantom. Try again when you’re ready."
+        : /provider.*(disabled|not enabled)|web3.*(disabled|not enabled)|unsupported/i.test(text) ? "Wallet sign-in isn’t switched on yet. Use your email for now."
+        : text || "Phantom couldn’t sign you in. Try again.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="auth-wallet">
+      <div className="auth-or" aria-hidden="true"><span>or</span></div>
+      <button type="button" className="auth-wallet-button" disabled={busy} onClick={() => void start()}>
+        <svg viewBox="0 0 128 128" width="22" height="22" aria-hidden="true"><rect width="128" height="128" rx="30" fill="#ab9ff2" /><path fill="#fffdf8" d="M55.6 82.7c-5 7.7-13.4 17.4-24.6 17.4-5.3 0-10.4-2.2-10.4-11.7 0-24.2 33-61.6 63.6-61.6 17.4 0 24.3 12.1 24.3 25.8 0 17.6-11.4 37.7-22.8 37.7-3.6 0-5.4-2-5.4-5.1 0-.8.1-1.7.4-2.6-3.9 6.6-11.4 12.8-18.4 12.8-5.1 0-7.7-3.2-7.7-7.7 0-1.6.3-3.3 1-5Zm37.6-25.6c0 3.9 2.3 5.9 5 5.9 2.6 0 4.9-2 4.9-5.9 0-3.8-2.3-5.8-4.9-5.8-2.7 0-5 2-5 5.8Zm-14 0c0 3.9 2.3 5.9 4.9 5.9 2.7 0 5-2 5-5.9 0-3.8-2.3-5.8-5-5.8-2.6 0-4.9 2-4.9 5.8Z" /></svg>
+        <span>{busy ? "Check Phantom…" : label}</span>
+      </button>
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  );
 }
 
 /** Six boxes backed by one real input, so typing, pasting and phone code autofill all work. */
@@ -78,6 +142,8 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
   const [codeFor, setCodeFor] = useState<CodeFor | null>(null);
   const [code, setCode] = useState("");
   const [wait, setWait] = useState(0);
+  // Wallet players without a player name pick one before they play.
+  const [walletUser, setWalletUser] = useState<User | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -189,6 +255,28 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
     finally { setBusy(false); }
   }
 
+  function walletSignedIn(user: User) {
+    if (user.user_metadata?.username) { enter(); return; }
+    setWalletUser(user); setError(""); setMessage(""); setBusy(false);
+  }
+
+  async function saveWalletPlayer(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    const playerName = name.trim(), handle = username.trim().toLowerCase();
+    if (playerName.length < 2) { setError("Enter a player name of at least 2 characters."); return; }
+    if (!/^[a-z0-9_.]{3,24}$/.test(handle)) { setError("Use 3–24 lowercase letters, numbers, dots or underscores for your username."); return; }
+    setBusy(true);
+    try {
+      const { error } = await supabase().auth.updateUser({ data: { name: playerName, username: handle } });
+      if (error) throw error;
+      enter();
+    } catch (e) {
+      setError(friendly(e, "We couldn’t save your player name. Try again."));
+      setBusy(false);
+    }
+  }
+
   const welcome = codeFor === "signup";
 
   return (
@@ -210,7 +298,26 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
         </div>
       </section>
       <section className="auth-panel">
-        {codeFor ? (
+        {walletUser ? (
+          <form className="auth-code-step" onSubmit={(e) => void saveWalletPlayer(e)}>
+            <p className="eyebrow">WALLET CONNECTED</p>
+            <h1>Name your player.</h1>
+            <p className="auth-intro">This is how other players see you on every board.</p>
+            <div className="auth-fields-row">
+              <label>Player name
+                <input autoComplete="name" required minLength={2} maxLength={50} placeholder="Your player name" value={name} onChange={(e) => setName(e.target.value)} />
+              </label>
+              <label>Username
+                <input autoComplete="username" required pattern="[a-z0-9_.]{3,24}" placeholder="your.player.name" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} />
+              </label>
+            </div>
+            {error && <p className="error" role="alert">{error}</p>}
+            <button className="primary auth-submit" disabled={busy}>
+              {busy ? "Saving…" : "Start playing"}
+              <Icon name="arrow" />
+            </button>
+          </form>
+        ) : codeFor ? (
           <form className="auth-code-step" onSubmit={(e) => { e.preventDefault(); void verify(); }}>
             <p className="eyebrow">{welcome ? "ONE LAST STEP" : "WELCOME BACK, PLAYER"}</p>
             <h1>Check your email.</h1>
@@ -278,6 +385,7 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
               {busy ? "Getting you ready…" : signup ? "Create player account" : "Continue"}
               <Icon name="arrow" />
             </button>
+            <PhantomSignIn onUser={walletSignedIn} label={signup ? "Sign up with Phantom" : "Sign in with Phantom"} />
             <p className="auth-switch">
               {signup ? "Already in the game?" : "New to Ryvo?"}{" "}
               <Link href={`${signup ? "/signin" : "/signup"}?next=${encodeURIComponent(next)}`}>{signup ? "Sign in" : "Create your account"}</Link>

@@ -14,7 +14,13 @@ const theme = await readFile(new URL('ryvo-email.css', src), 'utf8');
 const layout = await readFile(new URL('layout.html', src), 'utf8');
 
 // Mobile rules: kept in <style>, never inlined.
-const responsive = `
+// RYVO's own Montserrat, served from the site, for mail apps that load web fonts
+// (Apple Mail, iOS Mail, Outlook for Mac, Samsung Mail, Thunderbird).
+const fontFace = `
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('https://www.ryvoplayers.com/fonts/Montserrat-Variable.ttf') format('truetype'); }`;
+
+const responsive = fontFace + `
 @media only screen and (max-width: 596px) {
   table.body table.container { width: 94% !important; }
   table.body th.card-body { padding: 30px 22px 26px 22px !important; }
