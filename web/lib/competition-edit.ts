@@ -7,10 +7,12 @@ export type CompetitionRules = {
   feeOptions: number[]; editFeeCredits: number; proFreeEdits: number;
   /** Free entry is always allowed; creators sponsor the prize (at least this much USDC per winner slot). */
   freeEntry?: boolean; minPrizePerWinnerMicro?: number; freeExtraDrawCredits?: number;
+  /** Typed entry fees allowed (cents), the Universal piece price multiplier and the starting credit in RYVO's free competitions. */
+  customFeeMin?: number; customFeeMax?: number; universalMultiplier?: number; joinCredits?: number;
   /** The signed-in account is an admin: launches are free and need no payment. */
   admin?: boolean;
 };
-export const DEFAULT_RULES: CompetitionRules = { feeOptions: [200, 500, 1000, 2000], editFeeCredits: 500, proFreeEdits: 3, freeEntry: true, minPrizePerWinnerMicro: 1_000_000, freeExtraDrawCredits: 100, admin: false };
+export const DEFAULT_RULES: CompetitionRules = { feeOptions: [200, 500, 1000, 2000], editFeeCredits: 500, proFreeEdits: 3, freeEntry: true, minPrizePerWinnerMicro: 1_000_000, freeExtraDrawCredits: 100, customFeeMin: 100, customFeeMax: 100_000, universalMultiplier: 2, joinCredits: 1000, admin: false };
 
 export type EditFields = { title: string; description: string; fee: number; capacity: number; winners: number };
 export type EditQuote = {

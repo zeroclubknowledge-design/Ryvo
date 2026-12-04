@@ -17,6 +17,7 @@ const dir = new URL('../../supabase/migrations/', import.meta.url);
 for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')).sort()) await db.exec(await readFile(new URL(file, dir), 'utf8'));
 // Rerunnable.
 await db.exec(await readFile(new URL('202612040025_free_competitions_offers.sql', dir), 'utf8'));
+await db.exec(await readFile(new URL('202612040026_custom_fees_credit_pieces.sql', dir), 'utf8'));
 
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [creator, ada, bola, chi, admin] = [1, 2, 3, 4, 9].map(uid);
@@ -47,7 +48,10 @@ assert.deepEqual([rules.admin, rules.freeEntry, rules.minPrizePerWinnerMicro], [
 await assert.rejects(() => prepare(creator, draft(creator, 0)), /at least 1 USDC for each of the 2 winner slots/);
 await assert.rejects(() => prepare(creator, draft(creator, 0, { prizeMicro: 1500000 })), /at least 1 USDC/);
 await assert.rejects(() => prepare(creator, draft(creator, 0, { prizeMicro: 2000001 })), /whole cents/);
-await assert.rejects(() => prepare(creator, draft(creator, 300)), /entry fee/, 'Only offered fees (or free)');
+// Custom entry fees: any whole-cent fee from $1 to $1,000.
+await assert.rejects(() => prepare(creator, draft(creator, 50)), /\$1 to \$1,000/);
+await assert.rejects(() => prepare(creator, draft(creator, 100001)), /\$1 to \$1,000/);
+assert.ok((await prepare(creator, draft(creator, 750))).amountMicro > 0, 'A $7.50 custom fee is fine');
 // Launch fee for 3 players, 2 winners, 10 pieces: $1 + $0.03 + $0.20 + $0.015 → $1.25, plus the $5 prize.
 let p = await prepare(creator, draft(creator, 0, { prizeMicro: 5000000 }));
 assert.deepEqual([p.amountMicro, p.prizeMicro], [6250000, 5000000]);
@@ -178,4 +182,85 @@ r = await comp(admin, 'delete', { competitionId: free, refund: false });
 assert.deepEqual([r.players, Number(r.sponsorRefundMicro)], [0, 5000000]);
 await assert.rejects(() => board(ada, 'state', { competitionId: free }), /unavailable/);
 
-console.log('Free competitions, admin launches, sponsored prizes, deletes and piece offers: all checks passed.');
+
+// --- 0026: custom fees in edits, starting credit, RYVO Credit → Universal pieces ---
+const ed = await prepare(creator, draft(creator, 500)); await settle(ed);
+await edit(creator, 'apply', { competitionId: ed.competitionId, fee: 1234 });
+assert.equal((await def(ed.competitionId)).definition.fee, 1234);
+await assert.rejects(() => edit(creator, 'apply', { competitionId: ed.competitionId, fee: 99 }), /\$1 to \$1,000/);
+
+// Admin free competitions give each player 1,000 r/ (or the amount the admin sets).
+const [dee, eve] = [5, 6].map(uid);
+for (const [id, name] of [[dee, 'dee'], [eve, 'eve']]) await db.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)', [id, `${name}@example.invalid`, JSON.stringify({ username: name })]);
+const gift1 = `custom-${crypto.randomUUID()}`;
+await comp(admin, 'launch', { competitionId: gift1, draft: draft(admin, 0) });
+assert.equal(Number((await def(gift1)).definition.joinCredits), 1000);
+const deeBefore = await credits(dee);
+assert.equal(Number((await comp(dee, 'join-free', { competitionId: gift1 })).credits), 1000);
+assert.equal(await credits(dee), deeBefore + 1000);
+await comp(dee, 'join-free', { competitionId: gift1 });
+assert.equal(await credits(dee), deeBefore + 1000, 'Given once');
+const gift2 = `custom-${crypto.randomUUID()}`;
+await comp(admin, 'launch', { competitionId: gift2, draft: draft(admin, 0, { joinCredits: 2500 }) });
+assert.equal(Number((await comp(eve, 'join-free', { competitionId: gift2 })).credits), 2500);
+// A creator's free competition gives no credit (the creator sponsors the prize instead).
+const cf = await prepare(creator, draft(creator, 0, { prizeMicro: 2000000, joinCredits: 5000 })); await settle(cf);
+assert.equal(Number((await def(cf.competitionId)).definition.joinCredits), 0);
+assert.equal(Number((await comp(eve, 'join-free', { competitionId: cf.competitionId })).credits), 0);
+
+// Sealed Universal pieces for RYVO Credit, priced by the registration fee: $7.50, 10 pieces → 750 r/ × 2 = 1,500 r/.
+await db.query(`update public.competitions set created_at=now()-interval '2 days'`); // stay under five launches a day
+await assert.rejects(() => comp(ada, 'settings', { universalMultiplier: 3 }), /Administrator access required/);
+assert.equal(Number((await comp(admin, 'settings', { universalMultiplier: 2 })).universalMultiplier), 2);
+const shop = await prepare(creator, { ...draft(creator, 750), capacity: 2, winners: 1 }); await settle(shop);
+const sid = shop.competitionId;
+await settle(await enter(dee, sid));
+s = await board(dee, 'state', { competitionId: sid });
+assert.deepEqual([Number(s.universalPrice), s.sealed], [1500, 0]);
+const wildBefore = s.universal;
+await db.query('update public.wallets set credits=3000 where user_id=$1', [dee]);
+await assert.rejects(() => board(dee, 'buy-universal', { competitionId: sid, requestId: crypto.randomUUID(), expectedPrice: 1000 }), /price changed/);
+const rq = crypto.randomUUID();
+assert.equal((await board(dee, 'buy-universal', { competitionId: sid, requestId: rq, expectedPrice: 1500 })).status, 'bought');
+await board(dee, 'buy-universal', { competitionId: sid, requestId: rq });
+assert.equal(await credits(dee), 1500, 'A retried request charges once');
+s = await board(dee, 'state', { competitionId: sid });
+assert.deepEqual([s.sealed, s.universal], [1, wildBefore], 'Sealed, not a wildcard');
+// It stays on this board: not in the wallet list, not sellable, not usable elsewhere.
+let ds = await uni(dee, 'state');
+assert.deepEqual([ds.pieces.length, ds.boardPieces[0].count], [wildBefore, 1]);
+const bound = (await db.query(`select id from public.ryvo_universal_entitlements where user_id=$1 and competition_id=$2`, [dee, sid])).rows[0].id;
+await assert.rejects(() => uni(dee, 'offer', { id: bound, to: 'eve', price: 500 }), /already listed or offered/);
+await assert.rejects(() => board(dee, 'buy-universal', { competitionId: gift1, requestId: crypto.randomUUID() }), /Free competitions/);
+// Can't unlock before the round is live; never more sealed pieces than missing slots.
+await assert.rejects(() => board(dee, 'unlock', { competitionId: sid, requestId: crypto.randomUUID() }), /Draws open/);
+await db.query('update public.wallets set credits=100000 where user_id=$1', [dee]);
+for (let i = 0; i < 9; i++) await board(dee, 'buy-universal', { competitionId: sid, requestId: crypto.randomUUID() });
+await assert.rejects(() => board(dee, 'buy-universal', { competitionId: sid, requestId: crypto.randomUUID() }), /hold 10 sealed pieces for your 10 missing slots/);
+// Live: each unlock takes a random copy from the remaining supply.
+await settle(await enter(eve, sid));
+assert.equal((await def(sid)).definition.status, 'active');
+const got = [];
+for (let i = 0; i < 10; i++) got.push((await board(dee, 'unlock', { competitionId: sid, requestId: crypto.randomUUID() })).piece);
+s = await board(dee, 'state', { competitionId: sid });
+assert.equal(s.sealed, 0);
+assert.deepEqual([...s.pieces].sort(), [...got].sort());
+assert.equal(s.remaining, 20 - 10, 'Unlocks use the shared supply');
+assert.ok(new Set(got).size >= 2, 'Not the same piece every time');
+await assert.rejects(() => board(dee, 'unlock', { competitionId: sid, requestId: crypto.randomUUID() }), /no sealed pieces/);
+// The picker is uniform: across 20,000 picks from 10 values every value lands near 2,000.
+const counts = (await db.query(`select v, count(*)::int n from (select public.ryvo_secure_below(10) v from generate_series(1,20000)) q group by v order by v`)).rows;
+assert.equal(counts.length, 10);
+for (const r of counts) assert.ok(r.n > 1750 && r.n < 2250, `value ${r.v}: ${r.n}`);
+// When nothing is left, an unlock gives the credit back.
+const tiny = await prepare(creator, { ...draft(creator, 750), capacity: 2, winners: 1 }); await settle(tiny);
+await settle(await enter(dee, tiny.competitionId));
+await board(dee, 'buy-universal', { competitionId: tiny.competitionId, requestId: crypto.randomUUID() });
+await settle(await enter(eve, tiny.competitionId));
+await db.query('select public.ryvo_board_supply_ready($1)', [tiny.competitionId]);
+await db.query('update public.ryvo_board_supply set remaining=0 where competition_id=$1', [tiny.competitionId]);
+const beforeRefund = await credits(dee);
+assert.equal((await board(dee, 'unlock', { competitionId: tiny.competitionId, requestId: crypto.randomUUID() })).status, 'refunded');
+assert.equal(await credits(dee), beforeRefund + 1500);
+
+console.log('Free competitions, admin launches, custom fees, sponsored prizes, deletes, piece offers, starting credit and sealed pieces: all checks passed.');

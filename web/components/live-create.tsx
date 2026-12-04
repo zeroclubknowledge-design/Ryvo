@@ -28,6 +28,7 @@ type Mine = { id: string; definition: Competition; created_at: string };
 /* An unfinished launch is saved per account, so leaving the app never loses it. */
 type Draft = {
   step: number; title: string; story: string; total: number; capacity: number; winners: number; fee: number; prizePerWinner?: string;
+  customFee?: string; joinCredits?: string;
   artworkPath: string | null; coverPath: string | null; competitionId: string; savedAt: number;
 };
 const DRAFT_TTL = 7 * 24 * 60 * 60 * 1000;
@@ -80,7 +81,17 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   const rules = useCompetitionRules(user?.id);
   const admin = !!rules.admin;
   const FEES = rules.feeOptions;
-  const fee = feePick === 0 || FEES.includes(feePick) ? feePick : FEES[Math.floor((FEES.length - 1) / 2)];
+  // Or type any fee from $1 to $1,000.
+  const [customText, setCustomText] = useState(saved?.customFee ?? "");
+  const [custom, setCustom] = useState(!!saved?.customFee);
+  const minFee = rules.customFeeMin ?? 100, maxFee = rules.customFeeMax ?? 100_000;
+  const customValid = /^\d{1,4}(\.\d{0,2})?$/.test(customText.trim());
+  const customCents = customValid ? Math.round(Number(customText.trim()) * 100) : 0;
+  const customOk = customCents >= minFee && customCents <= maxFee;
+  const fee = custom ? customCents : feePick === 0 || FEES.includes(feePick) ? feePick : FEES[Math.floor((FEES.length - 1) / 2)];
+  // RYVO's free competitions hand every player starting credit (1,000 r/ by default).
+  const [joinText, setJoinText] = useState(saved?.joinCredits ?? String(rules.joinCredits ?? 1000));
+  const joinCredits = Number(joinText) || 0;
   // The USDC prize per winner slot: a creator's free competition needs one (they sponsor it),
   // a paid one can add a bonus, and an admin can reward winners without paying anything.
   const [prizeText, setPrizeText] = useState(saved?.prizePerWinner ?? "");
@@ -112,9 +123,9 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     if (!user) return;
     if (done) { clearDraft(user.id); return; }
     if (!artwork && !title && !story) return;
-    const draft: Draft = { step, title, story, total, capacity, winners, fee, prizePerWinner: prizeText, artworkPath: artwork?.path ?? null, coverPath: cover?.path ?? null, competitionId, savedAt: Date.now() };
+    const draft: Draft = { step, title, story, total, capacity, winners, fee, prizePerWinner: prizeText, customFee: custom ? customText : "", joinCredits: joinText, artworkPath: artwork?.path ?? null, coverPath: cover?.path ?? null, competitionId, savedAt: Date.now() };
     try { localStorage.setItem(draftKey(user.id), JSON.stringify(draft)); } catch { /* storage full or blocked */ }
-  }, [user, done, step, title, story, total, capacity, winners, fee, prizeText, artwork, cover, competitionId]);
+  }, [user, done, step, title, story, total, capacity, winners, fee, prizeText, custom, customText, joinText, artwork, cover, competitionId]);
 
   const projected = fee * capacity;
   const feeParts = launchFeeBreakdown(capacity, winners, total);
@@ -160,6 +171,8 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     if (step === 1 && !rulesValid) {
       return setError(capacity < 2 || capacity > 10000 ? "Enter 2 to 10,000 players." : `Enter 1 to ${capacity.toLocaleString()} winner slots.`);
     }
+    if (step === 1 && custom && !customOk) return setError(`Type an entry fee from ${money(minFee)} to ${money(maxFee)}, or pick Free.`);
+    if (step === 1 && admin && fee === 0 && joinCredits > 100_000) return setError("Give each player up to 100,000 r/.");
     if (step === 1 && !prizeValid) return setError("Enter the prize per winner in USDC, like 5 or 2.50.");
     if (step === 1 && needsSponsor && perWinner < minPerWinner) {
       return setError(`Free competitions need a prize you sponsor: at least ${money(minPerWinner)} for each winner slot.`);
@@ -168,7 +181,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   }
 
   const draft: LaunchDraft | null = artwork
-    ? { title: title.trim(), description: story.trim(), artist, fee, capacity, winners, creatorShare: CREATOR_SHARE, total, artworkPath: artwork.path, coverPath: (cover ?? artwork).path, prizeMicro: sponsorPool * 10000 }
+    ? { title: title.trim(), description: story.trim(), artist, fee, capacity, winners, creatorShare: CREATOR_SHARE, total, artworkPath: artwork.path, coverPath: (cover ?? artwork).path, prizeMicro: sponsorPool * 10000, ...(admin && fee === 0 ? { joinCredits } : {}) }
     : null;
 
   async function launch() {
@@ -278,9 +291,25 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
               <fieldset className="lc-choice">
                 <legend>Entry fee</legend>
                 {[0, ...FEES].map((v) => (
-                  <label key={v} className={fee === v ? "is-on" : ""}><input type="radio" name="fee" checked={fee === v} onChange={() => setFee(v)} /><b>{v ? money(v) : "Free"}</b><span>{v ? `${(v * 10).toLocaleString()} r/` : "No entry fee"}</span></label>
+                  <label key={v} className={!custom && fee === v ? "is-on" : ""}><input type="radio" name="fee" checked={!custom && fee === v} onChange={() => { setCustom(false); setFee(v); }} /><b>{v ? money(v) : "Free"}</b><span>{v ? `${(v * 10).toLocaleString()} r/` : "No entry fee"}</span></label>
                 ))}
+                <label className={custom ? "is-on" : ""}><input type="radio" name="fee" checked={custom} onChange={() => setCustom(true)} /><b>Custom</b><span>{custom && customOk ? `${(customCents * 10).toLocaleString()} r/` : "Your price"}</span></label>
               </fieldset>
+              {custom && (
+                <label className="lc-field">Your entry fee
+                  <span className="lc-money-input"><i aria-hidden="true">$</i><input type="text" inputMode="decimal" autoComplete="off" maxLength={7} autoFocus
+                    placeholder={`${(minFee / 100).toFixed(2)} – ${(maxFee / 100).toLocaleString()}`} value={customText}
+                    onChange={(e) => setCustomText(e.target.value.replace(/[^\d.]/g, ""))} aria-invalid={customText !== "" && !customOk} /><small>USDC</small></span>
+                  <small>{customOk ? `Players pay ${money(customCents)} and get ${(customCents * 10).toLocaleString()} r/ to collect pieces.` : `Any amount from ${money(minFee)} to ${money(maxFee)}.`}</small>
+                </label>
+              )}
+              {admin && fee === 0 && (
+                <label className="lc-field">Starting credit for each player
+                  <span className="lc-money-input"><input type="text" inputMode="numeric" autoComplete="off" maxLength={6} value={joinText}
+                    onChange={(e) => setJoinText(e.target.value.replace(/\D/g, ""))} aria-invalid={joinCredits > 100_000} style={{ paddingLeft: 16 }} /><small>r/</small></span>
+                  <small>{joinCredits > 0 ? `Every player who joins gets ${joinCredits.toLocaleString()} r/ to buy the pieces they need${capacity > 0 ? ` · up to ${(joinCredits * capacity).toLocaleString()} r/ for ${capacity.toLocaleString()} players` : ""}.` : "Players get no starting credit."}</small>
+                </label>
+              )}
               <label className="lc-field">
                 {admin ? "Reward per winner · optional" : needsSponsor ? "Prize per winner · you sponsor it" : "Bonus prize per winner · optional"}
                 <span className="lc-money-input"><i aria-hidden="true">$</i><input type="text" inputMode="decimal" autoComplete="off" maxLength={8}
@@ -310,6 +339,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
               <p className="lc-hint">{admin ? "As an admin you launch without a launch fee. Players can join straight away." : "Players can join as soon as your payment is confirmed."}</p>
               <dl className="lc-summary">
                 <div><dt>Entry fee</dt><dd>{fee ? <>{money(fee)} <small>· {(fee * 10).toLocaleString()} r/ issued</small></> : <>Free <small>· first {total} draws free</small></>}</dd></div>
+                {admin && fee === 0 && <div><dt>Starting credit</dt><dd>{joinCredits.toLocaleString()} r/ <small>· each player</small></dd></div>}
                 <div><dt>Players · winners</dt><dd>{capacity.toLocaleString()} · {winners.toLocaleString()}</dd></div>
                 {fee > 0 && <div><dt>Projected entries</dt><dd>{money(projected)}</dd></div>}
                 <div><dt>Prize pool{fee > 0 ? ` · ${split.winners}% of entries` : ""}{sponsorPool > 0 ? (fee > 0 ? " + bonus" : admin ? " · RYVO reward" : " · sponsored") : ""}</dt><dd>{money(prize)}{winners > 0 && prize > 0 && <small> · {money(Math.floor(prize / winners))} each</small>}</dd></div>

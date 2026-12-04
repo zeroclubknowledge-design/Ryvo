@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { RyvoSelect } from "@/components/ryvo-select";
@@ -15,7 +16,7 @@ import { UniversalPiece3D } from "@/components/universal-piece-3d";
 type Piece = { id: string; source: string; expiresAt: string; listingId: string | null; offerId?: string | null };
 type Offer = { id: string; price: number; note: string | null; expiresAt: string; createdAt: string; from?: string; to?: string; pieceId?: string };
 type FromBoard = { competitionId: string; title: string; uniquePieces: number; universal: number };
-type UniversalState = { pieces: Piece[]; tokenBatch?: number; tokenMicro: number; credits?: number; competitions: { id: string; title: string }[]; fromBoards?: FromBoard[]; offersIn?: Offer[]; offersOut?: Offer[] };
+type UniversalState = { pieces: Piece[]; tokenBatch?: number; tokenMicro: number; credits?: number; competitions: { id: string; title: string }[]; fromBoards?: FromBoard[]; offersIn?: Offer[]; offersOut?: Offer[]; boardPieces?: { competitionId: string; title: string; count: number }[] };
 type Listing = { id: string; price: number; mine: boolean; listedAt: string };
 
 async function call<T>(action: string, payload: Record<string, unknown> = {}) {
@@ -149,14 +150,14 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
 
       {!state ? (
         <div className="up-card"><p className="up-muted">{error || "Loading your pieces…"}</p></div>
-      ) : state.pieces.length === 0 ? (
+      ) : state.pieces.length === 0 && !state.boardPieces?.length ? (
         <div className="up-card up-empty"><UniversalPiece3D size={56} /><p className="up-muted">You have no Universal pieces right now. You get one when you join, more from referrals, and 1 for every 2 pieces on a board you don’t finish.</p></div>
       ) : (
         <div className="up-card">
           <div className="up-count">
             <UniversalPiece3D size={56} />
             <div><b>{free.length} available{listed.length ? ` · ${listed.length} listed` : ""}{offersOut.length ? ` · ${offersOut.length} offered` : ""}</b>
-              <span>{next ? `Next expires in ${daysLeft(next.expiresAt)} day${daysLeft(next.expiresAt) === 1 ? "" : "s"}` : "All your pieces are listed or offered"}</span></div>
+              <span>{next ? `Next expires in ${daysLeft(next.expiresAt)} day${daysLeft(next.expiresAt) === 1 ? "" : "s"}` : listed.length || offersOut.length ? "All your pieces are listed or offered" : "Sealed pieces open on their own board"}</span></div>
           </div>
 
           {next && !pending && !listing && !sending && (
@@ -240,6 +241,9 @@ export function UniversalPieces({ signedIn, onChanged }: { signedIn: boolean; on
               ))}
             </ul>
           )}
+          {state.boardPieces?.map((b) => (
+            <p key={b.competitionId} className="up-muted">{b.count} sealed {b.count === 1 ? "piece" : "pieces"} for {b.title} · <Link href={`/board/${b.competitionId}`}>unlock on that board</Link></p>
+          ))}
           {state.fromBoards?.filter((b) => b.universal > 0).map((b) => (
             <p key={b.competitionId} className="up-muted">{b.title} ended before your board was complete: your {b.uniquePieces} pieces became {b.universal} Universal {b.universal === 1 ? "piece" : "pieces"}.</p>
           ))}

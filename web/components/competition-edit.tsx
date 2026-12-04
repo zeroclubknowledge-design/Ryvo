@@ -16,7 +16,11 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
   const ref = useRef<HTMLDialogElement>(null);
   const [title, setTitle] = useState(c.title);
   const [story, setStory] = useState(c.description ?? "");
-  const [fee, setFee] = useState(c.fee);
+  const [feePick, setFee] = useState(c.fee);
+  const [custom, setCustom] = useState(false);
+  const [customText, setCustomText] = useState("");
+  const customCents = /^\d{1,4}(\.\d{0,2})?$/.test(customText.trim()) ? Math.round(Number(customText.trim()) * 100) : 0;
+  const fee = custom ? customCents : feePick;
   const [capacityText, setCapacityText] = useState(String(c.capacity));
   const [winnersText, setWinnersText] = useState(String(c.winners));
   const [result, setResult] = useState<{ key: string; quote?: EditQuote; error?: string } | null>(null);
@@ -32,6 +36,7 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
   const localError =
     fields.title.length < 3 ? "Use a title of at least 3 characters." :
     fields.description.length < 20 ? "Use a story of at least 20 characters." :
+    custom && (customCents < 100 || customCents > 100_000) ? "Type an entry fee from $1 to $1,000, or pick Free." :
     capacity < 2 || capacity > 10000 ? "Enter 2 to 10,000 players." :
     winners < 1 || winners > capacity ? `Enter 1 to ${capacity.toLocaleString()} winner slots.` : "";
 
@@ -85,9 +90,16 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
             <fieldset className="lc-choice ce-fees">
               <legend>Entry fee</legend>
               {fees.map((v) => (
-                <label key={v} className={fee === v ? "is-on" : ""}><input type="radio" name="ce-fee" checked={fee === v} onChange={() => setFee(v)} /><b>{v ? money(v) : "Free"}</b><span>{v ? `${(v * 10).toLocaleString()} r/` : "No entry fee"}</span></label>
+                <label key={v} className={!custom && fee === v ? "is-on" : ""}><input type="radio" name="ce-fee" checked={!custom && fee === v} onChange={() => { setCustom(false); setFee(v); }} /><b>{v ? money(v) : "Free"}</b><span>{v ? `${(v * 10).toLocaleString()} r/` : "No entry fee"}</span></label>
               ))}
+              <label className={custom ? "is-on" : ""}><input type="radio" name="ce-fee" checked={custom} onChange={() => setCustom(true)} /><b>Custom</b><span>Your price</span></label>
             </fieldset>
+            {custom && (
+              <label className="lc-field">Your entry fee
+                <span className="lc-money-input"><i aria-hidden="true">$</i><input type="text" inputMode="decimal" autoComplete="off" maxLength={7} autoFocus placeholder="1.00 – 1,000" value={customText}
+                  onChange={(e) => setCustomText(e.target.value.replace(/[^\d.]/g, ""))} /><small>USDC</small></span>
+              </label>
+            )}
             <div className="lc-pair">
               <label className="lc-field">Players<input inputMode="numeric" maxLength={5} value={capacityText} onChange={(e) => setCapacityText(e.target.value.replace(/\D/g, ""))} /></label>
               <label className="lc-field">Winner slots<input inputMode="numeric" maxLength={5} value={winnersText} onChange={(e) => setWinnersText(e.target.value.replace(/\D/g, ""))} /></label>

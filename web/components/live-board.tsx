@@ -21,6 +21,8 @@ type BoardState = {
   joined: boolean; live: boolean; ended: boolean; status: string; endsAt: string | null;
   pieces: number[]; draws: number; price: number; credits: number; remaining: number; universal: number;
   free?: boolean; freeDrawsLeft?: number;
+  /** RYVO Credit price of a sealed Universal piece here (null when entry is free) and how many you hold. */
+  universalPrice?: number | null; sealed?: number;
   finish: { place: number; winner: boolean; completedAt: string } | null; leaders: Leader[];
   settlement?: { uniquePieces: number; universal: number } | null;
 };
@@ -42,7 +44,9 @@ const daysLeft = (endsAt: string | null) => (endsAt ? Math.max(0, Math.ceil((new
 export function LiveBoard({ competition: c, user, registered, onChanged }: { competition: Competition; user: User | null; registered: boolean; onChanged: () => void }) {
   const [state, setState] = useState<BoardState | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"" | "draw" | "universal">("");
+  const [busy, setBusy] = useState<"" | "draw" | "universal" | "buy" | "unlock">("");
+  const [confirmBuy, setConfirmBuy] = useState(false);
+  const [note, setNote] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
   const [reveal, setReveal] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
@@ -89,6 +93,27 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
     try {
       const r = await play<{ piece: number }>("use-universal", { competitionId: c.id, piece: selected, requestId: crypto.randomUUID() });
       setReveal(r.piece); refresh(); onChanged();
+    } catch (e) { setError(e instanceof Error ? e.message : "That didn’t go through."); }
+    finally { setBusy(""); }
+  }
+
+  // RYVO Credit → a sealed piece. Which piece it is gets decided only when it's unlocked.
+  async function buySealed() {
+    if (!state?.universalPrice) return;
+    setBusy("buy"); setError(""); setNote(""); setReveal(null);
+    try {
+      await play("buy-universal", { competitionId: c.id, requestId: crypto.randomUUID(), expectedPrice: state.universalPrice });
+      setConfirmBuy(false); setNote(state.live ? "Sealed piece bought. Unlock it to see what you got." : "Sealed piece bought. You can unlock it when the round goes live."); refresh(); onChanged();
+    } catch (e) { setError(e instanceof Error ? e.message : "That didn’t go through. Nothing was charged."); setConfirmBuy(false); }
+    finally { setBusy(""); }
+  }
+  async function unlock() {
+    setBusy("unlock"); setError(""); setNote(""); setReveal(null);
+    try {
+      const r = await play<{ piece?: number; status?: string; credits?: number }>("unlock", { competitionId: c.id, requestId: crypto.randomUUID() });
+      if (r.status === "refunded") setNote(`Every piece here has been drawn, so ${credit(r.credits ?? 0)} went back to your RYVO Credit.`);
+      else if (typeof r.piece === "number") { setReveal(r.piece); setSelected(r.piece); }
+      refresh(); onChanged();
     } catch (e) { setError(e instanceof Error ? e.message : "That didn’t go through."); }
     finally { setBusy(""); }
   }
@@ -201,6 +226,35 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
         </div>
         {error && <p className="error" role="alert">{error}</p>}
       </section>
+
+      {state && state.universalPrice != null && !state.finish && !state.ended && (
+        <section className="universal-reveal-card live-sealed-card" aria-live="polite" aria-labelledby="live-sealed-title">
+          <div className="universal-reveal-symbol"><UniversalPiece3D size={40} /></div>
+          <div>
+            <h2 id="live-sealed-title">Unlock a piece with RYVO Credit.</h2>
+            <p>Each sealed piece costs {credit(state.universalPrice)}, set by this competition’s entry fee. It opens as a random copy from what’s left: a piece you’re missing or a duplicate, and no one can tell which until it opens. Or wait for other players here to list their duplicates.</p>
+            <span className="universal-reveal-count">{state.sealed ?? 0} sealed {state.sealed === 1 ? "piece" : "pieces"} · {credit(state.credits)} RYVO Credit</span>
+          </div>
+          <div className="piece-draw-actions">
+            {confirmBuy ? (
+              <span className="up-buy-confirm">
+                <button className="lc-ghost" disabled={!!busy} onClick={() => setConfirmBuy(false)}>Cancel</button>
+                <button className="primary" disabled={!!busy} onClick={() => void buySealed()}>{busy === "buy" ? "Buying…" : `Pay ${credit(state.universalPrice)}`}</button>
+              </span>
+            ) : (
+              <button className="secondary" disabled={!!busy || state.credits < state.universalPrice} onClick={() => { setConfirmBuy(true); setNote(""); }}>
+                {state.credits < state.universalPrice ? `You need ${credit(state.universalPrice)}` : `Buy a sealed piece · ${credit(state.universalPrice)}`}
+              </button>
+            )}
+            {(state.sealed ?? 0) > 0 && (
+              <button className="primary" disabled={!!busy || !state.live} onClick={() => void unlock()}>
+                {busy === "unlock" ? "Unlocking…" : state.live ? `Unlock a sealed piece (${state.sealed})` : "Unlocks open when the round goes live"}{!busy && state.live && <Icon name="arrow" />}
+              </button>
+            )}
+          </div>
+          {note && <p className="up-done" role="status">{note}</p>}
+        </section>
+      )}
 
       {state && state.leaders.length > 0 && (
         <section className="board-community live-leaders" aria-labelledby="live-leaders-title">

@@ -113,7 +113,7 @@ export function EconomyPanel() {
             <input type="text" inputMode="decimal" value={usdValue} onChange={(e) => { setSaved(false); setUsdText(e.target.value.replace(/[^\d.]/g, "")); }} />
             <small>What Ryvo pays when a player sells a piece back.</small>
           </label>
-          <label className="lc-field">Token demand target (not used now: 10 pieces always make 1 token)
+          <label className="lc-field econ-target"><span className="econ-one-line">Token demand target (not used now: 10 pieces always make 1 token)</span>
             <input type="text" inputMode="numeric" value={targetValue} onChange={(e) => { setSaved(false); setTargetText(e.target.value.replace(/\D/g, "")); }} />
             <small>Up to this many a day, 1 piece = 1 RYVO. Above it, the rate falls (target ÷ conversions, never below 0.1).</small>
           </label>

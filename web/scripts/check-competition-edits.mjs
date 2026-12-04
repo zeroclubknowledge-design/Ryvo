@@ -64,7 +64,7 @@ assert.equal(await usdc(creator), 70000, 'The cheaper launch fee comes back to t
 await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 500, capacity: 5, title: 'Delta at dawn' }), /Nothing has changed/);
 
 // Bad values are refused.
-await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 300 }), /entry fees on offer/);
+await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 50 }), /\$1 to \$1,000/);
 await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, winners: 9 }), /Winner slots/);
 await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, title: 'No' }), /3 to 70/);
 
@@ -113,7 +113,7 @@ await assert.rejects(() => edit(admin, 'settings', { feeOptions: [] }), /1 to 8 
 await assert.rejects(() => edit(admin, 'settings', { feeOptions: [50] }), /between \$1 and \$100/);
 const saved = await edit(admin, 'settings', { feeOptions: [500, 100, 200, 200], editFeeCredits: 1500, proFreeEdits: 2 });
 assert.deepEqual([saved.feeOptions, saved.editFeeCredits, saved.proFreeEdits], [[100, 200, 500], 1500, 2]);
-await assert.rejects(() => prepareLaunch(creator, 1000), /entry fee/, 'A fee the admin removed');
+assert.ok((await prepareLaunch(creator, 1000)).amountMicro > 0, 'Quick picks only: any fee from $1 to $1,000 can be typed');
 const cheap = await launch(creator, 100, 10, 1);
 assert.equal((await def(cheap)).fee, 100);
 assert.equal((await edit(creator, 'quote', { competitionId: cheap, title: 'Small delta' })).creditFee, 1500);

@@ -335,3 +335,7 @@
 @media (max-width: 600px) {
  .creator-page > .page-heading .subheading { font-size: clamp(9px, 2.65vw, 15px); letter-spacing: -.02em; }
 }
+/* Sealed Universal pieces bought with RYVO Credit. */
+.live-sealed-card { margin-top: 16px; background: #1f1a2b; }
+.live-sealed-card .up-done { grid-column: 1 / -1; }
+.live-sealed-card .piece-draw-actions { display: grid; gap: 8px; }

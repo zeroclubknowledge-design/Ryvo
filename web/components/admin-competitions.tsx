@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Icon } from "@/components/collection-art";
-import { deleteCompetition } from "@/lib/competition-pay";
+import { deleteCompetition, setUniversalMultiplier } from "@/lib/competition-pay";
+import { useCompetitionRules } from "@/lib/competition-edit";
 import { entryLabel, money } from "@/lib/demo";
 import type { OpsData } from "@/lib/operations";
 
@@ -22,6 +23,21 @@ export function AdminCompetitions({ rows, busy, run }: { rows: Row[]; busy: bool
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  const [savedAt, setSavedAt] = useState("");
+  const rules = useCompetitionRules(savedAt);
+  const [multText, setMultText] = useState<string | null>(null);
+  const mult = multText ?? String(rules.universalMultiplier ?? 2);
+  const multValue = Number(mult);
+  const multOk = /^\d{1,2}(\.\d{1,2})?$/.test(mult) && multValue >= 1 && multValue <= 10;
+  const [multBusy, setMultBusy] = useState(false);
+
+  async function saveMultiplier() {
+    if (!multOk) return;
+    setMultBusy(true); setError(""); setDone("");
+    try { await setUniversalMultiplier(multValue); setMultText(null); setSavedAt(String(Date.now())); setDone(`Sealed Universal pieces now cost the entry credit ÷ pieces × ${multValue}.`); }
+    catch (e) { setError(e instanceof Error ? e.message : "The price wasn’t saved."); }
+    finally { setMultBusy(false); }
+  }
 
   const deleted = (r: Row) => r.definition.status === "deleted";
   const visible = rows
@@ -55,6 +71,16 @@ export function AdminCompetitions({ rows, busy, run }: { rows: Row[]; busy: bool
         ))}
       </div>
       <p className="ops-context">Admins launch from the Create page without a launch fee, and can make entry free and reward the winners. Hiding a competition keeps it intact. Deleting removes it for good: open checkouts close, listings are cancelled, paid entries are refunded to players’ RYVO Wallets and any unwon sponsored prize goes back to the creator.</p>
+      <section className="ops-panel ops-universal-price" aria-labelledby="ops-up-title">
+        <div>
+          <h2 id="ops-up-title">Universal pieces for RYVO Credit</h2>
+          <p className="ops-context">In paid competitions, players can buy a sealed piece that opens as a random copy from what’s left. Price = the entry’s RYVO Credit ÷ pieces × this multiplier. Example: a $10 entry with 20 pieces gives 10,000 r/ ÷ 20 = 500 r/, × {multOk ? multValue : "?"} = {multOk ? Math.ceil(500 * multValue).toLocaleString() : "—"} r/.</p>
+        </div>
+        <div className="ops-form ops-inline-form">
+          <label>Multiplier · 1 to 10<input inputMode="decimal" maxLength={5} value={mult} onChange={(e) => setMultText(e.target.value.replace(/[^\d.]/g, ""))} aria-invalid={!multOk} /></label>
+          <button className="primary" disabled={!multOk || multBusy || multValue === rules.universalMultiplier} onClick={() => void saveMultiplier()}>{multBusy ? "Saving…" : "Save price"}</button>
+        </div>
+      </section>
       {done && <div className="ops-success" role="status"><Icon name="check" size={18} />{done}<button aria-label="Dismiss update" onClick={() => setDone("")}>×</button></div>}
 
       {confirm && (
