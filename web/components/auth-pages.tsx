@@ -18,6 +18,8 @@ import { passwordMatches, supabase } from "@/lib/supabase";
    Phantom players can skip both and sign in with a wallet signature instead. */
 
 const CODE_LENGTH = 6;
+// Supabase can be set to send longer codes (up to 8 digits); accept those too.
+const CODE_MAX = 8;
 const RESEND_SECONDS = 60;
 type CodeFor = "signup" | "email";
 
@@ -90,11 +92,16 @@ function PhantomSignIn({ onUser, label }: { onUser: (user: User) => void; label:
   );
 }
 
-/** Six boxes backed by one real input, so typing, pasting and phone code autofill all work. */
+/** Six boxes backed by one real input, so typing, pasting and phone code autofill all work.
+ *  Pasting or autofilling a whole code submits at once; typing waits a moment at
+ *  six digits in case the code is longer, and grows to eight boxes if needed. */
 function CodeBoxes({ value, onChange, onComplete, disabled }: { value: string; onChange: (v: string) => void; onComplete: (v: string) => void; disabled: boolean }) {
   const input = useRef<HTMLInputElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [focused, setFocused] = useState(false);
   useEffect(() => { input.current?.focus(); }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const boxes = value.length > CODE_LENGTH ? CODE_MAX : CODE_LENGTH;
   return (
     <div className={`auth-code${focused ? " is-focused" : ""}`} onClick={() => input.current?.focus()}>
       <input
@@ -104,21 +111,24 @@ function CodeBoxes({ value, onChange, onComplete, disabled }: { value: string; o
         inputMode="numeric"
         autoComplete="one-time-code"
         pattern="[0-9]*"
-        maxLength={CODE_LENGTH}
-        aria-label={`${CODE_LENGTH}-digit code`}
+        maxLength={CODE_MAX}
+        aria-label="Code from your email"
         disabled={disabled}
         value={value}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onChange={(e) => {
-          const next = e.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH);
+          const next = e.target.value.replace(/\D/g, "").slice(0, CODE_MAX);
+          const pasted = next.length - value.length > 1;
           onChange(next);
-          if (next.length === CODE_LENGTH) onComplete(next);
+          clearTimeout(timer.current);
+          if (next.length === CODE_MAX || (pasted && next.length >= CODE_LENGTH)) onComplete(next);
+          else if (next.length === CODE_LENGTH) timer.current = setTimeout(() => onComplete(next), 900);
         }}
       />
-      <div className="auth-code-boxes" aria-hidden="true">
-        {Array.from({ length: CODE_LENGTH }, (_, i) => (
-          <span key={i} className={`${value[i] ? "is-filled" : ""}${focused && i === Math.min(value.length, CODE_LENGTH - 1) ? " is-active" : ""}`}>{value[i] ?? ""}</span>
+      <div className="auth-code-boxes" aria-hidden="true" style={{ "--code-boxes": boxes } as React.CSSProperties}>
+        {Array.from({ length: boxes }, (_, i) => (
+          <span key={i} className={`${value[i] ? "is-filled" : ""}${focused && i === Math.min(value.length, boxes - 1) ? " is-active" : ""}`}>{value[i] ?? ""}</span>
         ))}
       </div>
     </div>
@@ -232,11 +242,20 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
   }
 
   async function verify(token = code) {
-    if (!codeFor || token.length !== CODE_LENGTH || busy) return;
+    if (!codeFor || token.length < CODE_LENGTH || busy) return;
     setBusy(true); setError(""); setMessage("");
     try {
       const { error } = await supabase().auth.verifyOtp({ email: address, token, type: codeFor });
-      if (error) throw error;
+      if (error) {
+        // Some mail apps open the "Confirm with one tap" link to scan it, which confirms
+        // the account but uses up the code. If the account is confirmed, just sign in.
+        if (codeFor === "signup" && password) {
+          const signedIn = await supabase().auth.signInWithPassword({ email: address, password });
+          if (!signedIn.error) { enter(); return; }
+        }
+        console.warn("RYVO code check failed:", error.message);
+        throw error;
+      }
       enter();
     } catch (e) {
       setError(friendly(e, "That code didn’t work. Try again."));
@@ -322,12 +341,12 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
             <p className="eyebrow">{welcome ? "ONE LAST STEP" : "WELCOME BACK, PLAYER"}</p>
             <h1>Check your email.</h1>
             <p className="auth-intro">
-              We sent a {CODE_LENGTH}-digit code to <b className="auth-code-email">{address}</b>. Enter it here to {welcome ? "activate your player account" : "finish signing in"}.
+              We sent a code to <b className="auth-code-email">{address}</b>. Enter it here to {welcome ? "activate your player account" : "finish signing in"}.
             </p>
             <CodeBoxes value={code} onChange={(v) => { setCode(v); setError(""); }} onComplete={(v) => void verify(v)} disabled={busy} />
             {message && <p className="auth-confirmation" role="status">{message}</p>}
             {error && <p className="error" role="alert">{error}</p>}
-            <button className="primary auth-submit" disabled={busy || code.length !== CODE_LENGTH}>
+            <button className="primary auth-submit" disabled={busy || code.length < CODE_LENGTH}>
               {busy ? "Checking…" : welcome ? "Activate my account" : "Sign in & play"}
               <Icon name="arrow" />
             </button>
