@@ -67,13 +67,17 @@ function PhantomSignIn({ onUser, label }: { onUser: (user: User) => void; label:
         chain: "solana",
         wallet,
         statement: WALLET_STATEMENT,
+        // Sign for the site itself (no path or ?next=), which is what Supabase's
+        // allowed site addresses list matches against.
+        options: { url: window.location.origin },
       });
       if (error) throw error;
       if (!data.user) throw new Error("Phantom didn’t finish signing in. Try again.");
       onUser(data.user);
     } catch (e) {
       const text = e instanceof Error ? e.message : "";
-      setError(/reject|declin|cancel/i.test(text) ? "You cancelled in Phantom. Try again when you’re ready."
+      setError(/uri which is not allowed|signed for another app/i.test(text) ? "Wallet sign-in isn’t set up for this address yet. Use your email for now."
+        : /reject|declin|cancel/i.test(text) ? "You cancelled in Phantom. Try again when you’re ready."
         : /provider.*(disabled|not enabled)|web3.*(disabled|not enabled)|unsupported/i.test(text) ? "Wallet sign-in isn’t switched on yet. Use your email for now."
         : text || "Phantom couldn’t sign you in. Try again.");
       setBusy(false);
