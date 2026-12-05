@@ -26,9 +26,12 @@ export function ShareCompetition({ competition: c, user, waiting = false }: { co
   // Before the competition has its short name, the username-first /j/ link still works.
   const slug = (c as Competition & { slug?: string }).slug;
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-  const link = !origin ? "" : username
+  const page = !origin ? "" : username
     ? (slug && /^[a-z0-9]{2,50}$/.test(slug) ? `${origin}/${slug}/${encodeURIComponent(username)}` : `${origin}/j/${encodeURIComponent(username)}/${encodeURIComponent(c.id)}`)
     : `${origin}/collection/${encodeURIComponent(c.id)}`;
+  // WhatsApp, X and Telegram keep the preview of a link they've seen before. Adding the
+  // seats left makes a new link whenever a seat fills, so the preview shows the live count.
+  const link = page && `${page}?seats=${left}`;
   const text = `Join me on RYVO: "${c.title}" 🧩\n\n${left.toLocaleString()} of ${c.capacity.toLocaleString()} seats left · ${money(c.prize)} prize pool. The battle starts when every seat is filled 👇`;
   const full = `${text}\n${link}`;
   const encoded = encodeURIComponent(full);
@@ -57,7 +60,7 @@ export function ShareCompetition({ competition: c, user, waiting = false }: { co
       <i className="share-comp-bar" aria-hidden><i style={{ width: `${Math.min(100, (c.joined / Math.max(1, c.capacity)) * 100)}%` }} /></i>
       {username && <p className="share-comp-earn"><b>Your link · @{username}</b>Earn {rate}% of what every friend pays when they join RYVO through it.</p>}
       <div className="share-comp-link">
-        <input readOnly aria-label={username ? "Your competition link" : "Competition link"} value={link.replace(/^https?:\/\/(www\.)?/, "")} />
+        <input readOnly aria-label={username ? "Your competition link" : "Competition link"} value={page.replace(/^https?:\/\/(www\.)?/, "")} />
         <button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>
       </div>
       <div className="share-comp-actions">

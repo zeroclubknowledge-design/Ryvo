@@ -12,10 +12,11 @@ export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://ryvoplayers.co
 
 type Found = Competition & { slug?: string };
 
-/** A published competition, by id or by its short name. Cached for a few minutes. */
+/** A published competition, by id or by its short name. Cached for seconds only,
+    so a preview shows the seats left right now. */
 export async function findCompetition(by: "id" | "slug", value: string): Promise<Found | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("seconds");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return null;
   const filter = by === "id" ? `id=eq.${encodeURIComponent(value)}` : `definition->>slug=eq.${encodeURIComponent(value)}`;
@@ -44,12 +45,17 @@ function artworkImage(c: Found) {
 export function competitionMetadata(c: Found | null, link: string, sharer?: string): Metadata {
   if (!c) return { title: "RYVO competition", openGraph: { title: "RYVO competition", url: link, siteName: "RYVO", images: [`${SITE}/icon-512.png`] } };
   const left = Math.max(0, c.capacity - c.joined);
-  const title = `${c.title} · RYVO`;
-  const description = `${left > 0 ? `${left.toLocaleString("en-US")} of ${c.capacity.toLocaleString("en-US")} seats left` : "Every seat is filled"} · ${money(c.prize)} prize pool. Collect every piece, complete the board and win USDC.${sharer ? ` Join @${sharer} on RYVO.` : ""}`;
+  const sponsor = Math.floor(Number((c as Found & { sponsorMicro?: number }).sponsorMicro ?? 0) / 10000);
+  // The stored pool includes a sponsored prize from the first join on; add it before that.
+  const prize = c.joined === 0 ? c.prize + sponsor : c.prize;
+  // The seats left go in the title too: it's the line every app shows in full.
+  const title = left > 0 ? `${c.title} · ${left.toLocaleString("en-US")} of ${c.capacity.toLocaleString("en-US")} seats left` : `${c.title} · RYVO`;
+  const description = `${left > 0 ? `${left.toLocaleString("en-US")} of ${c.capacity.toLocaleString("en-US")} seats left` : "Every seat is filled"} · ${money(prize)} prize pool. Collect every piece, complete the board and win USDC.${sharer ? ` Join @${sharer} on RYVO.` : ""}`;
   const image = { url: artworkImage(c), width: 828, alt: `${c.title}, the artwork for this RYVO competition` };
   return {
     title, description,
-    openGraph: { type: "website", siteName: "RYVO", url: link, title, description, images: [image] },
+    // Same ?seats= as the shared link: apps that key their saved preview on og:url see a new one per seat count.
+    openGraph: { type: "website", siteName: "RYVO", url: left > 0 ? `${link}?seats=${left}` : link, title, description, images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
