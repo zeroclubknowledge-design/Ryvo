@@ -9,7 +9,7 @@ import type { User } from "@supabase/supabase-js";
 
 import { BackIconLink, BackLink } from "@/components/back-button";
 import { Artwork, Icon } from "@/components/collection-art";
-import { CollectionViewSwitch } from "@/components/collection-view-switch";
+import { CollectionTopBar } from "@/components/collection-view-switch";
 import { CollectionOpening } from "@/components/collection-opening";
 import { WalletPage } from "@/components/wallet-page";
 import { PlayerCommunity, PlayerNotificationBell, FollowingUpdates } from "@/components/player-community";
@@ -293,10 +293,9 @@ export function LiveRyvoApp({
               boardView && detail ? (
                 <LiveBoard key={`${detail.id}:${user?.id ?? "guest"}`} competition={detail} user={user} marketView={marketView} registered={Boolean(state?.boards[detail.id])} onChanged={() => setRetry(value => value + 1)} />
               ) : <>
-                <BackLink href="/explore" ariaLabel="Back to explore" />
+                {detail ? <CollectionTopBar id={detail.id} view="collectible" backHref="/explore" backLabel="Back to explore" /> : <BackLink href="/explore" ariaLabel="Back to explore" />}
                 {detail ? (
                   <section className="live-collection">
-                    <CollectionViewSwitch id={detail.id} view="collectible"/>
                     <div className="live-collection-art">
                       <Artwork theme={detail.theme} />
                     </div>

@@ -10,7 +10,7 @@ import { BackLink } from "@/components/back-button";
 import { PieceExchange } from "@/components/piece-exchange";
 import { BoardMarket } from "@/components/board-market";
 import { Artwork, Icon } from "@/components/collection-art";
-import { CollectionViewSwitch } from "@/components/collection-view-switch";
+import { CollectionTopBar } from "@/components/collection-view-switch";
 import { JoinCompetition } from "@/components/join-competition";
 import { ShareCompetition } from "@/components/share-competition";
 import { fragmentLayout, money, type Competition } from "@/lib/demo";
@@ -130,15 +130,15 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
     );
   }
 
-  if(marketView)return <div className="dedicated-board-page live-board"><BackLink href={`/board/${c.id}`} ariaLabel="Back to My Board"/><CollectionViewSwitch id={c.id} view="marketplace"/><header className="board-page-title"><div><h1>Marketplace</h1><p>{c.title} · trade pieces with players in this competition.</p></div></header><PieceExchange competition={c} revision={revision} onChanged={()=>{refresh();onChanged()}}/><BoardMarket competitionId={c.id} counts={counts} revision={revision} onChanged={()=>{refresh();onChanged()}}/></div>;
+  if(marketView)return <div className="dedicated-board-page live-board"><CollectionTopBar id={c.id} view="marketplace" backHref={`/board/${c.id}`} backLabel="Back to My Board"/><header className="board-page-title"><div><h1>Marketplace</h1><p>{c.title} · trade pieces with players in this competition.</p></div></header><PieceExchange competition={c} revision={revision} onChanged={()=>{refresh();onChanged()}}/><BoardMarket competitionId={c.id} counts={counts} revision={revision} onChanged={()=>{refresh();onChanged()}}/></div>;
 
   // Universal pieces you can open here: the ones bought for this board, then any others you hold.
   const unlockable = (state?.sealed ?? 0) + (state?.universal ?? 0);
 
   return (
     <div className="dedicated-board-page live-board">
-      <nav className="collection-breadcrumb" aria-label="Breadcrumb"><BackLink href="/boards" ariaLabel="Back to my boards" /><span>/</span><Link href={`/collection/${c.id}`}>{c.title}</Link><span>/</span><b>Your board</b></nav>
-      <div className="collection-page-heading"><div className="collection-series"><span className="live-dot" /> YOUR GAME BOARD</div><CollectionViewSwitch id={c.id} view="board" /></div>
+      <CollectionTopBar id={c.id} view="board" backHref="/boards" backLabel="Back to my boards" />
+      <div className="collection-page-heading"><div className="collection-series"><span className="live-dot" /> YOUR GAME BOARD</div></div>
       <header className="board-page-title">
         <div><h1><AnimatedGameTitle text={c.title}/><span>.</span></h1><p>Collect every piece. Be among the first {c.winners.toLocaleString()} to finish to win.</p></div>
         <span className={`board-lifecycle ${state?.status ?? c.status}`}><i />{state?.ended ? "Round ended" : state?.live ? "Competition live" : "Registration open"}</span>
