@@ -87,4 +87,19 @@
 .board-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:22px}.board-art-card{display:block;min-width:0;overflow:hidden;border-radius:28px;background:#111510;color:#f5f5f3;text-decoration:none}.board-art-image{position:relative;aspect-ratio:4/3;overflow:hidden}.board-art-image>.artwork{position:absolute;inset:0}.board-art-status{position:absolute;top:16px;left:16px;padding:9px 13px;border-radius:999px;background:#090d0bcc;backdrop-filter:blur(12px);font-size:11px;color:#f5f5f3}.board-art-copy{padding:22px}.board-art-copy h2{font-size:22px;line-height:1.3;margin:0;overflow-wrap:anywhere}.board-art-copy p{font-size:13px;color:#a8aaa4;margin:10px 0 20px}.board-art-progress{height:6px;border-radius:999px;background:#ffffff10;overflow:hidden}.board-art-progress i{display:block;height:100%;background:var(--ryvo-green);border-radius:inherit}.board-art-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}.board-art-footer>b{font-size:12px;font-weight:500;color:#a8aaa4}.board-art-footer .pill-link{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 17px}.competition-title-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}.competition-edit-action{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:13px 19px;border:0;border-radius:999px;background:var(--ryvo-pink-soft,#e5b7ed);color:#241329;font:700 13px var(--font-ryvo),sans-serif;white-space:nowrap}.board-page-title{flex-wrap:wrap}.animated-game-title{position:relative;display:inline-block;isolation:isolate}.game-title-highlight{position:absolute;inset:0;color:var(--ryvo-pink-soft,#e5b7ed);pointer-events:none;clip-path:inset(0 100% 0 0);animation:game-title-sweep 3.2s ease-in-out infinite}@keyframes game-title-sweep{0%,10%{clip-path:inset(0 100% 0 0)}45%,60%{clip-path:inset(0 0 0 0);color:var(--ryvo-green)}90%,100%{clip-path:inset(0 0 0 100%)}}
 @media(prefers-reduced-motion:reduce){.game-title-highlight{animation:none;clip-path:inset(0)}}
 
-.board-art-link{display:block;color:inherit;text-decoration:none}.board-art-edit{padding:0 22px 22px}.board-art-edit .competition-edit-action{width:100%}
+.board-art-link{display:block;color:inherit;text-decoration:none}.board-art-edit{padding:0 22px 22px}.board-art-edit .competition-edit-action{width:auto}
+
+/* Keep the edit action secondary to the competition name. */
+.competition-title-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;margin:6px 0 18px}
+.live-collection .competition-title-row h1,.app-shell .live-board .board-page-title h1{margin:0;font-size:clamp(36px,6vw,56px);font-weight:800;line-height:1.08;letter-spacing:-.04em;color:#f5f5f3;overflow-wrap:anywhere}
+.competition-title-row+p{margin:0 0 28px;max-width:68ch;font-size:15px;line-height:1.75;color:#b9bdb5}
+.competition-edit-action{position:relative;min-height:36px;gap:6px;padding:8px 12px;font-size:12px;line-height:20px;flex-shrink:0}
+.competition-edit-action svg{width:14px;height:14px}.competition-edit-action:after{content:"";position:absolute;inset:-4px 0;border-radius:inherit}
+.competition-title-row>.competition-edit-action{margin-top:4px}
+.app-shell .live-board .board-page-title:has(>.competition-edit-action){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px}
+.live-board .board-page-title:has(>.competition-edit-action)>div{display:contents}
+.live-board .board-page-title:has(>.competition-edit-action) h1{grid-column:1;grid-row:1}
+.live-board .board-page-title:has(>.competition-edit-action)>div>p{grid-column:1/-1;grid-row:2;font-size:15px;line-height:1.75;color:#b9bdb5}
+.live-board .board-page-title:has(>.competition-edit-action)>.competition-edit-action{grid-column:2;grid-row:1;margin-top:4px}
+.live-board .board-page-title:has(>.competition-edit-action)>.board-lifecycle{grid-column:1/-1;grid-row:3;justify-self:start}
+.board-art-copy h2{font-size:26px;font-weight:800;line-height:1.2}
