@@ -14,12 +14,17 @@ export type CompetitionRules = {
 };
 export const DEFAULT_RULES: CompetitionRules = { feeOptions: [200, 500, 1000, 2000], editFeeCredits: 500, proFreeEdits: 3, freeEntry: true, minPrizePerWinnerMicro: 1_000_000, freeExtraDrawCredits: 100, customFeeMin: 100, customFeeMax: 100_000, universalMultiplier: 2, joinCredits: 1000, admin: false };
 
-export type EditFields = { title: string; description: string; fee: number; capacity: number; winners: number };
+/** Before anyone joins every field can change. After that only the title, story and (until the draws start) artwork. */
+export type EditFields = { title: string; description: string; fee?: number; capacity?: number; winners?: number; artworkPath?: string; coverPath?: string };
 export type EditQuote = {
   allowed: boolean; reason: string | null; pro: boolean; freeLeft: number; proFreeEdits: number;
   creditFee: number; credits: number; walletMicro: number;
   oldLaunchMicro: number; newLaunchMicro: number; deltaMicro: number; prize: number; changed: boolean; feeOptions: number[];
   official?: boolean; sponsorMicro?: number;
+  /** Players have joined: the entry fee, players and winner slots can't change. */
+  locked?: boolean;
+  /** The draws have started: the artwork can't change either. */
+  artLocked?: boolean;
   status?: "saved";
 };
 

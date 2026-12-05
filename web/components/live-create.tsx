@@ -17,12 +17,8 @@ import { CREATOR_SHARE, launchFeeBreakdown } from "@/lib/launch-fee";
 import { shortAddress } from "@/lib/solana-config";
 import { supabase } from "@/lib/supabase";
 import { useCompetitionRules } from "@/lib/competition-edit";
-import { CompetitionEditSheet } from "@/components/competition-edit";
+import { ART_MAX_BYTES as MAX_BYTES, ART_TYPES as TYPES, CompetitionEditSheet, UploadTile, type ArtImage as Image } from "@/components/competition-edit";
 
-const MAX_BYTES = 8 * 1024 * 1024;
-const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-
-type Image = { path: string; preview: string };
 type Mine = { id: string; definition: Competition; created_at: string };
 
 /* An unfinished launch is saved per account, so leaving the app never loses it. */
@@ -444,7 +440,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
           <div className="lc-mine-rows">
             {mine.map((row) => {
               const { id, definition: c } = row;
-              const editable = c.status === "open" && c.joined === 0;
+              const editable = c.status === "open" || c.status === "active";
               return (
                 <div key={id} className="lc-mine-item">
                   <Link className="lc-mine-row" href={`/collection/${id}`}>
@@ -468,21 +464,6 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
         />
       )}
     </>
-  );
-}
-
-function UploadTile({ label, note, image, busy, disabled, onFile }: { label: string; note: string; image: Image | null; busy: boolean; disabled: boolean; onFile: (f: File | undefined) => void }) {
-  return (
-    <label className={`lc-upload${image ? " has-image" : ""}${busy ? " is-busy" : ""}`}>
-      {image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image.preview} alt="" />
-      ) : (
-        <span className="lc-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-      )}
-      <span className="lc-upload-copy"><b>{busy ? "Uploading…" : image ? `Change ${label.split(" ")[0].toLowerCase()}` : label}</b><small>{note}</small></span>
-      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled} aria-label={`Upload ${label}`} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
-    </label>
   );
 }
 

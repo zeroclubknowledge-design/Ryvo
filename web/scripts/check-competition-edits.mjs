@@ -1,5 +1,5 @@
 // Runs every migration in PGlite and checks creator edits: the lock once a
-// player pays, the RYVO PRO free edits, the RYVO Credit edit fee, the launch
+// player pays (rules only; words and artwork stay editable), the RYVO PRO free edits, the RYVO Credit edit fee, the launch
 // fee difference, the admin's entry-fee options and the old-price guard.
 import { PGlite } from '@electric-sql/pglite';
 import { readFile, readdir } from 'node:fs/promises';
@@ -82,13 +82,32 @@ assert.equal((await db.query('select status from public.ryvo_competition_payment
 assert.equal((await settle(pending)).status, 'refund_due', 'Paid the old $5 after the price became $2');
 assert.equal((await def(comp)).joined, 0);
 
-// Once a player pays the current price, the competition is locked.
+// Once a player pays the current price, the rules are locked; the title, story and artwork are not.
 const paid = await enter(bola, comp);
 assert.equal(Number(paid.amountMicro), 2000000);
 assert.equal((await settle(paid)).status, 'paid');
 q = await edit(creator, 'quote', { competitionId: comp, fee: 500 });
-assert.equal(q.allowed, false); assert.match(q.reason, /already (paid to )?joined?/);
-await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 500 }), /already (paid to )?joined?/);
+assert.equal(q.allowed, false); assert.match(q.reason, /entry fee, players and winner slots are locked/); assert.equal(q.locked, true);
+await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, fee: 500 }), /are locked/);
+await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, capacity: 20 }), /are locked/);
+const before = await def(comp);
+const newArt = `${creator}/${crypto.randomUUID()}.png`;
+q = await edit(creator, 'quote', { competitionId: comp, title: 'Delta at Dusk', description: 'The same river delta, now at dusk, in ten pieces for ten players.', artworkPath: newArt });
+assert.deepEqual([q.allowed, q.changed, q.locked, q.artLocked, q.prize], [true, true, true, false, before.prize]);
+r = await edit(creator, 'apply', { competitionId: comp, title: 'Delta at Dusk', description: 'The same river delta, now at dusk, in ten pieces for ten players.', artworkPath: newArt });
+assert.equal(r.status, 'saved');
+const after = await def(comp);
+assert.deepEqual([after.title, after.theme, after.artworkKey, after.coverKey], ['Delta at Dusk', `art:${newArt}`, newArt, newArt], 'A new artwork also becomes the cover unless one is given');
+assert.deepEqual([after.fee, after.capacity, after.winners, after.prize, after.joined, after.launchFeeMicro], [before.fee, before.capacity, before.winners, before.prize, before.joined, before.launchFeeMicro], 'Rules, prize and seats untouched');
+await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, artworkPath: `${ada}/${crypto.randomUUID()}.png` }), /Upload the artwork again/);
+// Once the draws start, the artwork is locked too; the words can still change.
+await db.query(`update public.competitions set definition=definition||'{"status":"active"}'::jsonb where id=$1`, [comp]);
+q = await edit(creator, 'quote', { competitionId: comp, artworkPath: `${creator}/${crypto.randomUUID()}.png` });
+assert.equal(q.allowed, false); assert.match(q.reason, /artwork is locked/);
+r = await edit(creator, 'apply', { competitionId: comp, title: 'Delta, Live' });
+assert.equal((await def(comp)).title, 'Delta, Live');
+await db.query(`update public.competitions set definition=definition||'{"status":"ended"}'::jsonb where id=$1`, [comp]);
+await assert.rejects(() => edit(creator, 'apply', { competitionId: comp, title: 'Delta, Over' }), /has ended/);
 
 // RYVO PRO: three free edits per competition, then the normal fee.
 const pp = await service('select public.ryvo_pro_prepare($1,$2,$3) as data', [pro, 'pro.desk', b58()]);

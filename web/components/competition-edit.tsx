@@ -3,13 +3,39 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { storedArtworkUrl } from "@/components/collection-art";
 import { competitionEdit, competitionRules, type EditFields, type EditQuote } from "@/lib/competition-edit";
 import { money, type Competition } from "@/lib/demo";
+import { supabase } from "@/lib/supabase";
+
+export const ART_MAX_BYTES = 8 * 1024 * 1024;
+export const ART_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export type ArtImage = { path: string; preview: string };
+
+/** Puts an image in the creator's own folder of the competition-art bucket. */
+async function uploadArt(file: File): Promise<ArtImage> {
+  const ext = ART_TYPES[file.type];
+  if (!ext) throw Error("Use a JPG, PNG or WebP image.");
+  if (file.size > ART_MAX_BYTES) throw Error("Images can be up to 8 MB.");
+  const { data } = await supabase().auth.getUser();
+  if (!data.user) throw Error("Sign in again to upload artwork.");
+  const path = `${data.user.id}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase().storage.from("competition-art").upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw Error("That image could not be uploaded. Check your connection and try again.");
+  return { path, preview: URL.createObjectURL(file) };
+}
+
+const storedPath = (key?: string) => key && /^[0-9a-f-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(key) ? { path: key, preview: storedArtworkUrl(key) } : null;
 
 const usd = (micro: number) => `$${(Math.abs(micro) / 1e6).toFixed(2)}`;
 const credit = (n: number) => `${n.toLocaleString()} r/`;
 
-/** Edit a competition you created, until the first player pays. */
+/**
+ * Edit a competition you created. Until the first player joins, everything can
+ * change. After that the entry fee, players and winner slots are locked so
+ * everyone plays by the same rules; the title, story and artwork stay editable
+ * (the artwork until the draws start).
+ */
 export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, onSaved }: {
   id: string; competition: Competition & { description?: string }; feeOptions: number[]; onClose: () => void; onSaved: () => void;
 }) {
@@ -27,15 +53,30 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState<EditQuote | null>(null);
+  const [artwork, setArtwork] = useState<ArtImage | null>(null);
+  const [cover, setCover] = useState<ArtImage | null>(null);
+  const [uploading, setUploading] = useState<"" | "artwork" | "cover">("");
+  const [uploadError, setUploadError] = useState("");
+  const currentArt = storedPath(c.artworkKey);
+  const currentCover = storedPath(c.coverKey) ?? currentArt;
 
   const capacity = Number(capacityText) || 0;
   const winners = Number(winnersText) || 0;
-  const fields: EditFields = { title: title.trim(), description: story.trim(), fee, capacity, winners };
+  // The server is the judge; these only decide which fields to show before the first quote.
+  const locked = result?.quote?.locked ?? (c.status !== "open" || c.joined > 0);
+  const artLocked = result?.quote?.artLocked ?? c.status !== "open";
+  const fields: EditFields = {
+    title: title.trim(), description: story.trim(),
+    ...(locked ? {} : { fee, capacity, winners }),
+    ...(artwork ? { artworkPath: artwork.path } : {}),
+    ...(cover ? { coverPath: cover.path } : {}),
+  };
   const key = JSON.stringify(fields);
   const fees = Array.from(new Set([0, ...feeOptions, c.fee])).sort((a, b) => a - b);
   const localError =
     fields.title.length < 3 ? "Use a title of at least 3 characters." :
     fields.description.length < 20 ? "Use a story of at least 20 characters." :
+    locked ? "" :
     custom && (customCents < 100 || customCents > 100_000) ? "Type an entry fee from $1 to $1,000, or pick Free." :
     capacity < 2 || capacity > 10000 ? "Enter 2 to 10,000 players." :
     winners < 1 || winners > capacity ? `Enter 1 to ${capacity.toLocaleString()} winner slots.` : "";
@@ -60,7 +101,15 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
   const current = result?.key === key ? result : null;
   const q = current?.quote;
   const short = q && q.allowed && q.changed && (q.creditFee > q.credits ? "credits" : q.deltaMicro > q.walletMicro ? "wallet" : "");
-  const canSave = !localError && !!q && q.allowed && q.changed && !short && !saving;
+  const canSave = !localError && !!q && q.allowed && q.changed && !short && !saving && !uploading;
+
+  async function pick(file: File | undefined, kind: "artwork" | "cover") {
+    if (!file) return;
+    setUploadError(""); setUploading(kind);
+    try { const image = await uploadArt(file); if (kind === "artwork") setArtwork(image); else setCover(image); }
+    catch (e) { setUploadError(e instanceof Error ? e.message : "That image could not be uploaded."); }
+    finally { setUploading(""); }
+  }
 
   async function save() {
     if (!q || !canSave) return;
@@ -84,9 +133,25 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
           </>
         ) : (
           <>
-            <p className="ce-intro">You can edit until the first player joins. After that, the details are locked so everyone plays by the same rules.</p>
+            <p className="ce-intro">{!locked ? "You can change everything until the first player joins. After that, the entry fee, players and winner slots are locked so everyone plays by the same rules."
+              : artLocked ? "The draws have started, so only the title and story can change."
+              : "Players have joined, so the entry fee, players and winner slots are locked. You can still change the title, story and artwork."}</p>
             <label className="lc-field">Title<input maxLength={70} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
             <label className="lc-field">Story<textarea maxLength={1200} value={story} onChange={(e) => setStory(e.target.value)} /></label>
+            {!artLocked && (
+              <div className="lc-uploads">
+                <UploadTile label="Artwork" note="Split into the pieces players collect" image={artwork ?? currentArt} busy={uploading === "artwork"} onFile={(f) => void pick(f, "artwork")} disabled={!!uploading || saving} />
+                <UploadTile label="Cover · optional" note="Shown on competition cards. Defaults to your artwork." image={cover ?? artwork ?? currentCover} busy={uploading === "cover"} onFile={(f) => void pick(f, "cover")} disabled={!!uploading || saving} />
+              </div>
+            )}
+            {uploadError && <p className="lc-error" role="alert">{uploadError}</p>}
+            {locked ? (
+              <div className="ce-locked" aria-label="Locked rules">
+                <span><small>Entry</small>{c.fee ? money(c.fee) : "Free"}</span>
+                <span><small>Players</small>{c.capacity.toLocaleString()}</span>
+                <span><small>Winner slots</small>{c.winners.toLocaleString()}</span>
+              </div>
+            ) : (<>
             <fieldset className="lc-choice ce-fees">
               <legend>Entry fee</legend>
               {fees.map((v) => (
@@ -104,6 +169,7 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
               <label className="lc-field">Players<input inputMode="numeric" maxLength={5} value={capacityText} onChange={(e) => setCapacityText(e.target.value.replace(/\D/g, ""))} /></label>
               <label className="lc-field">Winner slots<input inputMode="numeric" maxLength={5} value={winnersText} onChange={(e) => setWinnersText(e.target.value.replace(/\D/g, ""))} /></label>
             </div>
+            </>)}
 
             <div className="ce-cost" aria-live="polite">
               {localError ? <p className="ce-warn">{localError}</p>
@@ -120,7 +186,7 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
                         <small>{q.deltaMicro < 0 ? `${usd(q.deltaMicro)} goes back to your RYVO Wallet` : `${usd(q.deltaMicro)} more from your RYVO Wallet · you have ${usd(q.walletMicro)}`}</small>
                       </>
                     )}
-                    <div><span>New prize pool</span><b>{money(q.prize)}</b></div>
+                    {!locked && <div><span>New prize pool</span><b>{money(q.prize)}</b></div>}
                     {short === "credits" && <p className="ce-warn">You need {credit(q.creditFee - q.credits)} more RYVO Credit. <Link href="/wallet">Swap USDC for credit</Link></p>}
                     {short === "wallet" && <p className="ce-warn">Add {usd(q.deltaMicro - q.walletMicro)} to your RYVO Wallet first. <Link href="/wallet">Open wallet</Link></p>}
                     {!q.pro && !q.official && <p className="ce-muted">Edits are free with <Link href="/pro">RYVO PRO</Link>.</p>}
@@ -136,6 +202,21 @@ export function CompetitionEditSheet({ id, competition: c, feeOptions, onClose, 
         )}
       </div>
     </dialog>
+  );
+}
+
+export function UploadTile({ label, note, image, busy, disabled, onFile }: { label: string; note: string; image: ArtImage | null; busy: boolean; disabled: boolean; onFile: (f: File | undefined) => void }) {
+  return (
+    <label className={`lc-upload${image ? " has-image" : ""}${busy ? " is-busy" : ""}`}>
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image.preview} alt="" />
+      ) : (
+        <span className="lc-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+      )}
+      <span className="lc-upload-copy"><b>{busy ? "Uploading…" : image ? `Change ${label.split(" ")[0].toLowerCase()}` : label}</b><small>{note}</small></span>
+      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled} aria-label={`Upload ${label}`} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+    </label>
   );
 }
 
