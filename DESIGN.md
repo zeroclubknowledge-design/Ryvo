@@ -274,3 +274,8 @@ Players upload their own banner: cropped from the centre to 1600×600 JPEG, stor
 - Every competition has a short name made from its title (`definition->>'slug'`, e.g. "The Fisherman" → `thefisherman`), unique and fixed at creation so shared links survive edits. Duplicates get a number (`thefisherman2`); names of app pages are never used.
 - `ryvoplayers.com/<competition>/<username>` (`web/app/[slug]/[username]`) opens the competition with the sharer's referral code. The share box uses it for signed-in players; `/j/<username>/<competition id>` remains as a fallback.
 - Database: `supabase/migrations/202612030023_competition_slugs.sql`, tested by `npm run test:competition-slugs`.
+
+
+## Board library and visible editing
+
+Boards use full artwork cards with a 4:3 cover, title, lifecycle label, unique-piece progress and a View board pill. Duplicate copies do not inflate completion. Build the library from entries intersected with the published catalog; deleted/unpublished competitions never produce fallback cards. Refresh the board library while visible and on returning focus. Collection and board headings expose a pink Edit competition action to the creator or admin, opening the existing quoted edit sheet for title and description edits. Keep all database permissions and edit fees in place. Boards and competition headings have a repeating pink/green text reveal; reduced motion uses a static accent, with no page resizing or entrance scaling.

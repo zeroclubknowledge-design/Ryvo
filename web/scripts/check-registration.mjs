@@ -8,7 +8,7 @@ import ts from 'typescript';
 const require = createRequire(import.meta.url);
 async function load(file, mocks) {
   const source = await readFile(new URL(file, import.meta.url), 'utf8');
-  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const loadedModule = { exports: {} };
   vm.runInNewContext(code, { module: loadedModule, exports: loadedModule.exports, require: name => name in mocks ? mocks[name] : require(name), Request, Response, Buffer, process, console, Set, Map }, { filename: file });
   return loadedModule.exports;
@@ -49,9 +49,9 @@ assert.equal((await recover('entry')).status, 'none', 'Other accounts cannot unl
 
 let entryError = null;
 const tables = {
-  competitions: [], wallets: null, wallet_entries: [],
+  competitions: [{definition:{id:'paid',title:'Visible artwork',theme:'explorer',total:12,status:'open'},creator_id:actor},{definition:{id:'paid-empty',title:'Empty board',theme:'bloom',total:10,status:'open'},creator_id:actor}], wallets: null, wallet_entries: [],
   player_boards: [{ competition_id: 'unpaid', pieces: [0, 1] }, { competition_id: 'paid', pieces: [2] }],
-  competition_entries: [{ competition_id: 'paid' }, { competition_id: 'paid-empty' }], token_program: null,
+  competition_entries: [{ competition_id: 'paid' }, { competition_id: 'paid-empty' }, {competition_id:'deleted'}], token_program: null,
 };
 const db = { from(name) {
   const query = {
@@ -61,6 +61,8 @@ const db = { from(name) {
 }, rpc: async () => ({ data: null, error: null }) };
 const { loadLiveData } = await load('../lib/live-data.ts', { '@/lib/supabase': { supabase: () => db } });
 const loaded = await loadLiveData({ id: actor });
+assert.equal(loaded.competitions[0].creatorId,actor,'Creator identity is available to the edit control');
+assert.equal(Object.hasOwn(loaded.state.boards,'deleted'),false,'Deleted or unpublished competitions leave no board card');
 assert.equal(Object.hasOwn(loaded.state.boards, 'unpaid'), false, 'An orphan board is not a paid registration');
 assert.deepEqual(Array.from(loaded.state.boards.paid), [2]);
 assert.deepEqual(Array.from(loaded.state.boards['paid-empty']), [], 'A paid registration opens an empty board');
@@ -68,3 +70,23 @@ assert.equal(Object.keys((await loadLiveData(null)).state.boards).length, 0);
 entryError = { message: 'Unavailable' };
 await assert.rejects(() => loadLiveData({ id: actor }), /load the latest game data/, 'An unavailable payment check must never fall back to unpaid board records');
 console.log('Registration checks passed: launch/entry isolation, recovery ownership, refunds, paid-only boards and fail-closed loading.');
+
+const React=require('react');
+const {renderToStaticMarkup}=require('react-dom/server');
+const {BoardGallery}=await load('../components/board-gallery.tsx',{
+  '@/components/competition-edit-action':{CompetitionEditAction:()=>null},
+  'next/link':{__esModule:true,default:({children,...props})=>React.createElement('a',props,children)},
+  '@/components/collection-art':{Artwork:({theme})=>React.createElement('img',{src:theme,alt:'Competition artwork'}),Icon:()=>null},
+});
+const markup=renderToStaticMarkup(React.createElement(BoardGallery,{catalog:loaded.competitions,boards:{paid:[2,2,3],deleted:[0]}}));
+assert.match(markup,/src="explorer"/,'Board cards render the competition artwork');
+assert.match(markup,/2 \/ 12 unique pieces/,'Duplicates do not inflate board completion');
+assert.doesNotMatch(markup,/board\/deleted|Your competition/,'Unknown competitions do not render fallback cards');
+console.log('Board gallery checks passed: artwork, unique progress, creator identity and deleted competition filtering.');
+
+const {CompetitionEditAction}=await load('../components/competition-edit-action.tsx',{
+  '@/lib/competition-edit':{useCompetitionRules:()=>({admin:false,feeOptions:[200,500]})},
+  '@/components/competition-edit':{CompetitionEditSheet:()=>null},
+});
+assert.match(renderToStaticMarkup(React.createElement(CompetitionEditAction,{competition:loaded.competitions[0],userId:actor,onSaved(){}})),/Edit competition/,'Creators have a visible edit action');
+assert.equal(renderToStaticMarkup(React.createElement(CompetitionEditAction,{competition:loaded.competitions[0],userId:'another-player',onSaved(){}})),'','Other players do not see creator edit controls');

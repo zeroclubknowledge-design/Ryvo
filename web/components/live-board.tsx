@@ -4,6 +4,8 @@ import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { CompetitionEditAction } from "@/components/competition-edit-action";
+import { AnimatedGameTitle } from "@/components/board-gallery";
 import { BackLink } from "@/components/back-button";
 import { BoardMarket } from "@/components/board-market";
 import { Artwork, Icon } from "@/components/collection-art";
@@ -116,8 +118,8 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
       <div className="dedicated-board-page live-board">
         <nav className="collection-breadcrumb" aria-label="Breadcrumb"><BackLink href={`/collection/${c.id}`} ariaLabel="Back to the collectible" /><span>/</span><Link href={`/collection/${c.id}`}>{c.title}</Link><span>/</span><b>Your board</b></nav>
         <header className="board-page-title">
-          <div><h1>{c.title}<span>.</span></h1><p>{c.fee ? <>Register to get your board and {credit(c.fee * 10)} to collect its {c.total} pieces.</> : <>Join free to get your board. Your first {c.total} draws are free.</>}</p></div>
-        </header>
+          <div><h1><AnimatedGameTitle text={c.title}/><span>.</span></h1><p>{c.fee ? <>Register to get your board and {credit(c.fee * 10)} to collect its {c.total} pieces.</> : <>Join free to get your board. Your first {c.total} draws are free.</>}</p></div>
+        <CompetitionEditAction competition={c} userId={user?.id} onSaved={onChanged}/></header>
         <div className="live-board-join">
           <div className="live-board-join-art"><Artwork theme={c.theme} /><span><Icon name="boards" /> {c.total} pieces · {c.winners.toLocaleString()} winner slots</span></div>
           <JoinCompetition competition={c} user={user} joined={false} onJoined={() => { refresh(); onChanged(); }} />
@@ -135,9 +137,9 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
       <nav className="collection-breadcrumb" aria-label="Breadcrumb"><BackLink href="/boards" ariaLabel="Back to my boards" /><span>/</span><Link href={`/collection/${c.id}`}>{c.title}</Link><span>/</span><b>Your board</b></nav>
       <div className="collection-page-heading"><div className="collection-series"><span className="live-dot" /> YOUR GAME BOARD</div><CollectionViewSwitch id={c.id} view="board" /></div>
       <header className="board-page-title">
-        <div><h1>{c.title}<span>.</span></h1><p>Collect every piece. Be among the first {c.winners.toLocaleString()} to finish to win.</p></div>
+        <div><h1><AnimatedGameTitle text={c.title}/><span>.</span></h1><p>Collect every piece. Be among the first {c.winners.toLocaleString()} to finish to win.</p></div>
         <span className={`board-lifecycle ${state?.status ?? c.status}`}><i />{state?.ended ? "Round ended" : state?.live ? "Competition live" : "Registration open"}</span>
-      </header>
+      <CompetitionEditAction competition={c} userId={user?.id} onSaved={onChanged}/></header>
 
       {state && !state.live && !state.ended && (
         <div className="round-waiting-note"><Icon name="time" /><p>{inGame

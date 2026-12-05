@@ -12,6 +12,8 @@ import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionOpening } from "@/components/collection-opening";
 import { WalletPage } from "@/components/wallet-page";
 import { PlayerCommunity, PlayerNotificationBell, FollowingUpdates } from "@/components/player-community";
+import { BoardGallery, AnimatedGameTitle } from "@/components/board-gallery";
+import { CompetitionEditAction } from "@/components/competition-edit-action";
 import { LiveBoard } from "@/components/live-board";
 import { P2PMarket } from "@/components/p2p-market";
 import { JoinCompetition } from "@/components/join-competition";
@@ -130,6 +132,9 @@ export function LiveRyvoApp({
     };
 
     void read();
+    const refreshVisible = () => { if (document.visibilityState === "visible") void read(); };
+    window.addEventListener("focus", refreshVisible);
+    const boardTimer = initialView === "boards" ? setInterval(refreshVisible, 30000) : undefined;
     let unsubscribe: (() => void) | undefined;
     try {
       const { data } = supabase().auth.onAuthStateChange((event, session) => {
@@ -149,8 +154,10 @@ export function LiveRyvoApp({
     return () => {
       active = false;
       unsubscribe?.();
+      window.removeEventListener("focus", refreshVisible);
+      if (boardTimer) clearInterval(boardTimer);
     };
-  }, [retry]);
+  }, [retry, initialView]);
 
   // An invite link remembered before sign-up is applied once the player is signed in.
   const signedInId = account?.id;
@@ -183,7 +190,7 @@ export function LiveRyvoApp({
 
   const detail = catalog.find(c => c.id === collectionId);
   const shown = catalog.filter(c => filter === "All collections" || filter === c.category);
-  const boards = state ? Object.keys(state.boards).length : 0;
+  const boards = state ? catalog.filter(c => Object.hasOwn(state.boards,c.id)).length : 0;
   const ledger = state?.ledger ?? [];
 
   const acceptUser = (next: User) => {
@@ -289,7 +296,7 @@ export function LiveRyvoApp({
                     <div className="live-collection-art">
                       <Artwork theme={detail.theme} />
                     </div>
-                    <h1>{detail.title}</h1>
+                    <div className="competition-title-row"><h1><AnimatedGameTitle text={detail.title}/></h1><CompetitionEditAction competition={detail} userId={user?.id} onSaved={() => setRetry(value => value + 1)}/></div>
                     <p>{detail.description}</p>
                     <div className="live-facts">
                       <span>
@@ -393,19 +400,9 @@ export function LiveRyvoApp({
 
               {initialView === "boards" && (
                 <>
-                  <h1 className="player-page-title">Boards</h1>
+                  <h1 className="player-page-title"><AnimatedGameTitle text="Boards"/></h1>
                   {boards ? (
-                    <div className="collection-grid">
-                      {Object.entries(state?.boards ?? {}).map(([id, pieces]) => (
-                        <Link className="live-game-card" href={`/board/${id}`} key={id}>
-                          <h2>{catalog.find(competition => competition.id === id)?.title ?? "Your competition"}</h2>
-                          <p>{pieces.length} unique pieces collected</p>
-                          <span className="pill-link">
-                            View board <Icon name="arrow" />
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
+                    <BoardGallery boards={state?.boards ?? {}} catalog={catalog} userId={user?.id} onSaved={() => setRetry(value => value + 1)}/>
                   ) : (
                     <Empty
                       title="Your first board is waiting."
