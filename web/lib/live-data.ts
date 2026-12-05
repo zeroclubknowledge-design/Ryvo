@@ -45,8 +45,9 @@ export async function loadLiveData(user: User | null, settle = true): Promise<{ 
   state.tokenProgram = { distributed: Number(programme.data?.distributed ?? 0), awards: [] };
   state.platformPlayers = players.data ? Number(players.data.users) : undefined;
   return { state, competitions: (catalog.data ?? []).map(row => {
-    const c=row.definition as Competition & {economyVersion?:number;fundedWinnerMicro?:number;economics?:{winners:number}};
-    if(c.status==='open'&&players.data&&c.economyVersion===2){const share=players.data.phaseTiming==='launch'&&c.economics?c.economics.winners:Number(players.data.winners);return {...c,prize:Math.floor(Number(c.fundedWinnerMicro??0)/10000)+Math.max(0,c.capacity-c.joined)*c.fee*share/100};}
+    const c=row.definition as Competition & {economyVersion?:number;fundedWinnerMicro?:number;sponsorMicro?:number;economics?:{winners:number}};
+    // The prize pool: entry money already paid in, what the open places would add, plus any prize the admin or creator sponsored.
+    if(c.status==='open'&&players.data&&c.economyVersion===2){const share=players.data.phaseTiming==='launch'&&c.economics?c.economics.winners:Number(players.data.winners);return {...c,prize:Math.floor(Number(c.fundedWinnerMicro??0)/10000)+Math.max(0,c.capacity-c.joined)*c.fee*share/100+Math.floor(Number(c.sponsorMicro??0)/10000)};}
     return c;
   }), tokens: Number(wallet.data?.tokens ?? 0) };
 }

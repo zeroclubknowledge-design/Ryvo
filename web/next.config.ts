@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
       { source: "/i/:username", destination: "/onboarding?ref=:username", permanent: false },
       // A player's competition link: /j/<username>/<competition> opens the competition with their referral code.
       { source: "/j/:username/:id", destination: "/collection/:id?ref=:username", permanent: false },
+      // Retired credit trading: old merchant and admin links go to the USDC desk and merchant review.
+      { source: "/merchant/:section(orders|stock|offer)", destination: "/merchant/crypto", permanent: false },
+      { source: "/admin/:section(orders|stock|settings)", destination: "/admin/merchants", permanent: false },
     ];
   },
   partialPrefetching: true,
