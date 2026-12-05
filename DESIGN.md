@@ -279,3 +279,10 @@ Players upload their own banner: cropped from the centre to 1600×600 JPEG, stor
 ## Board library and visible editing
 
 Boards use full artwork cards with a 4:3 cover, title, lifecycle label, unique-piece progress and a View board pill. Duplicate copies do not inflate completion. Build the library from entries intersected with the published catalog; deleted/unpublished competitions never produce fallback cards. Refresh the board library while visible and on returning focus. Collection and board headings expose a pink Edit competition action to the creator or admin, opening the existing quoted edit sheet for title and description edits. Keep all database permissions and edit fees in place. Boards and competition headings have a repeating pink/green text reveal; reduced motion uses a static accent, with no page resizing or entrance scaling.
+
+
+## Explore on entry and piece exchange
+
+Authentication enters `/explore` for email and wallet accounts. An app return after 30 minutes or more also opens Explore; short wallet handoffs keep their current page, and short installed-app restarts can resume their saved page. The profile level badge uses compact 10px text and 4px/8px padding. Keep the current title/description spacing. The wallet hero logo has no surrounding circle and its USDC badge uses a solid surface.
+
+The taskbar labels the board library My Board. Each competition has My Board and Marketplace destinations, with a dedicated `/marketplace/[id]` route. Marketplace shows selected-piece artwork, active-ask average (Market price), lowest ask, highest funded bid, asks/bids, recent real trades and existing spare listing controls. An empty ask book has no quoted price. Use RYVO Credit throughout; average listing price is a reference rather than an execution guarantee. A bid holds the exact credit for one spare copy until a seller fills it, it is cancelled, or 24 hours/round end is reached. Pending bids on deleted competitions or completed buyer boards return credit on the next account refresh. Database update 202612050029 enforces these rules, ownership, replay safety and atomic piece/credit settlement.

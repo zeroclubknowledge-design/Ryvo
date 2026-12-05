@@ -91,3 +91,14 @@ The phase follows the platform user count at each confirmed entry. Entries witho
 Open competition prize projections use the funded winner amount plus remaining entries at the current phase. Once full, the prize reflects the actual funded amount, including entries paid in different phases. Admin Economy reports the current phase, referral budget, paid commissions and reserve separately; historical token launch allocations remain visible.
 
 Run `npm run test:phases`, `npm run test:economy`, `npm run test:referrals` and `npm run test:competitions` for local accounting checks. After applying SQL, confirm the phase and user count in Admin → Economy before accepting new entry payments.
+
+
+## Piece marketplace with funded bids
+
+Run `supabase/migrations/202612050029_piece_exchange.sql` after migration 28 in the SQL Editor. The new `/marketplace/<competition ID>` page is available through each competition’s navigation. Existing listings, offers and balances remain intact.
+
+Market price is the arithmetic mean of active asks for one piece in one competition; no asks means no quoted price. Best bid is the highest active funded offer. Each bid is for one copy, priced from 100 to 1,000,000 r/, with up to 20 open bids per player. Credit is deducted from available credit into a bid hold, not paid to a seller until the seller explicitly accepts. Only unlisted spare pieces can fill bids. There is no automatic matching or market order executing at the displayed average.
+
+Cancellation and expiration return unfilled held credit once. Expiry is 24 hours or the round deadline, whichever comes first. Account refresh also returns holds after a competition is deleted/ends or the buyer completes a board. There is no background scheduler in this update: settlement runs on account or marketplace refresh. Financial mutations run inside the database; browsers cannot write the order table. Existing spare listings/offers continue to use `ryvo_board_market`.
+
+Verify with `npm run test:piece-exchange`, `npm run test:app-entry`, `npm run test:board` and `npm run test:ryvo-wallet`.

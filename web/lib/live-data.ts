@@ -15,7 +15,7 @@ export async function loadLiveData(user: User | null, settle = true): Promise<{ 
   // case it settled something, the data is read once more. Harmless before the
   // migration exists.
   const settled = user && settle
-    ? Promise.resolve(db.rpc("ryvo_board_settle_due")).then(({ data }) => Number(data ?? 0), () => 0)
+    ? Promise.all([db.rpc("ryvo_board_settle_due"),db.rpc("ryvo_release_piece_bids")]).then(results => results.reduce((n,r) => n+Number(r.data ?? 0),0), () => 0)
     : Promise.resolve(0);
   const [catalog, wallet, ledger, boards, entries, programme, players] = await Promise.all([
     db.from("competitions").select("definition,creator_id").eq("published", true),

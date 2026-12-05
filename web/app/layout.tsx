@@ -15,6 +15,7 @@ import "./player-profile.css";
 import "./account-editing.css";
 import "./premium.css";
 import "./wallet.css";
+import "./piece-exchange.css";
 import "./create.css";
 import "./landing.css";
 import "./p2p.css";

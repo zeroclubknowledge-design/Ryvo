@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CompetitionEditAction } from "@/components/competition-edit-action";
 import { AnimatedGameTitle } from "@/components/board-gallery";
 import { BackLink } from "@/components/back-button";
+import { PieceExchange } from "@/components/piece-exchange";
 import { BoardMarket } from "@/components/board-market";
 import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionViewSwitch } from "@/components/collection-view-switch";
@@ -44,7 +45,7 @@ const label = (i: number) => String(i + 1).padStart(2, "0");
 const credit = (n: number) => `${Number(n).toLocaleString()} r/`;
 const daysLeft = (endsAt: string | null) => (endsAt ? Math.max(0, Math.ceil((new Date(endsAt).getTime() - Date.now()) / 86_400_000)) : null);
 
-export function LiveBoard({ competition: c, user, registered, onChanged }: { competition: Competition; user: User | null; registered: boolean; onChanged: () => void }) {
+export function LiveBoard({ competition: c, user, registered, onChanged, marketView=false }: { competition: Competition; user: User | null; registered: boolean; marketView?:boolean; onChanged: () => void }) {
   const [state, setState] = useState<BoardState | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"" | "draw" | "buy" | "unlock">("");
@@ -129,6 +130,8 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
     );
   }
 
+  if(marketView)return <div className="dedicated-board-page live-board"><BackLink href={`/board/${c.id}`} ariaLabel="Back to My Board"/><CollectionViewSwitch id={c.id} view="marketplace"/><header className="board-page-title"><div><h1>Marketplace</h1><p>{c.title} · trade pieces with players in this competition.</p></div></header><PieceExchange competition={c} revision={revision} onChanged={()=>{refresh();onChanged()}}/><BoardMarket competitionId={c.id} counts={counts} revision={revision} onChanged={()=>{refresh();onChanged()}}/></div>;
+
   // Universal pieces you can open here: the ones bought for this board, then any others you hold.
   const unlockable = (state?.sealed ?? 0) + (state?.universal ?? 0);
 
@@ -203,7 +206,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
         <div>
           <h2>{reveal !== null ? `You got piece #${label(reveal)}.` : "Open a piece. Find your next move."}</h2>
           <p>{reveal !== null
-            ? counts[reveal] > 1 ? "It’s a duplicate. Sell it or send it to a player in the marketplace below." : "A new piece for your board."
+            ? counts[reveal] > 1 ? "It’s a duplicate. Sell it or send it to a player in the Marketplace." : "A new piece for your board."
             : "Each draw takes a random copy from what’s left in this competition. You may get a duplicate."}</p>
           {state && <span className="universal-reveal-count">{state.remaining.toLocaleString()} / {(c.capacity * c.total).toLocaleString()} copies left · {state.universal} Universal {state.universal === 1 ? "piece" : "pieces"}</span>}
           <p className="piece-inventory-note">{c.fee ? <>{c.total} draws cost {credit(c.fee * 10)} in total — the credit a {money(c.fee)} entry gives you.</> : <>This competition is free: your first {c.total} draws cost nothing{state?.free ? ` (${state.freeDrawsLeft ?? 0} left)` : ""}, then 100 r/ a draw.</>} A complete board isn’t guaranteed. If you don’t finish, every 2 pieces on your board become 1 Universal piece when the round ends.</p>
@@ -259,7 +262,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged }: { com
           </ol>
         </section>
       )}
-      {state && state.joined && <BoardMarket competitionId={c.id} counts={counts} revision={revision} onChanged={() => { refresh(); onChanged(); }} />}
+      <div className="board-market-link"><Link className="primary" href={`/marketplace/${c.id}`}>Open Marketplace <Icon name="arrow"/></Link></div>
       <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link className="pill-link" href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
     </div>
   );

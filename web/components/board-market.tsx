@@ -49,6 +49,7 @@ export function BoardMarket({ competitionId, counts, revision, onChanged }: { co
   }, [competitionId, revision, tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  useEffect(()=>{const timer=setInterval(()=>{if(document.visibilityState==="visible")reload()},15000);return()=>clearInterval(timer)},[reload]);
 
   async function act(key: string, action: string, payload: Record<string, unknown>, message: string) {
     setBusy(key); setError(""); setDone("");

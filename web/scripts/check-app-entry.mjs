@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import ts from 'typescript';
+const source=await readFile(new URL('../lib/app-entry.ts',import.meta.url),'utf8');
+const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;
+const {resumeDestination,RETURN_AFTER_MS}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const now=100000000;
+assert.equal(resumeDestination('/board/custom-test',{path:'/board/custom-test',at:now-RETURN_AFTER_MS},now),'/explore');
+assert.equal(resumeDestination('/wallet',{path:'/wallet',at:now-60000},now),null,'Short wallet handoffs stay on the payment page');
+assert.equal(resumeDestination('/explore',{path:'/wallet',at:now-60000},now,true),'/wallet','Short installed-app relaunches can resume');
+assert.equal(resumeDestination('/explore',{path:'/wallet',at:now-RETURN_AFTER_MS},now,true),null,'Long relaunches remain on Explore');
+assert.equal(resumeDestination('/collection/custom-test',null,now),null,'New direct links remain usable');
+assert.equal(resumeDestination('/signin',{path:'/wallet',at:0},now),null,'Authentication is not interrupted');
+assert.equal(resumeDestination('/marketplace/custom-test',{path:'/wallet',at:0},now),'/explore');
+assert.equal(resumeDestination('/explore',{path:'https://example.invalid',at:now},now,true),null,'Only internal app destinations are restored');
+const auth=await readFile(new URL('../components/auth-pages.tsx',import.meta.url),'utf8');assert.match(auth,/const next = "\/explore"/);assert.doesNotMatch(auth,/setNext/);
+console.log('App-entry checks passed: Explore after sign-in/long absence, short wallet handoffs and safe internal resume.');

@@ -296,3 +296,5 @@ a.wl-row:active, button.wl-row:active { transform: scale(.985); }
 /* Three ways to pay fit side by side, even on a phone. */
 .px-tabs.mp-tabs { display: flex; width: 100%; }
 .px-tabs.mp-tabs button { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 13px; white-space: nowrap; }
+
+.rw-card .wl-avatar-brand{background:transparent;border:0;box-shadow:none;border-radius:0}.rw-card .wl-network{position:relative;z-index:1;background:#28232f;opacity:1}

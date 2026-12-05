@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
+import { isAppPath, resumeDestination, type LastVisit } from "@/lib/app-entry";
 import { rememberReferral } from "@/lib/referral";
 
 /** Chrome's install event; not yet in the DOM typings. */
@@ -31,44 +32,23 @@ function isIosSafari() {
   return ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
 }
 
-/* Android may close a backgrounded app and relaunch it at the manifest's
-   start URL. Remember the last in-app page so a relaunch resumes there. */
+// Short wallet handoffs resume where they left off. A long absence starts at Explore.
 const RESUME_KEY = "ryvo-resume";
-const RESUME_FOR = 30 * 60 * 1000;
-const resumable = (path: string) =>
-  /^\/(explore|boards|board\/[a-z0-9-]+|create|referrals|wallet(\/p2p)?|notifications|profile|collection\/[a-z0-9-]+|merchant|admin)$/.test(path);
-
 function ResumeLastPage() {
-  const pathname = usePathname();
-  const search = useSearchParams();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!window.matchMedia("(display-mode: standalone)").matches) return;
-    if (search.get("source") === "pwa") {
-      try {
-        const saved = JSON.parse(localStorage.getItem(RESUME_KEY) || "null") as { path: string; at: number } | null;
-        if (saved && Date.now() - saved.at < RESUME_FOR && resumable(saved.path) && saved.path !== pathname) {
-          router.replace(saved.path);
-          return;
-        }
-      } catch { /* storage blocked */ }
-    }
-    if (resumable(pathname)) {
-      try { localStorage.setItem(RESUME_KEY, JSON.stringify({ path: pathname, at: Date.now() })); } catch { /* storage blocked */ }
-    }
-  }, [pathname, search, router]);
-
-  // Keep the timestamp fresh while the app is open, and on the way out.
-  useEffect(() => {
-    const touch = () => {
-      if (!resumable(location.pathname)) return;
-      try { localStorage.setItem(RESUME_KEY, JSON.stringify({ path: location.pathname, at: Date.now() })); } catch { /* storage blocked */ }
-    };
-    document.addEventListener("visibilitychange", touch);
-    return () => document.removeEventListener("visibilitychange", touch);
-  }, []);
-  return null;
+ const pathname=usePathname(),search=useSearchParams(),router=useRouter();
+ const started=useRef(false);
+ useEffect(()=>{
+  const read=():LastVisit|null=>{try{return JSON.parse(localStorage.getItem(RESUME_KEY)||"null")}catch{return null}};
+  const touch=()=>{if(isAppPath(location.pathname))try{localStorage.setItem(RESUME_KEY,JSON.stringify({path:location.pathname,at:Date.now()}))}catch{}};
+  const resume=(launch=false)=>{const target=resumeDestination(location.pathname,read(),Date.now(),launch);touch();if(target)router.replace(target)};
+  if(!started.current){started.current=true;resume(search.get("source")==="pwa")}else touch();
+  const visibility=()=>{if(document.visibilityState==='hidden')touch();else resume()};
+  const pageshow=()=>resume();
+  const timer=setInterval(()=>{if(document.visibilityState==='visible')touch()},60000);
+  document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',touch);window.addEventListener('pageshow',pageshow);
+  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',touch);window.removeEventListener('pageshow',pageshow)};
+ },[pathname,search,router]);
+ return null;
 }
 
 export function PwaSetup() {

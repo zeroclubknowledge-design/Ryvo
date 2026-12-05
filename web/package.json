@@ -22,6 +22,8 @@
     "test:competition-edits": "node scripts/check-competition-edits.mjs",
     "test:influencers": "node scripts/check-influencers.mjs",
     "test:competition-slugs": "node scripts/check-competition-slugs.mjs",
+    "test:piece-exchange": "node scripts/check-piece-exchange.mjs",
+    "test:app-entry": "node scripts/check-app-entry.mjs",
     "test:tasks": "node scripts/check-tasks.mjs",
     "test:free-competitions": "node scripts/check-free-competitions.mjs",
     "test:wallet": "node scripts/check-wallet-connection.mjs",

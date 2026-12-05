@@ -150,7 +150,7 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [next, setNext] = useState("/explore");
+  const next = "/explore";
   const [refCode, setRefCode] = useState("");
   // The code step: which kind of code we sent, what the player typed, and the resend timer.
   const [codeFor, setCodeFor] = useState<CodeFor | null>(null);
@@ -162,8 +162,6 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       setRefCode((c) => c || referredBy("") || "");
-      const target = new URLSearchParams(location.search).get("next");
-      if (target && (["/create", "/explore", "/boards", "/wallet", "/wallet/p2p", "/profile", "/merchant", "/admin", "/pro", "/tasks"].includes(target) || /^\/collection\/[a-z0-9-]{3,90}$/.test(target))) setNext(target);
       if (signup) {
         try {
           const p = JSON.parse(sessionStorage.getItem("ryvo-onboarding-draft") || "null");
