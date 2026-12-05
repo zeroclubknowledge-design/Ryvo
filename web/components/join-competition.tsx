@@ -14,7 +14,8 @@ import { joinFree, payCompetition, resumeCompetitionPayment, stageLabel, type Pa
 import { money, type Competition } from "@/lib/demo";
 import { shortAddress } from "@/lib/solana-config";
 
-type Props = { competition: Competition; user: User | null; joined: boolean; onJoined: () => void };
+/** joined is undefined while a signed-in player's entries are still loading. */
+type Props = { competition: Competition; user: User | null; joined: boolean | undefined; onJoined: () => void };
 
 export function JoinCompetition(props: Props) {
   return (
@@ -31,7 +32,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
   const [method, setMethod] = useState<PayMethod>("ryvo");
   // An entry the wallet already sent is finished as soon as the page opens again.
   useEffect(() => {
-    if (!user || joined) return;
+    if (!user || joined !== false) return;
     let active = true;
     resumeCompetitionPayment(c.id, "entry")
       .then((r) => { if (!active) return; if (r.status === "paid") { setResult("joined"); onJoined(); } else if (r.status === "refund_due") setResult("refund"); })
@@ -85,6 +86,14 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
         <h2>Your board is ready.</h2>
         <p>{result === "joined" && !free ? `${credits.toLocaleString()} r/ was added to your RYVO Credit. ` : ""}{c.status === "open" ? "Draws unlock when every place is filled." : "The round is live. Start collecting."}</p>
         <Link className="primary" href={`/board/${c.id}`}>Open your board <Icon name="arrow" /></Link>
+      </section>
+    );
+  }
+  if (user && joined === undefined) {
+    return (
+      <section className="jc" aria-busy="true">
+        {head}{meter}
+        <button type="button" className="primary jc-cta" disabled>Checking your registration…</button>
       </section>
     );
   }

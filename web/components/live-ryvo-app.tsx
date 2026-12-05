@@ -308,7 +308,7 @@ export function LiveRyvoApp({
                     <JoinCompetition
                       competition={detail}
                       user={user}
-                      joined={Boolean(state?.boards[detail.id])}
+                      joined={state ? Boolean(state.boards[detail.id]) : user && !error ? undefined : false}
                       onJoined={() => setRetry(value => value + 1)}
                     />
                     <ShareCompetition competition={detail} user={user} />

@@ -22,7 +22,7 @@ export async function loadLiveData(user: User | null, settle = true): Promise<{ 
     user ? db.from("wallets").select("credits,earnings,universal,tokens,member_number").eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     user ? db.from("wallet_entries").select("id,label,amount,currency,date").eq("user_id", user.id).order("date", { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
     user ? db.from("player_boards").select("competition_id,pieces").eq("user_id", user.id) : Promise.resolve({ data: [], error: null }),
-    user ? db.from("competition_entries").select("competition_id").eq("user_id", user.id).gt("paid_micro", 0) : Promise.resolve({ data: [], error: null }),
+    user ? db.from("competition_entries").select("competition_id").eq("user_id", user.id) : Promise.resolve({ data: [], error: null }),
     db.from("token_program").select("distributed").eq("id", 1).maybeSingle(),
     // Total platform players drives the population referral programme. A failed
     // count must never block the wallet; an unavailable count stays unknown.
@@ -38,7 +38,8 @@ export async function loadLiveData(user: User | null, settle = true): Promise<{ 
   state.earnings = Number(wallet.data?.earnings ?? 0);
   state.universal = Number(wallet.data?.universal ?? 0);
   state.ledger = ledger.data ?? [];
-  // A board row is storage, not proof of payment. Only confirmed entries unlock boards.
+  // A board row is storage, not proof of payment. Only confirmed entries unlock boards:
+  // an entry row exists only after a confirmed payment or a free join.
   const pieces = new Map((boards.data ?? []).map(row => [row.competition_id, row.pieces]));
   state.boards = Object.fromEntries((entries.data ?? []).map(row => [row.competition_id, pieces.get(row.competition_id) ?? []]));
   state.tokenProgram = { distributed: Number(programme.data?.distributed ?? 0), awards: [] };
