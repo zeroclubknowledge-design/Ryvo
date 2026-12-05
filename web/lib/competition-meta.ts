@@ -54,8 +54,7 @@ export function competitionMetadata(c: Found | null, link: string, sharer?: stri
   const image = { url: artworkImage(c), width: 828, alt: `${c.title}, the artwork for this RYVO competition` };
   return {
     title, description,
-    // Same ?seats= as the shared link: apps that key their saved preview on og:url see a new one per seat count.
-    openGraph: { type: "website", siteName: "RYVO", url: left > 0 ? `${link}?seats=${left}` : link, title, description, images: [image] },
+    openGraph: { type: "website", siteName: "RYVO", url: link, title, description, images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }

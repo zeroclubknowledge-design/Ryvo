@@ -29,9 +29,8 @@ export function ShareCompetition({ competition: c, user, waiting = false }: { co
   const page = !origin ? "" : username
     ? (slug && /^[a-z0-9]{2,50}$/.test(slug) ? `${origin}/${slug}/${encodeURIComponent(username)}` : `${origin}/j/${encodeURIComponent(username)}/${encodeURIComponent(c.id)}`)
     : `${origin}/collection/${encodeURIComponent(c.id)}`;
-  // WhatsApp, X and Telegram keep the preview of a link they've seen before. Adding the
-  // seats left makes a new link whenever a seat fills, so the preview shows the live count.
-  const link = page && `${page}?seats=${left}`;
+  // The link never changes; its preview reads the seats left live from the server.
+  const link = page;
   const text = `Join me on RYVO: "${c.title}" 🧩\n\n${left.toLocaleString()} of ${c.capacity.toLocaleString()} seats left · ${money(c.prize)} prize pool. The battle starts when every seat is filled 👇`;
   const full = `${text}\n${link}`;
   const encoded = encodeURIComponent(full);
