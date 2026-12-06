@@ -191,7 +191,7 @@ export function LiveRyvoApp({
   const players = state?.platformPlayers ?? 0;
 
   const detail = catalog.find(c => c.id === collectionId);
-  const shown = catalog.filter(c => filter === "All collections" || filter === c.category);
+  const shown = catalog.filter(c => filter === "All collections" || filter === (c.category === "Abstract Art" ? "Abstract" : c.category));
   const boards = state ? catalog.filter(c => Object.hasOwn(state.boards,c.id)).length : 0;
   const ledger = state?.ledger ?? [];
 
@@ -353,7 +353,7 @@ export function LiveRyvoApp({
                       onValueChange={setFilter}
                       options={["All collections", "3D Art", "Abstract", "Digital Art"].map(value => ({
                         value,
-                        label: value,
+                        label: value === "Abstract" ? "Abstract Art" : value,
                       }))}
                     />
                   </div>
