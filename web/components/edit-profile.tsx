@@ -7,7 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { Icon } from "@/components/collection-art";
 import { BackLink } from "@/components/back-button";
-import { PlayerAvatar } from "@/components/player-profile";
+import { PlayerAvatar, PlayerBanner } from "@/components/player-profile";
 import { useProfilePhoto } from "@/lib/use-profile-photo";
 
 type Draft = { name: string; username: string; bio: string };
@@ -27,6 +27,8 @@ export function EditProfile({
 }) {
   const router = useRouter();
   const photo = useProfilePhoto(user, onUser);
+  const banner = useProfilePhoto(user,onUser,"banner");
+  const bannerInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
@@ -83,6 +85,8 @@ export function EditProfile({
         </h1>
         <p>Your name, your handle and how you show up on every board.</p>
       </div>
+      {user&&<section className="edit-profile-banner"><PlayerBanner userId={user.id} path={user.user_metadata.banner_path}/><button type="button" className="secondary" disabled={banner.uploading||saving} onClick={()=>bannerInput.current?.click()}>{banner.uploading?"Uploading…":"Change banner"}</button><input ref={bannerInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile banner" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void banner.upload(file)}}/>{banner.error&&<p className="error" role="alert">{banner.error}</p>}{banner.notice&&<p role="status">{banner.notice}</p>}</section>}
+
 
       {loading ? (
         <div className="edit-profile-skeleton" role="status">

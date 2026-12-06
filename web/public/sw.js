@@ -5,7 +5,7 @@
  * (they carry signed-in data); if the network is gone, the offline page shows.
  * API, Supabase and Solana traffic is never touched.
  */
-const VERSION = "ryvo-v1";
+const VERSION = "ryvo-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icon-192.png", "/icon-512.png", "/ryvo-logo-mark.png"];

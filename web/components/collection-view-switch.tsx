@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Icon } from "@/components/collection-art";
 import { BackLink } from "@/components/back-button";
+import { Icon } from "@/components/collection-art";
 
 export function CollectionViewSwitch({id,view}:{id:string;view:"collectible"|"board"|"marketplace"}) {
  return <nav className="collection-view-switch" aria-label="Collection view">

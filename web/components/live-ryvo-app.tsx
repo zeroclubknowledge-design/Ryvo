@@ -240,6 +240,7 @@ export function LiveRyvoApp({
             aria-label={label}
             aria-current={active === key ? "page" : undefined}
             className={active === key ? "active" : ""}
+            onClick={e=>{const icon=e.currentTarget.querySelector("svg,img");if(icon&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)icon.animate([{transform:"translateY(0) rotate(0)"},{transform:"translateY(-6px) rotate(-12deg)",offset:.35},{transform:"translateY(1px) rotate(8deg)",offset:.7},{transform:"translateY(0) rotate(0)"}],{duration:420,easing:"ease-out"})}}
           >
             {key === "create" ? (
               <Image className="taskbar-ryvo-logo" src="/ryvo-logo.png" alt="" width={28} height={28} />
@@ -338,7 +339,7 @@ export function LiveRyvoApp({
               {initialView === "explore" && (
                 <>
                   <div className="play-home-heading">
-                    <h1>Let’s play.</h1>
+                    <h1><AnimatedGameTitle text="Let’s play."/></h1>
                   </div>
                   <div className="section-heading challenge-list-heading">
                     <h2 className="challenge-list-title">
@@ -423,14 +424,14 @@ export function LiveRyvoApp({
                     <header className="p2p-head">
                       <BackIconLink href="/wallet" ariaLabel="Back to wallet" />
                       <div>
-                        <h1>P2P</h1>
+                        <h1><AnimatedGameTitle text="P2P"/></h1>
                         <p>Buy and sell with approved merchants</p>
                       </div>
                     </header>
                   ) : (
                     <div className="page-heading">
                       <div>
-                        <h1>Your wallet.</h1>
+                        <h1><AnimatedGameTitle text="Your wallet."/></h1>
                         <p className="subheading">Your RYVO Wallet, RYVO Credit and Phantom balance.</p>
                       </div>
                     </div>
@@ -457,7 +458,7 @@ export function LiveRyvoApp({
               {initialView === "notifications" && (
                 <>
                   <div className="play-home-heading">
-                    <h1>Notifications.</h1>
+                    <h1><AnimatedGameTitle text="Notifications."/></h1>
                   </div>
                   <p className="subheading create-subheading">Your game, collection and wallet updates.</p>
                   <SceneBanner
@@ -511,7 +512,7 @@ export function LiveRyvoApp({
               {initialView === "create" && (
                 <>
                   <div className="play-home-heading">
-                    <h1>Launch.</h1>
+                    <h1><AnimatedGameTitle text="Launch."/></h1>
                   </div>
                   <p className="subheading create-subheading">Upload your artwork. Set the rules. Open registration today.</p>
                   <LiveCreate

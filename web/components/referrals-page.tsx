@@ -1,5 +1,6 @@
 "use client";
 
+import {AnimatedGameTitle} from "@/components/board-gallery";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
@@ -67,7 +68,7 @@ export function ReferralsPage({ username, players, ready = true }: { username: s
   // rate and a signed-out invite box that then change in front of the player.
   if (!ready || !economics) return (
     <div className="squad-page" aria-busy="true">
-      <div className="page-heading"><div><p className="eyebrow">BUILD YOUR SQUAD. BOOST YOUR REWARDS.</p><h1>Bring your squad<span>.</span></h1><p className="subheading">More players in the game. More rewards for you.</p></div></div>
+      <div className="page-heading"><div><p className="eyebrow">BUILD YOUR SQUAD. BOOST YOUR REWARDS.</p><h1><AnimatedGameTitle text="Bring your squad."/></h1><p className="subheading">More players in the game. More rewards for you.</p></div></div>
       {economicsError ? <p className="error" role="alert">{economicsError}</p> : <p className="visually-hidden" role="status">Loading your invite page…</p>}
       <div className="squad-skeleton" aria-hidden="true"><span /><span /><span /></div>
     </div>
@@ -78,9 +79,7 @@ export function ReferralsPage({ username, players, ready = true }: { username: s
       <div className="page-heading">
         <div>
           <p className="eyebrow">BUILD YOUR SQUAD. BOOST YOUR REWARDS.</p>
-          <h1>
-            Bring your squad<span>.</span>
-          </h1>
+          <h1><AnimatedGameTitle text="Bring your squad."/></h1>
           <p className="subheading">More players in the game. More rewards for you.</p>
         </div>
         <span className="squad-phase">Phase {economics.phase} · {rate}%</span>

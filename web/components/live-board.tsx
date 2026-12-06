@@ -6,7 +6,6 @@ import { useCallback, useEffect, useState } from "react";
 
 import { CompetitionEditAction } from "@/components/competition-edit-action";
 import { AnimatedGameTitle } from "@/components/board-gallery";
-import { BackLink } from "@/components/back-button";
 import { PieceExchange } from "@/components/piece-exchange";
 import { BoardMarket } from "@/components/board-market";
 import { Artwork, Icon } from "@/components/collection-art";
@@ -117,7 +116,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
   if (!user || !inGame) {
     return (
       <div className="dedicated-board-page live-board">
-        <nav className="collection-breadcrumb" aria-label="Breadcrumb"><BackLink href={`/collection/${c.id}`} ariaLabel="Back to the collectible" /><span>/</span><Link href={`/collection/${c.id}`}>{c.title}</Link><span>/</span><b>Your board</b></nav>
+        <CollectionTopBar id={c.id} view={marketView?"marketplace":"board"} backHref="/boards" backLabel="Back to My Board"/>
         <header className="board-page-title">
           <div><h1><AnimatedGameTitle text={c.title}/><span>.</span></h1><p>{c.fee ? <>Register to get your board and {credit(c.fee * 10)} to collect its {c.total} pieces.</> : <>Join free to get your board. Your first {c.total} draws are free.</>}</p></div>
         <CompetitionEditAction competition={c} userId={user?.id} onSaved={onChanged}/></header>

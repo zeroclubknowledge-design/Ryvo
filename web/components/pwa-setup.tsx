@@ -73,7 +73,11 @@ function InstallCard() {
 
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
+      const alreadyControlled=!!navigator.serviceWorker.controller;
+      let refreshed=false;
+      const updated=()=>{if(alreadyControlled&&!refreshed){refreshed=true;window.location.reload()}};
+      navigator.serviceWorker.addEventListener("controllerchange",updated);
+      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).then(r=>r.update()).catch(() => {});
     }
     if (isStandalone()) return;
 

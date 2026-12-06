@@ -1,7 +1,6 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { Menu } from "@base-ui/react/menu";
 import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
@@ -38,15 +37,13 @@ const CameraGlyph = () => (
 
 export function PlayerProfile({user,loading,boards,completed,level,progress,tokens,onUser,onLogout}:{user:User|null;loading:boolean;boards:number;completed:number;level:PlayerLevel;progress:number;tokens:number;onUser:(user:User)=>void;onLogout:()=>Promise<void>}){
   const photo = useProfilePhoto(user, onUser);
-  const banner = useProfilePhoto(user, onUser, "banner");
   const photoInput = useRef<HTMLInputElement>(null);
-  const bannerInput = useRef<HTMLInputElement>(null);
   const percent = Math.min(100, Math.round(progress * 100));
   const remaining = level.nextBoards === null ? 0 : Math.max(0, level.nextBoards - completed);
   const levelNote = level.nextBoards === null ? `Top level · ${completed} boards completed` : `${remaining} more board${remaining === 1 ? "" : "s"} to level ${level.level + 1}`;
-  const busy = photo.uploading || banner.uploading;
-  const message = photo.uploading ? "Uploading your photo…" : banner.uploading ? "Uploading your banner…" : photo.notice || banner.notice;
-  const failure = photo.error || banner.error;
+  const busy = photo.uploading;
+  const message = photo.uploading ? "Uploading your photo…" : photo.notice;
+  const failure = photo.error;
   const pick = (input: React.RefObject<HTMLInputElement | null>) => input.current?.click();
   const chosen = (upload: (f: File) => Promise<void>) => (e: React.ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void upload(file); };
 
@@ -55,33 +52,13 @@ export function PlayerProfile({user,loading,boards,completed,level,progress,toke
       <section className="pp-cover">
         <PlayerBanner userId={user?.id ?? null} path={user?.user_metadata.banner_path} />
         <div className="pp-cover-top">
-          {user && (
-            <Menu.Root>
-              <Menu.Trigger className="pp-round" aria-label="Profile options">•••</Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Positioner className="ryvo-select-positioner" align="end" sideOffset={10}>
-                  <Menu.Popup className="player-profile-menu">
-                    <Menu.Item className="player-profile-menu-item" onClick={() => pick(bannerInput)}>Change banner</Menu.Item>
-                    <Menu.Item className="player-profile-menu-item" onClick={() => pick(photoInput)}>Change photo</Menu.Item>
-                    <Menu.Item className="player-profile-menu-item" render={<Link href="/profile/edit" />}>Edit profile</Menu.Item>
-                    <Menu.Item className="player-profile-menu-item" render={<Link href="/tasks" />}>Earn RYVO Credit</Menu.Item>
-                    <Menu.Item className="player-profile-menu-item is-danger" onClick={() => void onLogout()}>Log out</Menu.Item>
-                  </Menu.Popup>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.Root>
-          )}
+
         </div>
-        {user && (
-          <button className="pp-banner-button" disabled={busy} onClick={() => pick(bannerInput)} aria-label={banner.uploading ? "Uploading banner" : "Change banner"}>
-            <CameraGlyph /><span>{banner.uploading ? "Uploading…" : "Change banner"}</span>
-          </button>
-        )}
+
       </section>
 
       {user && (
         <>
-          <input ref={bannerInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a banner" onChange={chosen(banner.upload)} />
           <input ref={photoInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile photo" onChange={chosen(photo.upload)} />
         </>
       )}
@@ -141,6 +118,7 @@ export function PlayerProfile({user,loading,boards,completed,level,progress,toke
             <span><b>Join the Influencer 20</b><small>Creator on X? 20 creators share 20% of RYVO’s revenue for 3 months.</small></span>
             <span aria-hidden className="inf-promo-go">›</span>
           </Link>
+          <button className="pp-logout" onClick={()=>void onLogout()}>Log Out</button>
         </>
       )}
     </div>

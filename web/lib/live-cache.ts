@@ -64,7 +64,7 @@ export function writeSnapshot(next: LiveSnapshot) {
  * Explore paints the cards at once and refreshes underneath. It holds only
  * published competitions (the same for every player), never account data.
  */
-const CATALOG_KEY = "ryvo-catalog-v1";
+const CATALOG_KEY = "ryvo-catalog-v2";
 const CATALOG_TTL = 7 * 24 * 60 * 60 * 1000;
 let storedCatalog: Competition[] | null | undefined;
 
