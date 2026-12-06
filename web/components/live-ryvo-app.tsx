@@ -30,7 +30,6 @@ import { NavigationFeedback } from "@/components/navigation-feedback";
 import { PlayerAvatar, PlayerProfile } from "@/components/player-profile";
 import { ReferralsPage } from "@/components/referrals-page";
 import { RyvoSelect } from "@/components/ryvo-select";
-import { SceneBanner } from "@/components/scene-banner";
 import { TokenWalletCard } from "@/components/token-experience";
 
 import { credit, entryLabel, money, type Competition, type DemoState } from "@/lib/demo";
@@ -461,11 +460,6 @@ export function LiveRyvoApp({
                     <h1><AnimatedGameTitle text="Notifications."/></h1>
                   </div>
                   <p className="subheading create-subheading">Your game, collection and wallet updates.</p>
-                  <SceneBanner
-                    title="The game keeps moving."
-                    text="Your latest updates, together in one place."
-                    theme="bloom"
-                  />
                   <FollowingUpdates userId={user?.id??null}/>
                   {ledger.length ? (
                     <section className="ops-panel">

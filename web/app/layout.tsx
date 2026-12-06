@@ -36,8 +36,8 @@ import { SPLASH_BOOT } from "@/lib/pwa-splash-boot";
 import { SolanaProvider } from "@/components/solana-provider";
 const montserrat=localFont({src:"../public/fonts/Montserrat-Variable.ttf",weight:"100 900",display:"block",preload:true,variable:"--font-ryvo",adjustFontFallback:"Arial"});
 export const metadata: Metadata = {
-  title: "Ryvo — Collect. Connect. Complete.",
-  description: "Choose a competition. Collect the pieces. Complete your board. Get in the Ryvo game.",
+  title: "Ryvo — Turn your art into a competition",
+  description: "Turn your artwork into a collectible competition. Bring your community, earn a creator share in USDC, and give players a new challenge.",
   applicationName: "Ryvo",
   appleWebApp: { capable: true, title: "Ryvo", statusBarStyle: "black" },
   icons: { icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }] },

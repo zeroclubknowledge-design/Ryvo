@@ -39,8 +39,8 @@ export function TrustRow() {
   return (
     <ul className="lx-trust" aria-label="Why Ryvo">
       <li><i className="lx-sol-dot" aria-hidden="true" />Built on Solana</li>
-      <li>Paid in USDC</li>
-      <li>From $2</li>
+      <li>USDC creator earnings</li>
+      <li>10% creator share</li>
     </ul>
   );
 }
@@ -48,10 +48,10 @@ export function TrustRow() {
 /** Four numbers a first-time visitor wants before anything else. */
 export function AtAGlance() {
   const facts = [
-    ["$2–$20", "to enter a challenge"],
-    ["1,000 r/", "RYVO Credit for every $1"],
-    ["1 month", "to complete your board"],
-    ["< 1¢", "network fee per payment"],
+    ["10%", "creator share of confirmed paid entries"],
+    ["USDC", "the currency of your creator earnings"],
+    ["10–50", "pieces from your original artwork"],
+    ["1 month", "to play once registration fills"],
   ];
   return (
     <section className="lx-glance" aria-label="Ryvo at a glance">
@@ -64,8 +64,8 @@ export function AtAGlance() {
 
 export function SolanaSection() {
   const points = [
-    { glyph: glyphs.dollar, title: "Pay in digital dollars", text: "Entries and prizes use USDC. USDC is designed to track the US dollar. Wallet payments run on Solana." },
-    { glyph: glyphs.bolt, title: "Done in seconds", text: "Payments confirm on Solana in a few seconds, any time of day. No bank queues, no waiting." },
+    { glyph: glyphs.dollar, title: "Earn in digital dollars", text: "Your creator share is recorded in USDC, a digital asset designed to track the US dollar. Follow your earnings in your Ryvo Wallet." },
+    { glyph: glyphs.bolt, title: "Bring your community", text: "Share your competition as soon as registration opens. Players join your challenge, collect your artwork and race for its prize pool." },
     { glyph: glyphs.coin, title: "Fees under a cent", text: "Each payment costs a fraction of a cent in network fees, paid in a tiny amount of SOL." },
     { glyph: glyphs.key, title: "Your wallet, your money", text: "You approve every payment in your own wallet. Ryvo never sees your keys or recovery phrase." },
   ];
@@ -73,8 +73,8 @@ export function SolanaSection() {
     <section className="lx-section lx-solana" id="solana" aria-labelledby="lx-solana-title">
       <div className="lx-solana-copy">
         <p className="lx-kicker"><i className="lx-sol-dot" aria-hidden="true" />POWERED BY SOLANA</p>
-        <h2 id="lx-solana-title">REAL MONEY.<br />REAL FAST. YOURS.</h2>
-        <p className="lx-lede">Ryvo runs on Solana, a fast public network for payments. You play with dollars you hold in your own wallet — and every payment is recorded publicly, so anyone can check it.</p>
+        <h2 id="lx-solana-title">YOUR CREATIVITY.<br />EARNINGS YOU CAN USE.</h2>
+        <p className="lx-lede">Ryvo runs on Solana, a fast public network for payments. Launch with USDC from your wallet, or choose a participating merchant at checkout for a bank transfer. Your creator earnings stay easy to track in Ryvo.</p>
         <div className="lx-points">
           {points.map((p) => (
             <article key={p.title}>
@@ -116,16 +116,16 @@ function WalletCard() {
 
 export function StartSteps() {
   const steps = [
-    ["01", "Get a wallet", "Install Phantom, then tap Connect on Ryvo and approve it in Phantom to link your wallet. Add a few dollars of USDC and you’re ready — about two minutes."],
-    ["02", "Pick a challenge", "Choose an artwork and pay its $2, $5, $10 or $20 entry. You get RYVO Credit straight away — 1,000 r/ for every $1."],
-    ["03", "Collect and trade", "When every place fills, the race begins. Draw random pieces with your credit and swap extras with other players."],
-    ["04", "Finish first, win", "Complete your board within the month to claim a winner slot and a share of the prize pool."],
+    ["01", "Upload your artwork", "Start with your own art and a cover image. Choose 10–50 pieces and give your competition a name your community will remember."],
+    ["02", "Set your challenge", "Choose the entry price, player capacity and winner slots. Review the launch fee and pay to open registration immediately."],
+    ["03", "Bring your community", "Share your competition link. Each confirmed paid entry contributes to your 10% creator share. Play opens when your player capacity fills."],
+    ["04", "Earn as players join", "Track your creator earnings in USDC. Players collect, trade and compete for the winners pool during the one-month round."],
   ];
   return (
     <section className="lx-section lx-steps" id="how-to-start" aria-labelledby="lx-steps-title">
       <div className="ryvo-section-title">
-        <h2 id="lx-steps-title">FOUR STEPS.<br />ONE COMPLETE BOARD.</h2>
-        <p>No experience with crypto needed. If you can use a payment app, you can play Ryvo.</p>
+        <h2 id="lx-steps-title">FROM YOUR STUDIO.<br />TO THEIR NEXT CHALLENGE.</h2>
+        <p>You make the artwork. Ryvo gives you the competition, player boards and a marketplace for its pieces.</p>
       </div>
       <ol className="lx-step-list">
         {steps.map(([n, title, text]) => (
@@ -134,7 +134,7 @@ export function StartSteps() {
       </ol>
       <LandingPuzzle />
       <div className="lx-steps-cta">
-        <Link className="primary" href="/explore">Find a challenge <Icon name="arrow" size={18} /></Link>
+        <Link className="primary" href="/create">Create a competition <Icon name="arrow" size={18} /></Link>
         <a className="lx-ghost" href={PHANTOM_DOWNLOAD} target="_blank" rel="noopener noreferrer">Get Phantom</a>
       </div>
     </section>
@@ -143,6 +143,9 @@ export function StartSteps() {
 
 export function LandingFaq() {
   const faqs: [string, ReactNode][] = [
+    ["How do I earn from my artwork?", "Upload your own artwork, set up a competition and pay its launch fee. Registration opens immediately so you can share it with your community. Creators receive a 10% marketing share of confirmed paid entries, recorded in USDC. Your earnings depend on paid registrations; competition refund rules still apply."],
+    ["What does it cost to launch?", "Your launch fee depends on the competition settings, including player capacity, winner slots and pieces in play. Review the exact fee before paying. Launch fees are separate from player entry payments."],
+    ["Can I earn SOL or $RYVO?", "Creator revenue is recorded in USDC. Participating P2P merchants publish offers for SOL, USDC and RYVO Credit, with their own prices and limits. $RYVO is a separate pre-launch token reward for qualifying completed boards and other eligible rewards. It is not a cash payment or a currently tradable token."],
     ["Do I need to know crypto?", "No. Pay with USDC from a wallet like Phantom, or choose Bank transfer at checkout and pay an approved Ryvo merchant in your own currency. Ryvo shows every amount in dollars."],
     ["When does a competition start?", "A paid creator launch opens registration immediately. Play begins when that competition fills its own player capacity, and the round lasts one month. Piece purchases and trading stay locked until registration fills."],
     ["How do I win, and how much?", "Be among the first players to complete the board within the month. The winners pool receives 30% of entry payments while Ryvo has up to 10,000 registered players, and 40% from 10,001 players onward. Winner slots determine how many players share that pool, not the allocation percentage. Check each challenge’s pool and rules before joining."],
