@@ -4,7 +4,7 @@ import { CompetitionEditAction } from "@/components/competition-edit-action";
 import type { Competition } from "@/lib/demo";
 
 export function AnimatedGameTitle({text}:{text:string}) {
-  return <span className="animated-game-title">{text}<span aria-hidden="true" className="game-title-highlight">{text}</span></span>;
+  return <span className="animated-game-title">{text}</span>;
 }
 
 export function BoardGallery({boards,catalog,userId,onSaved}:{boards:Record<string,number[]>;catalog:Competition[];userId?:string;onSaved?:()=>void}) {

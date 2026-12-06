@@ -6,6 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { Icon } from "@/components/collection-art";
+import { AnimatedGameTitle } from "@/components/board-gallery";
 import { BackLink } from "@/components/back-button";
 import { PlayerAvatar, PlayerBanner } from "@/components/player-profile";
 import { useProfilePhoto } from "@/lib/use-profile-photo";
@@ -81,11 +82,11 @@ export function EditProfile({
         <BackLink href="/profile" ariaLabel="Back to your profile" />
         <p className="eyebrow">YOUR PLAYER FILE</p>
         <h1>
-          Edit profile<span>.</span>
+          <AnimatedGameTitle text="Make it yours."/>
         </h1>
-        <p>Your name, your handle and how you show up on every board.</p>
+        <p>Your player identity, all in one place.</p>
       </div>
-      {user&&<section className="edit-profile-banner"><PlayerBanner userId={user.id} path={user.user_metadata.banner_path}/><button type="button" className="secondary" disabled={banner.uploading||saving} onClick={()=>bannerInput.current?.click()}>{banner.uploading?"Uploading…":"Change banner"}</button><input ref={bannerInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile banner" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void banner.upload(file)}}/>{banner.error&&<p className="error" role="alert">{banner.error}</p>}{banner.notice&&<p role="status">{banner.notice}</p>}</section>}
+
 
 
       {loading ? (
@@ -104,11 +105,13 @@ export function EditProfile({
         </div>
       ) : (
         <form className="edit-profile-form" onSubmit={save}>
+          <div className="edit-identity-card">
+      {user&&<section className="edit-profile-banner"><PlayerBanner userId={user.id} path={user.user_metadata.banner_path}/><button type="button" className="secondary" disabled={banner.uploading||saving} onClick={()=>bannerInput.current?.click()}>{banner.uploading?"Uploading…":"Change banner"}</button><input ref={bannerInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile banner" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void banner.upload(file)}}/>{banner.error&&<p className="error" role="alert">{banner.error}</p>}{banner.notice&&<p role="status">{banner.notice}</p>}</section>}
           <section className="edit-profile-photo">
             <PlayerAvatar user={user} />
             <div>
               <h2>Profile photo</h2>
-              <p>Cropped to a square. JPG, PNG or WebP, up to 5 MB.</p>
+              <p>A face your squad can recognise. JPG, PNG or WebP, up to 5 MB.</p>
               <input
                 ref={photoInput}
                 className="visually-hidden"
@@ -132,6 +135,8 @@ export function EditProfile({
             </div>
           </section>
 
+          </div>
+          <section className="edit-details-card"><p className="eyebrow">PLAYER DETAILS</p><h2>Your name in the game.</h2><div className="edit-details-fields">
           <label>
             Player name
             <input
@@ -162,6 +167,8 @@ export function EditProfile({
             <small>{values.bio.length}/180 characters</small>
           </label>
 
+          </div></section>
+
           {error && (
             <p className="error" role="alert">
               {error}
@@ -169,7 +176,7 @@ export function EditProfile({
           )}
 
           <div className="edit-profile-actions">
-            <button className="primary" disabled={saving || photo.uploading}>
+            <button className="primary" disabled={saving || photo.uploading || banner.uploading}>
               {saving ? "Saving…" : "Save changes"} <Icon name="arrow" />
             </button>
             <Link className="secondary" href="/profile">

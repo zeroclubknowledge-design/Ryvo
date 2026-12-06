@@ -291,3 +291,6 @@ The taskbar labels the board library My Board. Each competition has My Board and
 ## Profile controls and motion
 
 Keep the profile banner free of camera and overflow controls; banner upload belongs on Edit Profile. Log Out follows the Influencer 20 promo. Board library covers use a compact 2:1 ratio. App page headings share the pink/green text reveal and selected taskbar icons bounce on navigation, respecting reduced motion. Version the service-worker static cache and public catalog when replacing an older app presentation.
+
+
+Profile editing uses a media card for banner/photo and a separate two-column details card that stacks on mobile. Profile Log Out spans the available width with centered text. AnimatedGameTitle uses a continuous 2.4-second pink/green gradient flow rather than a delayed overlay; RYVO Credit marks repeat a gentle pulse/tilt. Reduced motion keeps both static. Long competition stories use compact 14px left-aligned text with 1.75 line spacing.
