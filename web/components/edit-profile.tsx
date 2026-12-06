@@ -108,22 +108,8 @@ export function EditProfile({
           <div className="edit-identity-card">
       {user&&<section className="edit-profile-banner"><PlayerBanner userId={user.id} path={user.user_metadata.banner_path}/><button type="button" className="secondary" disabled={banner.uploading||saving} onClick={()=>bannerInput.current?.click()}>{banner.uploading?"Uploading…":"Change banner"}</button><input ref={bannerInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile banner" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void banner.upload(file)}}/>{banner.error&&<p className="error" role="alert">{banner.error}</p>}{banner.notice&&<p role="status">{banner.notice}</p>}</section>}
           <section className="edit-profile-photo">
-            <PlayerAvatar user={user} />
-            <div>
-              <h2>Profile photo</h2>
-              <p>A face your squad can recognise. JPG, PNG or WebP, up to 5 MB.</p>
-              <input
-                ref={photoInput}
-                className="visually-hidden"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                aria-label="Choose a profile photo"
-                onChange={e => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) void photo.upload(file);
-                }}
-              />
+            <div className="edit-photo-row">
+              <PlayerAvatar user={user} />
               <button
                 type="button"
                 className="secondary"
@@ -133,6 +119,23 @@ export function EditProfile({
                 {photo.uploading ? "Uploading…" : "Change photo"}
               </button>
             </div>
+            <div className="edit-identity-preview">
+              <h2>{values.name.trim() || "Your player name"}</h2>
+              <p>@{values.username.trim() || "player"}</p>
+            </div>
+            <p className="edit-media-hint">Make it recognisably you. Change your banner and profile photo above.</p>
+            <input
+              ref={photoInput}
+              className="visually-hidden"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              aria-label="Choose a profile photo"
+              onChange={e => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void photo.upload(file);
+              }}
+            />
           </section>
 
           </div>
