@@ -263,7 +263,7 @@ export function LiveRyvoApp({
           </div>
           <div className="top-actions">
             <Link className="balance-pill" href="/wallet">
-              <span className="currency-symbol">r/</span>
+              <span className="currency-symbol"><span className="credit-symbol-ink">r/</span></span>
               {price}
             </Link>
             <PlayerNotificationBell userId={user?.id??null}/>

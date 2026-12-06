@@ -298,3 +298,10 @@ a.wl-row:active, button.wl-row:active { transform: scale(.985); }
 .px-tabs.mp-tabs button { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 13px; white-space: nowrap; }
 
 .rw-card .wl-avatar-brand{background:transparent;border:0;box-shadow:none;border-radius:0}.rw-card .wl-network{position:relative;z-index:1;background:#28232f;opacity:1}
+
+/* Unframed asset sculptures; the logo and credit mark retain distinct identities. */
+.wl-token:has(.wallet-asset-3d){background:none;border:0;box-shadow:none;border-radius:0;overflow:visible}
+.wallet-asset-3d{position:relative;display:inline-block;width:44px;height:44px;perspective:240px;flex-shrink:0}.wallet-asset-3d .u3d-float,.wallet-asset-3d .u3d-turn{width:100%;height:100%}.asset-depth,.asset-face{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.asset-depth{transform:translateZ(calc(var(--depth) * -1px));filter:brightness(.32) saturate(.8)}.asset-face{transform:translateZ(1px);filter:drop-shadow(0 2px 3px #0007)}.wl-token .wallet-asset-3d img{width:44px;height:44px;object-fit:contain;border-radius:0}.asset-credit-glyph{font:italic 850 38px/1 var(--font-ryvo),sans-serif;letter-spacing:-5px;padding-right:5px;color:var(--ryvo-green)}.asset-credit .asset-depth{filter:none;color:#284812}.asset-credit .asset-depth .asset-credit-glyph{color:inherit}
+.app-shell .currency-symbol{animation:none;transform:none;background:#171b14;color:var(--ryvo-green)}
+@media(prefers-reduced-motion:no-preference){.credit-symbol-ink{display:inline-block;background:linear-gradient(100deg,#f5f5f3 5%,var(--ryvo-pink-soft) 30%,var(--ryvo-green) 55%,#f5f5f3 80%);background-size:230% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:continuous-title-flow 2.4s linear infinite}}
+@media(prefers-reduced-motion:reduce){.wallet-asset-3d .u3d-float,.wallet-asset-3d .u3d-turn,.credit-symbol-ink{animation:none}.wallet-asset-3d .u3d-turn{transform:rotateY(-20deg) rotateX(10deg)}}

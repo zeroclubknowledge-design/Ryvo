@@ -294,3 +294,6 @@ Keep the profile banner free of camera and overflow controls; banner upload belo
 
 
 Profile editing uses a media card for banner/photo and a separate two-column details card that stacks on mobile. Profile Log Out spans the available width with centered text. AnimatedGameTitle uses a continuous 2.4-second pink/green gradient flow rather than a delayed overlay; RYVO Credit marks repeat a gentle pulse/tilt. Reduced motion keeps both static. Long competition stories use compact 14px left-aligned text with 1.75 line spacing.
+
+
+Wallet asset rows use unframed layered 3D marks: the supplied Ryvo logo for Wallet and an extruded r/ glyph for Credit. Reuse Universal Piece float/turn timings and preserve reduced-motion depth without movement. Credit-symbol text shares the continuous heading gradient flow, while its container stays still.

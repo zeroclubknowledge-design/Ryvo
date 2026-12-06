@@ -1,4 +1,5 @@
 "use client";
+import { WalletAsset3D } from "@/components/wallet-asset-3d";
 
 import { Menu } from "@base-ui/react/menu";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -89,9 +90,9 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
           <p>Your RYVO Wallet, RYVO Credit and what’s in your Phantom wallet.</p>
         </div>
         <div className="wl-rows">
-          <AssetRow glyph={<Image src="/ryvo-logo-mark.png" alt="" width={40} height={40} />} name="RYVO Wallet" detail="USDC held by Ryvo · no network fees"
+          <AssetRow glyph={<WalletAsset3D kind="wallet"/>} name="RYVO Wallet" detail="USDC held by Ryvo · no network fees"
             value={rw ? mask(dollars(rw.availableMicro)) : signedIn && !rwError ? <Skeleton /> : "—"} />
-          <AssetRow glyph={<Image src="/ryvo-logo-mark.png" alt="" width={40} height={40} />} name="RYVO Credit" detail="Game credit for draws and listings" value={mask(`${creditBalance} r/`)} />
+          <AssetRow glyph={<WalletAsset3D kind="credit"/>} name="RYVO Credit" detail="Game credit for draws and listings" value={mask(`${creditBalance} r/`)} />
           {connected && (
             <>
               <AssetRow glyph={<UsdcGlyph />} name="USD Coin · Phantom"
