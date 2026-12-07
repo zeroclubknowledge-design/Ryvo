@@ -18,28 +18,37 @@ const LiquidLogo = dynamic(() => import("@/components/premium/brand-stage").then
   loading: () => staticMark,
 });
 
-/** True while a capable device has the element close to the screen; WebGL mounts only then. */
-function useNearViewport<T extends Element>() {
+/** The liquid logo is one small canvas, cheap enough for phones; only data-saver turns it off. */
+function canRunLogo() {
+  if (typeof window === "undefined") return false;
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+  return !nav.connection?.saveData;
+}
+
+/** True while the element is close to the screen on a device that passes `allowed`; WebGL mounts only then. */
+function useNearViewport<T extends Element>(allowed: () => boolean) {
   const ref = useRef<T>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
     const element = ref.current;
-    if (!element || !canRunRichEffects()) return;
+    if (!element || !allowed()) return;
     const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: "25% 0px" });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [allowed]);
   return [ref, near] as const;
 }
 
 export function ClosingStage() {
   const start = useStartHref();
-  const [ref, near] = useNearViewport<HTMLElement>();
+  // The full-screen gradient stays desktop-only; the logo animates everywhere.
+  const [ref, near] = useNearViewport<HTMLElement>(canRunRichEffects);
+  const [logoRef, logoNear] = useNearViewport<HTMLDivElement>(canRunLogo);
   return (
     <section ref={ref} className="ryvo-final ryvo-final-stage">
       <div className="ryvo-final-backdrop" aria-hidden="true">{near && <BrandGradient />}</div>
       <div className="ryvo-final-content">
-        <div className="liquid-logo-frame" aria-hidden="true">{near ? <LiquidLogo /> : staticMark}</div>
+        <div ref={logoRef} className="liquid-logo-frame" aria-hidden="true">{logoNear ? <LiquidLogo /> : staticMark}</div>
         <h2>YOU <span className="section-keyword-pink">MADE IT.</span><br />NOW LET THEM <span className="section-keyword-green">PLAY.</span></h2>
         <p>Give your artwork a new audience. Launch a competition and earn your creator share as players join.</p>
         <div className="ryvo-final-actions">
