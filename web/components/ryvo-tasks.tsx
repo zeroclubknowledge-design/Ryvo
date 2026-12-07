@@ -114,12 +114,17 @@ export function TasksPage({ user }: { user: User | null }) {
 
   async function claim(task: Task, xUsername: string, proofUrl: string) {
     setBusy(true); setError("");
-    try { setList(await tasks("claim", { taskId: task.id, xUsername, proofUrl })); }
+    try {
+      const next=await tasks("claim", { taskId: task.id, xUsername, proofUrl });
+      setList(next);
+      if(next.tasks.find(t=>t.id===task.id)?.claim?.status==="approved")window.dispatchEvent(new Event("ryvo-wallet-change"));
+    }
     catch (e) { setError(e instanceof Error ? e.message : "That didn’t work. Try again."); }
     finally { setBusy(false); }
   }
 
-  const open = list?.tasks.filter((t) => !t.claim || t.claim.status === "rejected") ?? [];
+  const visibleTasks = list?.tasks.filter(t=>t.claim?.status!=="approved") ?? [];
+  const open = visibleTasks.filter(t=>!t.claim || t.claim.status==="rejected");
   const waiting = open.reduce((sum, t) => sum + t.reward, 0);
   return (
     <div className="tk-page">
@@ -127,11 +132,11 @@ export function TasksPage({ user }: { user: User | null }) {
         <p className="subheading">Invite friends, join competitions, play your boards and spread the word on X. Each task you finish adds RYVO Credit to your wallet.</p></div></div>
       {error && <p className="lc-error" role="alert">{error}</p>}
       {!list ? !error && <p className="pro-note">Loading…</p>
-        : !list.tasks.length ? <section className="tk-empty"><b>No tasks right now</b><p>New tasks show up here. Check back soon.</p></section>
+        : !visibleTasks.length ? <section className="tk-empty"><b>{list.tasks.length?"You’re all caught up":"No tasks right now"}</b><p>{list.tasks.length?"Your completed tasks have been rewarded. New tasks will appear here when available.":"New tasks show up here. Check back soon."}</p></section>
         : <>
           {waiting > 0 && <p className="tk-total"><b>{credits(waiting)} r/</b> waiting for you in {open.length} {open.length === 1 ? "task" : "tasks"}</p>}
           {!user ? <section className="tk-empty"><b>Sign in to earn</b><p>Your RYVO Credit goes to your RYVO Wallet, so you need an account.</p><Link className="primary" href="/signin?next=/tasks">Sign in</Link></section> : null}
-          <ul className="tk-list">{list.tasks.map((t) => (t.kind ?? "social") === "social"
+          <ul className="tk-list">{visibleTasks.map((t) => (t.kind ?? "social") === "social"
             ? <TaskCard key={t.id} task={t} xUsername={list.xUsername ?? ""} busy={busy} signedIn={!!user} onClaim={claim} />
             : <AutoTaskCard key={t.id} task={t} busy={busy} signedIn={!!user} onClaim={(task) => void claim(task, "", "")} />)}</ul>
           <p className="jc-fine">We check social tasks by hand on X. Unfollowing or deleting a repost after you’re paid can lose you future rewards. A friend counts once they sign up with your link and join a competition.</p>
