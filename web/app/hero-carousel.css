@@ -96,3 +96,18 @@
   .hero-card.is-center .hero-card-art, .hero-card.is-center::before { animation: none; }
 }
 .hero-card-foot a::after { content: "›"; font-size: 16px; line-height: 1; margin-top: -2px; }
+
+/* Headline: every line centred; the rotating slots resize to the current word. */
+.landing .creator-hero-title { text-align: center; }
+.landing .creator-word-slot { grid-template-columns: 100%; justify-items: center; text-align: center; overflow-x: visible; overflow-y: clip; transition: width 800ms cubic-bezier(.77,0,.175,1); }
+.landing .creator-word-slot > .creator-word { width: max-content; }
+.landing .creator-art-word { display: grid; width: max-content; margin-inline: auto; }
+
+/* Phones: centre the whole hero, not just the headline. */
+@media (max-width: 700px) {
+  .landing .ryvo-hero { text-align: center; }
+  .landing .ryvo-hero .ryvo-hero-copy > p:not(.ryvo-hero-eyebrow) { margin-inline: auto; }
+  .landing .ryvo-hero .ryvo-hero-copy > p.creator-hero-note { margin-inline: auto; }
+  .landing .ryvo-hero .lx-trust { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .landing .creator-word-slot { transition: none; } }
