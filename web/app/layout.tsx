@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   description: "Turn your artwork into a collectible competition. Bring your community, earn a creator share in USDC, and give players a new challenge.",
   applicationName: "Ryvo",
   appleWebApp: { capable: true, title: "Ryvo", statusBarStyle: "black" },
-  icons: { icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }] },
+  icons: { shortcut: "/favicon.ico?v=ryvo-20261207", icon: [{ url: "/favicon.ico?v=ryvo-20261207", sizes: "any", type: "image/x-icon" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }] },
   formatDetection: { telephone: false },
 };
 export const viewport: Viewport = { themeColor: "#050505", colorScheme: "dark", width: "device-width", initialScale: 1 };
