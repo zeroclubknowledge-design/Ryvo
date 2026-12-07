@@ -128,3 +128,11 @@ html{scrollbar-gutter:stable}
   .pp-inf small { font-size: 11.5px; }
 }
 .pp-links a.pp-invite .pp-link-icon { color: var(--ryvo-pink-soft); }
+
+/* Visiting a player uses the same cover, overlapping avatar and progress cards. */
+.pp-public { width:100%; }
+.pp-public .pp-avatar .community-avatar { width:108px; height:108px; font-size:34px; background:var(--ryvo-green); color:#142300; box-shadow:0 0 0 6px #050505; }
+.pp-public .pp-identity-row { z-index:1; }
+.pp-public .community-counts { margin:20px 0 8px; gap:24px; flex-wrap:wrap; font-size:13px; }
+.pp-public .pp-level-card p { overflow-wrap:anywhere; }
+@media(max-width:640px) { .pp-public .pp-avatar .community-avatar { width:96px; height:96px; } }

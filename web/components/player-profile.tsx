@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { Icon } from "@/components/collection-art";
 import { profileBannerAt, profileBanners, ownedAvatarPath, ownedBannerPath, PROFILE_PHOTO_BUCKET } from "@/lib/profile-media";
 import { useProfilePhoto } from "@/lib/use-profile-photo";
+import { PlayerProfileProgress } from "@/components/player-profile-progress";
 import type { PlayerLevel } from "@/lib/levels";
 
 export function PlayerAvatar({user,className=""}:{user:User|null;className?:string}){
@@ -38,9 +39,6 @@ const CameraGlyph = () => (
 export function PlayerProfile({user,loading,boards,completed,level,progress,tokens,onUser,onLogout}:{user:User|null;loading:boolean;boards:number;completed:number;level:PlayerLevel;progress:number;tokens:number;onUser:(user:User)=>void;onLogout:()=>Promise<void>}){
   const photo = useProfilePhoto(user, onUser);
   const photoInput = useRef<HTMLInputElement>(null);
-  const percent = Math.min(100, Math.round(progress * 100));
-  const remaining = level.nextBoards === null ? 0 : Math.max(0, level.nextBoards - completed);
-  const levelNote = level.nextBoards === null ? `Top level · ${completed} boards completed` : `${remaining} more board${remaining === 1 ? "" : "s"} to level ${level.level + 1}`;
   const busy = photo.uploading;
   const message = photo.uploading ? "Uploading your photo…" : photo.notice;
   const failure = photo.error;
@@ -92,17 +90,7 @@ export function PlayerProfile({user,loading,boards,completed,level,progress,toke
 
       {user && !loading && (
         <>
-          <section className="pp-stats" aria-label="Your stats">
-            <div><b>{boards.toLocaleString()}</b><span>Boards</span></div>
-            <div><b>{completed.toLocaleString()}</b><span>Completed</span></div>
-            <div><b>{tokens.toLocaleString()}</b><span>RYVO tokens</span></div>
-          </section>
-
-          <section className="pp-card pp-level-card" aria-labelledby="pp-level-title">
-            <div className="pp-card-head"><h2 id="pp-level-title">Level {level.level} · {level.name}</h2><b>{percent}%</b></div>
-            <div className="player-level-bar" role="progressbar" aria-label={`Progress to level ${level.level + 1}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><i style={{ width: `${percent}%` }} /></div>
-            <p>{levelNote}. Complete boards to level up.</p>
-          </section>
+          <PlayerProfileProgress boards={boards} completed={completed} tokens={tokens} level={level} progress={progress}/>
 
           <nav className="pp-links" aria-label="Profile shortcuts">
             <Link href="/boards"><span className="pp-link-icon"><Icon name="boards" size={18} /></span><b>My boards</b><small>Your progress</small></Link>

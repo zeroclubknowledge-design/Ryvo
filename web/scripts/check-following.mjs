@@ -42,5 +42,32 @@ await db.query(`insert into public.competitions(id,creator_id,definition,publish
 assert.equal((await call(follower,'inbox')).items.length,2,'Unfollow stops future notifications');
 await db.exec('set role authenticated');await assert.rejects(()=>db.query('select * from public.ryvo_player_notifications'),/permission denied/);await assert.rejects(()=>db.query(`insert into public.ryvo_player_follows values('${stranger}','${player}',now())`),/permission denied/);await db.exec('reset role');
 await db.exec('set role anon');await assert.rejects(()=>db.query(`select public.ryvo_social('players')`),/permission denied/);await db.exec('reset role');
+// Public progress is derived from confirmed, visible boards, not profile metadata.
+await db.query('update public.wallets set tokens=75,credits=9000,earnings=123.45 where user_id=$1',[player]);
+for(const [id,published,pieces,joined] of [
+ ['public-complete',true,[0,1,2,3,4,5,6,7,8,9],true],
+ ['public-duplicates',true,[0,0,0,0,0,0,0,0,0,0],true],
+ ['public-hidden',false,[0,1,2,3,4,5,6,7,8,9],true],
+ ['public-unpaid',true,[0,1,2,3,4,5,6,7,8,9],false],
+]){
+ await db.query('insert into public.competitions(id,creator_id,definition,published) values($1,$2,$3,$4)',[id,player,JSON.stringify({id,total:10}),published]);
+ await db.query('insert into public.player_boards(competition_id,user_id,pieces) values($1,$2,$3)',[id,player,pieces]);
+ if(joined)await db.query('insert into public.competition_entries(competition_id,user_id,payment_id,paid_micro,credits) values($1,$2,null,0,0)',[id,player]);
+}
+async function playerStats(viewer,target){
+ await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[viewer]);
+ try{return (await db.query('select public.ryvo_player_stats($1) data',[target])).rows[0].data}finally{await db.exec('reset role')}
+}
+const totals=await playerStats(follower,player);
+// follow-test has a confirmed entry but no total/pieces; it counts as a board only.
+assert.deepEqual(totals,{boards:3,completed:1,tokens:75});
+assert.deepEqual(await playerStats(player,player),totals);
+assert.deepEqual(Object.keys(totals).sort(),['boards','completed','tokens']);
+await assert.rejects(()=>playerStats('',player),/Sign in/);
+await assert.rejects(()=>playerStats(follower,'00000000-0000-4000-8000-999999999999'),/Player not found/);
+await db.exec('set role anon');await assert.rejects(()=>db.query('select public.ryvo_player_stats($1)',[player]),/permission denied/);await db.exec('reset role');
+await db.exec(await readFile(new URL('202612070030_public_player_stats.sql',dir),'utf8'));
+assert.deepEqual(await playerStats(stranger,player),totals,'Stats migration can be rerun safely');
+console.log('Public profile checks passed: real totals, unique pieces, hidden/unpaid board exclusion, wallet privacy, sign-in requirements and migration reruns.');
 console.log('Following checks passed: profiles, privacy, follows, confirmed activity, deduplication, unread ownership and unfollow.');
 await db.close();
