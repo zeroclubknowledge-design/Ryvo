@@ -23,6 +23,12 @@ function AutoTaskCard({ task, busy, signedIn, onClaim }: { task: Task; busy: boo
   const ready = signedIn && progress >= target;
   const paid = task.claim?.status === "approved";
   const automaticReferral = task.kind === "refer";
+  if(automaticReferral && task.repeatable) return <li className="tk-card tk-auto">
+    <div className="tk-head"><span className="tk-icon"><Icon name="referrals" size={18}/></span><div><b>{task.title}</b>{task.description&&<p>{task.description}</p>}</div><span className="tk-reward">+{credits(task.reward)}<small> r/ per {target===1?"friend":`${target} friends`}</small></span></div>
+    <p className="tk-status">{(task.qualifying??0).toLocaleString()} qualifying friends · {credits(task.earned??0)} r/ earned</p>
+    <div className="tk-actions"><Link className="primary" href={signedIn?"/referrals":"/signin?next=/tasks"}>{signedIn?"Invite more friends":"Sign in to earn"}</Link></div>
+    <p className="tk-auto-note">Earlier referrals count too. Each friend qualifies once after joining a competition. Rewards are added automatically for every {target===1?"qualifying friend":`${target} qualifying friends`}.</p>
+  </li>;
   return (
     <li className={`tk-card tk-auto${paid ? " is-approved" : ""}`}>
       <div className="tk-head">

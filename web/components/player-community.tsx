@@ -46,7 +46,7 @@ function useInbox(userId:string|null){
 }
 export function PlayerNotificationBell({userId}:{userId:string|null}){
  const {data}=useInbox(userId);const count=data?.unread??0;
- return <Link href="/notifications" className="icon-button notification" aria-label={count?`Open notifications, ${count} unread`:'Open notifications'}><Icon name="bell"/>{count>0&&<span className="community-notification-count">{count>99?'99+':count}</span>}</Link>;
+ return <Link href="/notifications" className="icon-button notification" aria-label={count?`Open notifications, ${count} unread`:'Open notifications'}><Icon name="bell"/>{count>0&&<span className="community-notification-dot" aria-hidden="true"/>}</Link>;
 }
 export function FollowingUpdates({userId}:{userId:string|null}){
  const {data,error,refresh}=useInbox(userId);const [busy,setBusy]=useState(false),[problem,setProblem]=useState('');

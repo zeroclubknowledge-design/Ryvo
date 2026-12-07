@@ -17,7 +17,7 @@ export const TASK_KINDS: { kind: TaskKind; label: string; unit: [string, string]
 export const kindInfo = (k: TaskKind | undefined) => TASK_KINDS.find((t) => t.kind === (k ?? "social")) ?? TASK_KINDS[0];
 
 export type TaskClaim = { status: "pending" | "approved" | "rejected"; note: string | null; xUsername: string | null; reward: number };
-export type Task = { id: string; title: string; description: string; actionLabel: string; actionUrl: string | null; reward: number; kind?: TaskKind; target?: number; progress?: number | null; claim: TaskClaim | null };
+export type Task = { id: string; title: string; description: string; actionLabel: string; actionUrl: string | null; reward: number; kind?: TaskKind; target?: number; progress?: number | null; claim: TaskClaim | null; repeatable?: boolean; qualifying?: number; rewarded?: number; earned?: number };
 export type TaskList = { tasks: Task[]; xUsername: string | null };
 
 export type AdminTask = Omit<Task, "claim" | "actionUrl"> & { actionUrl: string | null; active: boolean; sort: number; done: number };

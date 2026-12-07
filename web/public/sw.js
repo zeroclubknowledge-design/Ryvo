@@ -5,13 +5,13 @@
  * (they carry signed-in data); if the network is gone, the offline page shows.
  * API, Supabase and Solana traffic is never touched.
  */
-const VERSION = "ryvo-v2";
+const VERSION = "ryvo-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icon-192.png", "/icon-512.png", "/ryvo-logo-mark.png"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(PRECACHE)).catch(() => {}).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -19,7 +19,7 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((key) => !key.startsWith(VERSION)).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
+      .catch(() => {}).then(() => self.clients.claim()),
   );
 });
 
@@ -43,11 +43,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
-        if (cached) return cached;
+        const valid = response => !/\.(js|css)$/.test(url.pathname) || (url.pathname.endsWith('.js') ? /javascript/.test(response.headers.get('content-type') || '') : /text\/css/.test(response.headers.get('content-type') || ''));
+        if (cached && valid(cached)) return cached;
+        if (cached) await cache.delete(request);
         const response = await fetch(request);
-        if (response.ok) cache.put(request, response.clone());
+        if (response.ok && valid(response)) cache.put(request, response.clone()).catch(() => {});
         return response;
-      }),
+      }).catch(() => fetch(request)),
     );
   }
 });

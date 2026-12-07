@@ -19,6 +19,7 @@ for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')).sort()) 
 await db.exec(await readFile(new URL('202612030024_tasks_airdrops.sql', dir), 'utf8'));
 await db.exec(await readFile(new URL('202612040027_auto_tasks_piece_trading.sql', dir), 'utf8'));
 await db.exec(await readFile(new URL('202612070031_automatic_referral_tasks.sql', dir), 'utf8'));
+await db.exec(await readFile(new URL('202612070032_referral_history_rewards.sql', dir), 'utf8'));
 
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [ada, bola, chi, admin] = [1, 2, 3, 9].map(uid);
@@ -123,7 +124,7 @@ assert.equal(await credits(ada),adaBefore+1500,'The confirmed join pays without 
 list = await call(ada, 'list');
 assert.equal(list.tasks.find(t => t.id === refer.id).claim.status, 'approved');
 assert.equal(await credits(ada), adaBefore + 1500);
-await assert.rejects(() => call(ada, 'claim', { taskId: refer.id }), /already been rewarded/);
+await call(ada, 'claim', { taskId: refer.id });
 assert.equal(await credits(ada), adaBefore + 1500, 'Paid once');
 // Join 2 competitions.
 await enter('task-c1', ada);
@@ -156,18 +157,18 @@ const recover=uid(20),friend=uid(21),oldRef=uid(30),oldFriend=uid(31);
 for(const [who,name,ref] of [[recover,'recover',null],[friend,'recoverfriend','recover'],[oldRef,'oldref',null],[oldFriend,'oldfriend','oldref']])
  await db.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)',[who,`${name}@example.invalid`,JSON.stringify({username:name,referred_by:ref})]);
 await db.query("insert into public.competition_entries(competition_id,user_id,payment_id,paid_micro,credits,created_at) values('task-c1',$1,null,0,0,now()-interval '2 days')",[oldFriend]);
-assert.equal(await credits(oldRef),0,'Joins before the task was created are not eligible');
+assert.equal(await credits(oldRef),1500,'Historical confirmed joins qualify too');
 await db.exec('alter table public.competition_entries disable trigger ryvo_auto_referral_entry');
 await enter('task-c1',friend);
 await db.exec('alter table public.competition_entries enable trigger ryvo_auto_referral_entry');
 assert.equal(await credits(recover),0);
-const repair=await readFile(new URL('202612070031_automatic_referral_tasks.sql',dir),'utf8');
+const repair=(await readFile(new URL('202612070031_automatic_referral_tasks.sql',dir),'utf8'))+(await readFile(new URL('202612070032_referral_history_rewards.sql',dir),'utf8'));
 await db.exec(repair);
 assert.equal(await credits(recover),1500,'An eligible missed reward is backfilled');
 await db.exec(repair);await call(recover,'list');
 assert.equal(await credits(recover),1500,'Rerunning repair/list never pays twice');
 assert.equal((await db.query("select count(*)::int n from public.wallet_entries where user_id=$1 and label like 'Task reward%'",[recover])).rows[0].n,1);
-await assert.rejects(()=>call(recover,'claim',{taskId:refer.id}),/already been rewarded/);
+await call(recover,'claim',{taskId:refer.id});
 // An inactive referral task does not pay; turning it on reconciles existing activity.
 const disabled=(await db.query("insert into public.ryvo_tasks(title,kind,target,reward_credits,active,created_at) values('Later referral reward','refer',1,777,false,now()-interval '1 hour') returning id")).rows[0].id;
 assert.equal(await credits(recover),1500);
@@ -176,5 +177,34 @@ assert.equal(await credits(recover),2277);
 await db.query('update public.ryvo_tasks set reward_credits=999 where id=$1',[disabled]);
 assert.equal(await credits(recover),2277,'Editing a reward cannot re-pay an already approved claim');
 await db.exec('set role authenticated');await assert.rejects(()=>db.query('select public.ryvo_pay_referral_tasks($1)',[recover]),/permission denied/);await assert.rejects(()=>db.query("select public.ryvo_tasks_before_auto_referrals('list')"),/permission denied/);await db.exec('reset role');
+const more=uid(22);
+await db.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)',[more,'more@example.invalid',JSON.stringify({username:'morefriend',referred_by:'recover'})]);
+await enter('task-c1',more);
+assert.equal(await credits(recover),2277+1500+999,'Another distinct friend earns another configured reward');
+const beforeRerun=await credits(recover);
+await db.exec(await readFile(new URL('202612070032_referral_history_rewards.sql',dir),'utf8'));
+assert.equal(await credits(recover),beforeRerun,'History catch-up does not repay existing milestones');
+const repeat=(await call(recover,'list')).tasks.find(t=>t.id===refer.id);
+assert.deepEqual([repeat.qualifying,Number(repeat.earned),Number(repeat.rewarded)],[2,3000,2]);
+
+// The reported case: five old invited friends, but only one former 100-credit payout.
+const legacy=uid(40);
+await db.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)',[legacy,'legacy@example.invalid',JSON.stringify({username:'legacyinviter'})]);
+for(let n=41;n<=45;n++){
+ await db.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)',[uid(n),`${n}@example.invalid`,JSON.stringify({username:`historical${n}`,referred_by:'legacyinviter'})]);
+ await db.query("insert into public.competition_entries(competition_id,user_id,payment_id,paid_micro,credits,created_at) values('task-c1',$1,null,0,0,now()-interval '2 days')",[uid(n)]);
+}
+const legacyTask=(await db.query("insert into public.ryvo_tasks(title,kind,target,reward_credits,active) values('Historical 100 reward','refer',1,100,false) returning id")).rows[0].id;
+const priorClaim=(await db.query("insert into public.ryvo_task_claims(task_id,user_id,reward_credits,status) values($1,$2,100,'approved') returning id",[legacyTask,legacy])).rows[0].id;
+await db.query("select public.ryvo_grant_credits($1,100,'Legacy task reward',$2)",[legacy,'task:'+priorClaim]);
+const beforeCatchup=await credits(legacy);
+await db.query('update public.ryvo_tasks set active=true where id=$1',[legacyTask]);
+assert.equal(await credits(legacy),beforeCatchup+400,'Four missing rewards added; the original 100 is not duplicated');
+const historical=(await call(legacy,'list')).tasks.find(t=>t.id===legacyTask);
+assert.deepEqual([historical.qualifying,Number(historical.earned),Number(historical.rewarded)],[5,500,5]);
+const beforeGroup=await credits(legacy);
+await db.query("insert into public.ryvo_tasks(title,kind,target,reward_credits,active) values('Two-friend milestone','refer',2,100,true)");
+assert.equal(await credits(legacy),beforeGroup+200,'A configured target of two pays two completed groups for five friends');
+await db.exec('set role authenticated');await assert.rejects(()=>db.query('select * from public.ryvo_referral_task_rewards'),/permission denied/);await db.exec('reset role');
 console.log('Automatic referral rewards passed: confirmed joins, no double payment, historical recovery, task activation, timing and permissions.');
 console.log('Task and airdrop checks passed, including automatic tasks.');

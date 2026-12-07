@@ -28,3 +28,7 @@
 .player-notifications .notification-intro { margin: 10px 0 0; font-size: 14px; line-height: 1.65; }
 .player-notifications .community-updates { margin-top: 0; }
 .player-notifications > .live-empty { margin-top: 0; }
+
+/* Unread notifications: a quiet RYVO purple marker, with the count in the label. */
+.notification:has(.community-notification-dot) { position:relative; }
+.community-notification-dot { position:absolute; top:2px; right:3px; width:8px; height:8px; border-radius:50%; background:var(--ryvo-create,#6338bc); box-shadow:0 0 0 3px #050505; pointer-events:none; }

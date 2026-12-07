@@ -1,6 +1,5 @@
 import localFont from "next/font/local";
 import type { Metadata, Viewport } from "next";
-import { getImageProps } from "next/image";
 import "./globals.css";
 import "./artwork-scene.css";
 import "./product-polish.css";
@@ -44,5 +43,5 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 export const viewport: Viewport = { themeColor: "#050505", colorScheme: "dark", width: "device-width", initialScale: 1 };
-const loaderLogo=getImageProps({src:"/ryvo-logo.png",alt:"",width:192,height:192}).props.src;
+const loaderLogo="/ryvo-logo-mark.png";
 export default function RootLayout({children}: Readonly<{children: React.ReactNode}>) { return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:SPLASH_BOOT}}/><link rel="preload" as="image" href={loaderLogo}/></head><body className={`${montserrat.className} ${montserrat.variable}`}><SolanaProvider>{children}</SolanaProvider><PwaSetup/><PwaSplash/></body></html>; }
