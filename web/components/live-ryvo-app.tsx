@@ -346,16 +346,8 @@ export function LiveRyvoApp({
             <>
               {initialView === "explore" && (
                 <>
-                  <div className="play-home-heading">
+                  <div className="play-home-heading explore-heading">
                     <h1><AnimatedGameTitle text="Let’s play."/></h1>
-                  </div>
-                  <div className="section-heading challenge-list-heading">
-                    <h2 className="challenge-list-title">
-                      <span>Pick your</span>
-                      <span>
-                        challenge<span className="lime-dot" />
-                      </span>
-                    </h2>
                     <RyvoSelect
                       label="Filter challenges"
                       value={filter}

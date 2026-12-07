@@ -365,3 +365,7 @@
 
 /* Explore: Trending / New / Past tabs sit under the heading; one quiet line says what the tab shows. */
 .app-shell .explore-tab-note { margin: -10px 0 20px; color: #9b9e98; font-size: 13px; line-height: 1.5; }
+/* Explore: the category filter sits on the same line as "Let's play.", on the right. */
+.app-shell .explore-heading { flex-wrap: nowrap; }
+.app-shell .explore-heading > .ryvo-select-trigger { width: 180px; flex: 0 0 auto; }
+@media (max-width: 430px) { .app-shell .explore-heading > .ryvo-select-trigger { width: 156px; } }
