@@ -20,7 +20,7 @@ export function HowRyvoWorks() {
     <section className="guide-heading">
       <div>
         <p className="eyebrow">ABOUT RYVO</p>
-        <h1>Your <span className="section-keyword-pink">art.</span><br/>Their next<br/><em className="section-keyword-green">game.</em></h1>
+        <h1>Your <span className="section-keyword-pink">art.</span><br/><span className="heading-phrase">Their next <em className="section-keyword-green">game.</em></span></h1>
         <p>Ryvo is an artwork collecting game where creatives turn their original art into competitions and earn a share of paid registrations.</p>
         <p>Players collect fragments, trade extra copies and race to complete the picture for a share of the prize pool. One artwork brings a creator and a community into the same game.</p>
         <a className="primary" href="#creator-earnings">How creators earn <Icon name="arrow"/></a>
@@ -29,12 +29,12 @@ export function HowRyvoWorks() {
     </section>
 
     <section className="guide-explainer" aria-labelledby="how-competition-works">
-      <div className="guide-section-title"><p className="eyebrow">HOW IT WORKS</p><h2 id="how-competition-works" className="guide-round-title"><span className="guide-title-line">One <span className="section-keyword-pink">artwork.</span></span><span className="guide-title-line">A race to <span className="section-keyword-green">complete it.</span></span></h2><p>Every competition has its own boards, marketplace and leaderboard.</p></div>
+      <div className="guide-section-title"><p className="eyebrow">HOW IT WORKS</p><h2 id="how-competition-works" className="guide-explainer-title"><span className="guide-title-line">One <span className="section-keyword-pink">artwork.</span></span><span className="guide-title-line">A race to <span className="section-keyword-green">complete it.</span></span></h2><p>Every competition has its own boards, marketplace and leaderboard.</p></div>
       <div className="guide-playbook">{playerSteps.map(([number,title,description])=><article key={number}><span>{number}</span><div><h3>{title}</h3><p>{description}</p></div></article>)}</div>
     </section>
 
     <section className="guide-explainer" id="creator-earnings" aria-labelledby="creator-earnings-title">
-      <div className="guide-section-title"><p className="eyebrow">FOR CREATIVES</p><h2 id="creator-earnings-title">Create the <span className="section-keyword-pink">art.</span> Earn from the <span className="section-keyword-green">game.</span></h2><p>You bring your artwork and your community. Ryvo provides the competition and keeps track of your creator share.</p></div>
+      <div className="guide-section-title"><p className="eyebrow">FOR CREATIVES</p><h2 id="creator-earnings-title" className="guide-explainer-title"><span className="guide-title-line">Create the <span className="section-keyword-pink">art.</span></span><span className="guide-title-line">Earn from the <span className="section-keyword-green">game.</span></span></h2><p>You bring your artwork and your community. Ryvo provides the competition and keeps track of your creator share.</p></div>
       <div className="guide-playbook">{creatorSteps.map(([number,title,description])=><article key={number}><span>{number}</span><div><h3>{title}</h3><p>{description}</p></div></article>)}</div>
       <aside className="guide-creator-example" aria-label="Example creator earnings">
         <div><p className="eyebrow">YOUR CREATOR SHARE</p><h3><span className="section-keyword-green">10%</span> in every growth phase.</h3><p>For example, 100 confirmed paid entries at $10 total $1,000. The creator share is $100 in USDC.</p><small>This is an illustration. Actual earnings depend on confirmed paid entries and the competition’s refund rules. The creator launch fee is separate.</small></div>
