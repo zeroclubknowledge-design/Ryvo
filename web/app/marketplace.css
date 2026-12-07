@@ -255,3 +255,4 @@
 @media (max-width: 330px) { .mk-grid { grid-template-columns: 1fr; } }
 .mk-detail, .mk-bids > .mk-section, .mk-panel, .mk-section { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .mk-ticket, .mk-field { grid-template-columns: minmax(0, 1fr); min-width: 0; } .mk-input input { width: 100%; }
+.mk-thumb-crop .uploaded-artwork { width: 100%; height: 100%; object-fit: cover; }

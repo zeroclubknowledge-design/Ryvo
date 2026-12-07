@@ -41,7 +41,7 @@ export function PieceThumb({ competition: c, piece, className = "" }: { competit
   const f = fragmentLayout(c.total)[piece];
   return (
     <span className={`mk-thumb ${className}`} aria-hidden="true">
-      {f && <span className="mk-thumb-crop" style={{ width: `${100 / f.width}%`, height: `${100 / f.height}%`, left: `${(-f.x / f.width) * 100}%`, top: `${(-f.y / f.height) * 100}%` }}><Artwork theme={c.coverKey ? `upload:${c.coverKey}` : c.theme} /></span>}
+      {f && <span className="mk-thumb-crop" style={{ width: `${100 / f.width}%`, height: `${100 / f.height}%`, left: `${(-f.x / f.width) * 100}%`, top: `${(-f.y / f.height) * 100}%` }}><Artwork theme={c.theme} /></span>}
     </span>
   );
 }
