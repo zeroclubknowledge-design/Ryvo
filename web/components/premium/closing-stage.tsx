@@ -40,7 +40,7 @@ export function ClosingStage() {
       <div className="ryvo-final-backdrop" aria-hidden="true">{near && <BrandGradient />}</div>
       <div className="ryvo-final-content">
         <div className="liquid-logo-frame" aria-hidden="true">{near ? <LiquidLogo /> : staticMark}</div>
-        <h2>YOU MADE IT.<br />NOW LET THEM PLAY.</h2>
+        <h2>YOU <span className="section-keyword-pink">MADE IT.</span><br />NOW LET THEM <span className="section-keyword-green">PLAY.</span></h2>
         <p>Give your artwork a new audience. Launch a competition and earn your creator share as players join.</p>
         <div className="ryvo-final-actions">
           <Link className="primary" href={start === "/explore" ? "/create" : start}>Start creating <Icon name="arrow" /></Link>

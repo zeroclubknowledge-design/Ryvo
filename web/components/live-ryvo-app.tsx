@@ -455,11 +455,13 @@ export function LiveRyvoApp({
               )}
 
               {initialView === "notifications" && (
-                <>
+                <section className="player-notifications">
+                  <header className="notification-page-heading">
                   <div className="play-home-heading">
                     <h1><AnimatedGameTitle text="Notifications."/></h1>
                   </div>
-                  <p className="subheading create-subheading">Your game, collection and wallet updates.</p>
+                  <p className="subheading notification-intro">Your game, collection and wallet updates.</p>
+                  </header>
                   <FollowingUpdates userId={user?.id??null}/>
                   {ledger.length ? (
                     <section className="ops-panel">
@@ -480,7 +482,7 @@ export function LiveRyvoApp({
                   ) : (
                     <Empty title="No wallet updates yet." text="Your wallet activity will appear here." />
                   )}
-                </>
+                </section>
               )}
 
               {initialView === "players" && <PlayerCommunity key={user?.id??'guest'} userId={user?.id??null} playerId={playerId}/>}

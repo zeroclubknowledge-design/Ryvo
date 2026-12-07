@@ -73,7 +73,7 @@ export function SolanaSection() {
     <section className="lx-section lx-solana" id="solana" aria-labelledby="lx-solana-title">
       <div className="lx-solana-copy">
         <p className="lx-kicker"><i className="lx-sol-dot" aria-hidden="true" />POWERED BY SOLANA</p>
-        <h2 id="lx-solana-title">YOUR CREATIVITY.<br />EARNINGS YOU CAN USE.</h2>
+        <h2 id="lx-solana-title">YOUR <span className="section-keyword-pink">CREATIVITY.</span><br /><span className="section-keyword-green">EARNINGS</span> YOU CAN USE.</h2>
         <p className="lx-lede">Ryvo runs on Solana, a fast public network for payments. Launch with USDC from your wallet, or choose a participating merchant at checkout for a bank transfer. Your creator earnings stay easy to track in Ryvo.</p>
         <div className="lx-points">
           {points.map((p) => (
@@ -124,7 +124,7 @@ export function StartSteps() {
   return (
     <section className="lx-section lx-steps" id="how-to-start" aria-labelledby="lx-steps-title">
       <div className="ryvo-section-title">
-        <h2 id="lx-steps-title">FROM YOUR STUDIO.<br />TO THEIR NEXT CHALLENGE.</h2>
+        <h2 id="lx-steps-title">FROM YOUR <span className="section-keyword-pink">STUDIO.</span><br />TO THEIR NEXT <span className="section-keyword-green">CHALLENGE.</span></h2>
         <p>You make the artwork. Ryvo gives you the competition, player boards and a marketplace for its pieces.</p>
       </div>
       <ol className="lx-step-list">
@@ -152,7 +152,7 @@ export function LandingFaq() {
   ];
   return (
     <section className="lx-section lx-faq" id="faq" aria-labelledby="lx-faq-title">
-      <div className="ryvo-section-title"><h2 id="lx-faq-title">GOOD<br />QUESTIONS.</h2></div>
+      <div className="ryvo-section-title"><h2 id="lx-faq-title">GOOD<br /><span className="section-keyword-pink">QUESTIONS.</span></h2></div>
       <div className="lx-faq-list">
         {faqs.map(([q, a]) => (
           <details key={q} className="faq-glow">

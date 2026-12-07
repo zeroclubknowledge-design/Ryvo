@@ -53,7 +53,7 @@ export function LandingUniversal() {
       <div className="lx-universal-art"><UniversalPiece3D size={150} className="lx-universal-piece" /></div>
       <div className="lx-universal-copy">
         <span className="lx-universal-eyebrow">The wild card</span>
-        <h2 id="lx-universal-title">ONE PIECE.<br />FITS ANY SPOT.</h2>
+        <h2 id="lx-universal-title">ONE <span className="section-keyword-pink">PIECE.</span><br />FITS <span className="section-keyword-green">ANY SPOT.</span></h2>
         <p>A Universal Piece fills any missing spot on your board. When one gap stands between you and the prize, it’s your way through.</p>
         <ul className="lx-universal-list">
           <li><b>Get one when you join</b><span>Every new player starts with one.</span></li>
