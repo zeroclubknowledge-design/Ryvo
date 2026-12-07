@@ -102,3 +102,8 @@ Market price is the arithmetic mean of active asks for one piece in one competit
 Cancellation and expiration return unfilled held credit once. Expiry is 24 hours or the round deadline, whichever comes first. Account refresh also returns holds after a competition is deleted/ends or the buyer completes a board. There is no background scheduler in this update: settlement runs on account or marketplace refresh. Financial mutations run inside the database; browsers cannot write the order table. Existing spare listings/offers continue to use `ryvo_board_market`.
 
 Verify with `npm run test:piece-exchange`, `npm run test:app-entry`, `npm run test:board` and `npm run test:ryvo-wallet`.
+
+
+## Free competition prize pools
+
+Run `supabase/migrations/202612070034_free_prize_pool.sql` after migration 33 in the SQL Editor. Free joins only update the seat count, so a free competition's stored prize stayed at 0 even when it had a sponsored prize. This adds a trigger that keeps the stored prize of free competitions at the paid-in winners' share plus the sponsored prize whenever a player joins, and repairs existing free competitions that already have players. Paid competitions, balances and entries are not changed. The final query lists each free competition's stored prize next to its sponsored prize; with players, the two should match.
