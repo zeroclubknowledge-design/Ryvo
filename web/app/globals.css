@@ -253,6 +253,6 @@ dialog[aria-label="How Ryvo works"]{max-width:600px}
 /* RYVO credit card: label must read against the pink surface. */
 .guide-heading .guide-credit-card>p{color:color-mix(in srgb, var(--ryvo-pink) 19%, #050505)}
 .guide-heading .guide-credit-card>span:last-of-type{color:color-mix(in srgb, var(--ryvo-pink) 30%, #050505)}
-.collection-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 26px}.collection-topbar>.collection-view-switch{margin-left:auto;flex-wrap:nowrap}
-@media(max-width:430px){.collection-topbar>.back-pill{padding:12px 14px}.collection-topbar>.back-pill span{display:none}.collection-topbar>.collection-view-switch>a{padding:9px 7px;font-size:10.5px}}
-@media(max-width:340px){.collection-topbar{flex-wrap:wrap}}
+.collection-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 28px}.collection-topbar>.collection-view-switch{margin-left:auto;flex-wrap:nowrap}
+@media(max-width:760px){.collection-topbar{gap:10px;margin-bottom:24px}.collection-topbar>.back-pill{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%}.collection-topbar>.back-pill span{display:none}.collection-topbar>.collection-view-switch{flex:1;min-width:0;max-width:340px}.collection-topbar>.collection-view-switch>a{flex:1;min-width:0;padding:9px 6px;font-size:10.5px}}
+@media(max-width:350px){.collection-topbar>.collection-view-switch svg{display:none}}
