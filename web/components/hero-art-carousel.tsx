@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { Artwork, Icon } from "@/components/collection-art";
-import { competitions } from "@/lib/demo";
+import Image from "next/image";
+import { Icon } from "@/components/collection-art";
 
-type Slide = { id: string; title: string; artist: string; meta: string; theme: string | null; href: string; glow: string };
+type Slide = { id: string; title: string; style: string; src: string; glow: string };
 
-const glows: Record<string, string> = { explorer: "#b8f03a", bloom: "#8b6cff", chrome: "#cfd6e4", orbit: "#ff7ac8" };
-
-// The demo challenges, plus one open slot that invites the creator to bring their own art.
+// Showcase artwork for the landing hero (files in public/hero-art).
 const slides: Slide[] = [
-  ...competitions.map(c => ({ id: c.id, title: c.title, artist: c.artist, meta: `${c.total} pieces · ${c.category}`, theme: c.theme, href: `/collection/${c.id}`, glow: glows[c.theme] ?? "#b8f03a" })),
-  { id: "your-art", title: "Your artwork", artist: "You", meta: "10–50 pieces · your rules", theme: null, href: "/create", glow: "#ff7ac8" },
+  { id: "scribble-motion", title: "Scribble Motion", style: "Mixed media", src: "/hero-art/art-1.webp", glow: "#ff5a3c" },
+  { id: "bloom-dance", title: "Bloom Dance", style: "3D Art", src: "/hero-art/art-2.webp", glow: "#ff7ac8" },
+  { id: "surreal-wall", title: "Surreal Wall", style: "Mural", src: "/hero-art/art-3.webp", glow: "#ff8a4c" },
+  { id: "joyride", title: "Joyride", style: "Illustration", src: "/hero-art/art-4.webp", glow: "#ff5fb8" },
+  { id: "pop-portrait", title: "Pop Portrait", style: "Digital Art", src: "/hero-art/art-5.webp", glow: "#ff2f6d" },
+  { id: "desert-skate", title: "Desert Skate", style: "Digital Art", src: "/hero-art/art-6.webp", glow: "#d8f03a" },
 ];
 
 const AUTOPLAY_MS = 3800;
@@ -103,7 +105,6 @@ export function HeroArtCarousel() {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
-        <span className="hero-carousel-glow" aria-hidden />
         {slides.map((s, i) => {
           const o = offsetFor(i, position, count);
           const a = Math.abs(o);
@@ -118,7 +119,7 @@ export function HeroArtCarousel() {
           return (
             <article
               key={s.id}
-              className={`hero-card${isCenter ? " is-center" : ""}${s.theme ? "" : " is-open-slot"}`}
+              className={`hero-card${isCenter ? " is-center" : ""}`}
               style={style}
               aria-hidden={!isCenter}
               aria-roledescription="slide"
@@ -126,15 +127,15 @@ export function HeroArtCarousel() {
               onClick={isCenter ? undefined : () => go(Math.round(o))}
             >
               <div className="hero-card-art">
-                {s.theme ? <Artwork theme={s.theme} /> : <div className="hero-card-empty"><span>+</span><b>Your art here</b></div>}
+                <Image src={s.src} alt={s.title} fill sizes="(max-width: 700px) 240px, 300px" priority={i < 2} draggable={false} />
               </div>
               <div className="hero-card-artist">
-                <span aria-hidden>{s.artist.split(" ").map(w => w[0]).join("").slice(0, 2)}</span>
-                <p><small>{s.theme ? "Artist" : "Creator"}</small><b>{s.artist}</b></p>
+                <span aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+                <p><small>Featured art</small><b>{s.style}</b></p>
               </div>
               <div className="hero-card-foot">
-                <p><small>{s.meta}</small><b>{s.title}</b></p>
-                <Link href={s.href} tabIndex={isCenter ? 0 : -1} draggable={false}>{s.theme ? "Play" : "Create"}</Link>
+                <p><small>Art challenge</small><b>{s.title}</b></p>
+                <Link href="/explore" tabIndex={isCenter ? 0 : -1} draggable={false}>Explore</Link>
               </div>
             </article>
           );
