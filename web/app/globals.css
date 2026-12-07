@@ -256,3 +256,5 @@ dialog[aria-label="How Ryvo works"]{max-width:600px}
 .collection-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 28px}.collection-topbar>.collection-view-switch{margin-left:auto;flex-wrap:nowrap}
 @media(max-width:760px){.collection-topbar{gap:10px;margin-bottom:24px}.collection-topbar>.back-pill{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%}.collection-topbar>.back-pill span{display:none}.collection-topbar>.collection-view-switch{flex:1;min-width:0;max-width:340px}.collection-topbar>.collection-view-switch>a{flex:1;min-width:0;padding:9px 6px;font-size:10.5px}}
 @media(max-width:350px){.collection-topbar>.collection-view-switch svg{display:none}}
+.board-sell-hint{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--ryvo-green)}.board-sell-hint svg{flex-shrink:0}
+.ce-body>a.wl-sheet-secondary{display:flex;justify-content:center;text-align:center}

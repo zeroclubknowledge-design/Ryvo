@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CompetitionEditAction } from "@/components/competition-edit-action";
 import { AnimatedGameTitle } from "@/components/board-gallery";
 import { PieceExchange } from "@/components/piece-exchange";
-import { BoardMarket } from "@/components/board-market";
+import { BoardMarket, ListSpareSheet } from "@/components/board-market";
 import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionTopBar } from "@/components/collection-view-switch";
 import { JoinCompetition } from "@/components/join-competition";
@@ -51,6 +51,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
   const [confirmBuy, setConfirmBuy] = useState(false);
   const [note, setNote] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
+  const [selling, setSelling] = useState<number | null>(null);
   const [reveal, setReveal] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(() => setRevision((v) => v + 1), []);
@@ -173,8 +174,8 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
               return (
                 <button key={index} style={{ position: "absolute", left: `${f.x * 100}%`, top: `${f.y * 100}%`, width: `calc(${f.width * 100}% - 4px)`, height: `calc(${f.height * 100}% - 4px)` }}
                   className={`${has ? "owned" : "missing"} ${selected === index ? "piece-selected" : ""} ${reveal === index ? "piece-revealed" : ""}`}
-                  aria-label={`Piece ${index + 1}, ${has ? `${counts[index]} owned` : "missing"}`} aria-pressed={selected === index}
-                  onClick={() => setSelected(selected === index ? null : index)}>
+                  aria-label={`Piece ${index + 1}, ${has ? `${counts[index]} owned` : "missing"}${counts[index] > 1 ? ". Tap to sell a spare" : ""}`} aria-pressed={selected === index}
+                  onClick={() => { if (counts[index] > 1 && registered) setSelling(index); else setSelected(selected === index ? null : index); }}>
                   <span className="board-cell-number">{label(index)}</span>
                   <span className="board-cell-symbol">{has ? <Icon name="check" /> : "+"}</span>
                   <span className="board-cell-state">{has ? (counts[index] > 1 ? `x${counts[index]}` : "Owned") : "Missing"}</span>
@@ -183,6 +184,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
             })}
           </div>
           <div className="board-canvas-footer"><div><span>{unique} collected</span><span>{extras} extra {extras === 1 ? "copy" : "copies"}</span><span>{c.total - unique} missing</span></div></div>
+          {extras > 0 && <p className="board-sell-hint"><Icon name="marketplace" size={14} />Tap a piece marked x2 or more to sell your spare copies.</p>}
         </section>
 
         <aside className="board-action-column">
@@ -261,6 +263,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
           </ol>
         </section>
       )}
+      {selling !== null && <ListSpareSheet key={selling} competitionId={c.id} piece={selling} owned={counts[selling]} onClose={() => setSelling(null)} onChanged={refresh} />}
       <div className="board-market-link"><Link className="primary" href={`/marketplace/${c.id}`}>Open Marketplace <Icon name="arrow"/></Link></div>
       <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link className="pill-link" href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
     </div>
