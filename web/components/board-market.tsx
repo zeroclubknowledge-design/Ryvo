@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+
+import { SectionTabs } from "@/components/section-tabs";
 
 import { supabase } from "@/lib/supabase";
 import { exchange, type Book } from "@/components/piece-exchange";
@@ -31,7 +33,8 @@ const handleOk = (h: string) => /^[a-z0-9_.]{2,30}$/.test(h);
 
 type Draft = { piece: number; mode: "list" | "send"; price: string; to: string; note: string; review: boolean };
 
-export function BoardMarket({ competitionId, counts, revision, onChanged }: { competitionId: string; counts: number[]; revision: number; onChanged: () => void }) {
+export function BoardMarket({ competitionId, counts, revision, onChanged, exchange }: { competitionId: string; counts: number[]; revision: number; onChanged: () => void; exchange?: ReactNode }) {
+  const [tab, setTab] = useState<"buy" | "sell" | "bids">("buy");
   const [state, setState] = useState<MarketState | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
@@ -59,8 +62,8 @@ export function BoardMarket({ competitionId, counts, revision, onChanged }: { co
     finally { setBusy(""); }
   }
 
-  if (!state) return error ? <p className="lc-error" role="alert">{error}</p> : null;
-  if (!state.live) return null;
+  if (!state) return error ? <><p className="lc-error" role="alert">{error}</p>{exchange}</> : null;
+  if (!state.live) return <>{exchange}</>;
 
   const others = state.listings.filter((l) => !l.mine);
   const shown = onlyMissing ? others.filter((l) => !counts[l.piece]) : others;
@@ -78,11 +81,19 @@ export function BoardMarket({ competitionId, counts, revision, onChanged }: { co
   }
 
   return (
-    <section className="board-community live-market" aria-labelledby="live-market-title">
-      <div className="board-market-heading"><div><h2 id="live-market-title">Marketplace<span>.</span></h2>
-        <p>Buy the pieces other players here have spare, or trade your own spares. The copy on your board always stays yours.</p></div></div>
+    <section className="board-community live-market" aria-label="Marketplace">
+      <SectionTabs label="Marketplace sections" value={tab} onChange={(t) => { setTab(t); setDone(""); setError(""); }} tabs={[
+        { id: "buy", text: "Buy", count: shown.length + state.offersIn.length },
+        { id: "sell", text: "Sell", count: state.spare.reduce((n, x) => n + x.count, 0) },
+        ...(exchange ? [{ id: "bids" as const, text: "Prices & bids" }] : []),
+      ]} />
+      <p className="market-tab-intro">{tab === "buy" ? "Pieces other players here are selling. Buy one and it goes straight onto your board."
+        : tab === "sell" ? "Sell or send your spare copies. The copy on your board always stays yours. Tip: tap an x2 piece on your board to sell it fast."
+        : "See the market price for any piece, place a bid, or sell a spare into someone’s bid."}</p>
 
-      {state.offersIn.length > 0 && (
+      {tab === "bids" && exchange}
+
+      {tab === "buy" && state.offersIn.length > 0 && (
         <div className="lm-block" aria-labelledby="lm-in-title">
           <h3 id="lm-in-title">Sent to you</h3>
           <ul className="lm-list">
@@ -108,7 +119,7 @@ export function BoardMarket({ competitionId, counts, revision, onChanged }: { co
         </div>
       )}
 
-      <div className="lm-block" aria-labelledby="lm-buy-title">
+      {tab === "buy" && <div className="lm-block" aria-labelledby="lm-buy-title">
         <div className="lm-block-head">
           <h3 id="lm-buy-title">For sale here · {others.length}</h3>
           <label className="tk-switch"><input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} /> Only pieces I’m missing</label>
@@ -131,9 +142,9 @@ export function BoardMarket({ competitionId, counts, revision, onChanged }: { co
             ))}
           </ul>
         ) : <p className="up-muted">{others.length ? "Nothing you’re missing is for sale right now." : "Nobody here has listed a spare yet. Check back as players open more pieces."}</p>}
-      </div>
+      </div>}
 
-      <div className="lm-block" aria-labelledby="lm-sell-title">
+      {tab === "sell" && <div className="lm-block" aria-labelledby="lm-sell-title">
         <h3 id="lm-sell-title">Your spare pieces</h3>
         {state.spare.length ? (
           <div className="lm-spares" role="group" aria-label="Choose a spare piece">
@@ -188,7 +199,7 @@ export function BoardMarket({ competitionId, counts, revision, onChanged }: { co
             {state.offersOut.map((o) => <li key={o.id}><span>{label(o.piece)} sent to @{o.to} · {priceText(o.price)} · {daysLeft(o.expiresAt)} days left</span><button className="wl-chip" disabled={!!busy} onClick={() => void act(o.id, "cancel-offer", { offerId: o.id }, `Offer to @${o.to} cancelled.`)}>Cancel offer</button></li>)}
           </ul>
         )}
-      </div>
+      </div>}
       {done && <p className="up-done" role="status">{done}</p>}
       {error && <p className="lc-error" role="alert">{error}</p>}
     </section>

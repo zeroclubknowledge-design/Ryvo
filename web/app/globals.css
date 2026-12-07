@@ -259,3 +259,14 @@ dialog[aria-label="How Ryvo works"]{max-width:600px}
 .board-sell-hint{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--ryvo-green)}.board-sell-hint svg{flex-shrink:0}
 .ce-body>a.wl-sheet-secondary{display:flex;justify-content:center;text-align:center}
 .ls-market{display:grid;gap:4px;padding:16px 18px;border-radius:20px;background:#0e0f0e;box-shadow:inset 0 0 0 1px #ffffff0f}.ls-market>span{font-size:12px;color:#a0a29e}.ls-market strong{font-size:26px;font-weight:800;color:var(--ryvo-green);font-variant-numeric:tabular-nums}.ls-market small{font-size:11.5px;line-height:1.5;color:#a0a29e}.ls-counts{grid-template-columns:1fr 1fr}
+.section-tabs{display:flex;gap:4px;padding:4px;margin:8px 0 22px;border-radius:999px;background:#151714;border:1px solid #ffffff12;overflow-x:auto;scrollbar-width:none}.section-tabs::-webkit-scrollbar{display:none}
+.section-tabs button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:#a0a29e;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
+.section-tabs button:hover{color:#f5f5f3}.section-tabs button.is-on{background:var(--ryvo-green);color:var(--ryvo-green-ink)}
+.section-tabs small{min-width:20px;height:20px;display:inline-grid;place-items:center;padding:0 6px;border-radius:999px;background:#ffffff14;font-size:11px;font-weight:800}.section-tabs button.is-on small{background:#00000022}
+@media(max-width:430px){.section-tabs button{padding:0 10px;font-size:12px}}
+.market-tab-intro{margin:-6px 0 18px;font-size:13px;line-height:1.6;color:#a0a29e}
+.live-market>.piece-exchange{margin-top:0}
+.board-howto{margin-top:10px}.board-howto summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--ryvo-green);list-style:none}.board-howto summary::-webkit-details-marker{display:none}.board-howto summary::after{content:" +"}.board-howto[open] summary::after{content:" −"}.board-howto .piece-inventory-note{margin-top:8px}
+.live-leader-list li.is-behind{margin-top:14px;position:relative}.live-leader-list li.is-behind::before{content:"···";position:absolute;top:-16px;left:50%;transform:translateX(-50%);color:#5f645b;font-size:12px;letter-spacing:2px}
+.board-tab-panel{display:flex;flex-direction:column;gap:24px}.board-tab-panel>.live-draw-card{margin:0}
+@media(max-width:1000px){.board-tab-panel>.board-workspace{display:contents}.board-tab-panel>.live-draw-card{order:2}.board-tab-panel .board-action-column{order:3}}
