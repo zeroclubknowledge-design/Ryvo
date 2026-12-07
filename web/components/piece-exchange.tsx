@@ -6,9 +6,9 @@ import {supabase} from '@/lib/supabase';
 import {fragmentLayout,type Competition} from '@/lib/demo';
 
 type Bid={id:string;piece:number;price:number;mine:boolean;buyer:string;expiresAt:string};
-type Book={live:boolean;credits:number;held:number;prices:{piece:number;marketPrice:number;bestAsk:number;asks:number}[];bids:Bid[];listings:{piece:number;price:number}[];spare:{piece:number;count:number}[];trades:{piece:number;price:number;at:string}[]};
+export type Book={live:boolean;credits:number;held:number;prices:{piece:number;marketPrice:number;bestAsk:number;asks:number}[];bids:Bid[];listings:{piece:number;price:number}[];spare:{piece:number;count:number}[];trades:{piece:number;price:number;at:string}[]};
 const credits=(n:number|null|undefined)=>n==null?'—':`${n.toLocaleString(undefined,{maximumFractionDigits:2})} r/`;
-async function exchange<T>(action:string,payload:Record<string,unknown>){const {data,error}=await supabase().rpc('ryvo_piece_exchange',{action,payload});if(error)throw Error(error.code==='PGRST202'?'The marketplace needs database update 202612050029_piece_exchange.sql.':error.message);return data as T;}
+export async function exchange<T>(action:string,payload:Record<string,unknown>){const {data,error}=await supabase().rpc('ryvo_piece_exchange',{action,payload});if(error)throw Error(error.code==='PGRST202'?'The marketplace needs database update 202612050029_piece_exchange.sql.':error.message);return data as T;}
 
 export function PieceExchange({competition:c,revision,onChanged}:{competition:Competition;revision:number;onChanged:()=>void}){
  const [book,setBook]=useState<Book|null>(null),[piece,setPiece]=useState('0'),[price,setPrice]=useState(''),[tick,setTick]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[review,setReview]=useState<{action:string;payload:Record<string,unknown>;text:string}|null>(null);

@@ -263,7 +263,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
           </ol>
         </section>
       )}
-      {selling !== null && <ListSpareSheet key={selling} competitionId={c.id} piece={selling} owned={counts[selling]} onClose={() => setSelling(null)} onChanged={refresh} />}
+      {selling !== null && <ListSpareSheet key={selling} competitionId={c.id} piece={selling} owned={counts[selling]} drawPrice={c.fee ? Math.round((c.fee * 10) / c.total) : 100} onClose={() => setSelling(null)} onChanged={refresh} />}
       <div className="board-market-link"><Link className="primary" href={`/marketplace/${c.id}`}>Open Marketplace <Icon name="arrow"/></Link></div>
       <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link className="pill-link" href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
     </div>
