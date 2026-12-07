@@ -17,6 +17,7 @@ import "./wallet.css";
 import "./piece-exchange.css";
 import "./create.css";
 import "./landing.css";
+import "./hero-carousel.css";
 import "./p2p.css";
 import "./community.css";
 import "./exchange.css";

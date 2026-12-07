@@ -21,9 +21,9 @@ import { Artwork, Icon } from "@/components/collection-art";
 import { ClosingStage } from "@/components/premium/closing-stage";
 
 import { LandingEconomics } from "@/components/economic-phases";
+import { HeroArtCarousel } from "@/components/hero-art-carousel";
 import { AtAGlance, LandingFaq, SolanaSection, StartSteps, TrustRow } from "@/components/landing-sections";
 
-import { LiquidGlass } from "@/components/premium/liquid-glass";
 import { LandingUniversal } from "@/components/universal-piece-3d";
 import { CreatorHeroTitle } from "@/components/creator-hero-title";
 import { FeatureDeck } from "@/components/feature-deck";
@@ -79,7 +79,7 @@ export function LandingFrame({children,active}:{children:ReactNode;active?:strin
 
 export function LandingPage(){const start=useStartHref();const creatorStart=start==="/explore"?"/create":start;return <LandingFrame>
 
- <section className="ryvo-hero"><span className="ryvo-hero-watermark" aria-hidden>RYVO</span><div className="ryvo-hero-copy"><p className="ryvo-hero-eyebrow"><i aria-hidden/>For the art you make</p><CreatorHeroTitle/><p>Your next earning opportunity starts with your art. Launch a competition, bring your community and earn a 10% creator share on confirmed paid entries.</p><div className="ryvo-hero-actions"><Link className="primary" href={creatorStart}>Start creating <Icon name="arrow" size={18}/></Link><Link className="secondary" href="/explore">Explore challenges</Link></div><TrustRow/><p className="creator-hero-note">Earn in USDC. Explore SOL through P2P. $RYVO is a separate pre-launch reward for eligible completed boards.</p></div><div className="ryvo-hero-art"><Artwork theme="explorer" scene/><LiquidGlass className="hero-art-caption" bezel={22} refraction={44}><div className="hero-art-caption-text"><span>THE OTHER SIDE</span><b>12 pieces · one complete picture</b></div><Link href="/collection/harbour-lights" className="pill-link">Explore</Link></LiquidGlass></div></section>
+ <section className="ryvo-hero"><div className="ryvo-hero-copy"><p className="ryvo-hero-eyebrow"><i aria-hidden/>For the art you make</p><CreatorHeroTitle/><p>Your next earning opportunity starts with your art. Launch a competition, bring your community and earn a 10% creator share on confirmed paid entries.</p><div className="ryvo-hero-actions"><Link className="primary" href={creatorStart}>Start creating <Icon name="arrow" size={18}/></Link><Link className="secondary" href="/explore">Explore challenges</Link></div><TrustRow/><p className="creator-hero-note">Earn in USDC. Explore SOL through P2P. $RYVO is a separate pre-launch reward for eligible completed boards.</p></div></section><section className="ryvo-hero-stage" aria-label="Featured challenges"><HeroArtCarousel/></section>
 
  <AtAGlance/>
 

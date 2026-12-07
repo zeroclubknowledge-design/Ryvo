@@ -1,0 +1,124 @@
+/* ---------- Landing hero: big centred headline + a coverflow stage of challenge art ---------- */
+
+.landing .ryvo-hero { padding-top: 64px; padding-bottom: 8px; }
+@media (max-width: 700px) { .landing .ryvo-hero { padding-top: 28px; } }
+.landing .ryvo-hero h1.creator-hero-title { text-transform: uppercase; font-size: clamp(40px, 5.6vw, 80px); line-height: 1.02; letter-spacing: -.035em; }
+
+/* Rotating words carry a gradient, like neon type on a dark wall. */
+.landing .creator-art-word .creator-word { background: linear-gradient(95deg, #8b6cff 0%, #c86cff 45%, #ff7ac8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.landing .creator-currency-word .creator-word { background: linear-gradient(95deg, #b8f03a 0%, #5ef0b0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- Stage ---------- */
+.ryvo-hero-stage { position: relative; margin: 34px auto 0; max-width: 1240px; padding: 0 24px; }
+.hero-carousel { --glow: #b8f03a; position: relative; }
+.hero-carousel-stage {
+  --spread: 265px; --card-w: 300px; --card-h: 400px;
+  position: relative; height: calc(var(--card-h) + 90px); overflow: hidden;
+  perspective: 1400px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; outline: none;
+  border-radius: 34px 34px 0 0;
+}
+.hero-carousel.is-dragging .hero-carousel-stage { cursor: grabbing; }
+.hero-carousel-stage:focus-visible { box-shadow: inset 0 0 0 2px #ffffff55; }
+
+/* Curved back wall and a perspective floor grid. */
+.hero-carousel-stage::before {
+  content: ""; position: absolute; inset: 34px 0 0; border-radius: 50% 50% 0 0 / 70px 70px 0 0;
+  background: radial-gradient(120% 90% at 50% 0%, #2a2c2e 0%, #1a1b1c 45%, #121313 100%);
+  box-shadow: inset 0 1px 0 #ffffff14;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+.hero-carousel-stage::after {
+  content: ""; position: absolute; left: -20%; right: -20%; bottom: -40px; height: 210px;
+  background-image: linear-gradient(#ffffff10 1px, transparent 1px), linear-gradient(90deg, #ffffff10 1px, transparent 1px);
+  background-size: 64px 40px; transform: perspective(420px) rotateX(58deg); transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(0deg, #000 10%, transparent 90%); mask-image: linear-gradient(0deg, #000 10%, transparent 90%);
+  pointer-events: none;
+}
+.hero-carousel-glow {
+  position: absolute; left: 50%; bottom: 20px; width: min(560px, 80%); height: 220px; translate: -50% 0; z-index: 1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 34%, transparent), transparent);
+  filter: blur(20px); transition: background 700ms ease; pointer-events: none;
+}
+
+/* ---------- Cards ---------- */
+.hero-card {
+  position: absolute; left: 50%; top: 46px; width: var(--card-w); height: var(--card-h); margin-left: calc(var(--card-w) / -2);
+  border-radius: 24px; overflow: hidden; background: #1c1d1e; border: 1px solid #ffffff1f;
+  box-shadow: 0 30px 60px -20px #000000d0, 0 0 0 1px #00000040;
+  transform:
+    translateX(calc(var(--o) * var(--spread)))
+    translateZ(calc(var(--a) * -150px))
+    rotateY(calc(var(--o) * -14deg))
+    scale(calc(1 - min(var(--a), 2) * .1));
+  filter: brightness(calc(1 - min(var(--a), 2) * .22)) saturate(calc(1 - min(var(--a), 2) * .1));
+  transition: transform 720ms cubic-bezier(.22,1,.36,1), filter 720ms ease, opacity 400ms ease;
+  will-change: transform; cursor: pointer;
+}
+.hero-carousel.is-dragging .hero-card { transition: none; }
+.hero-card.is-center { cursor: inherit; border-color: color-mix(in srgb, var(--glow) 45%, #ffffff30); box-shadow: 0 40px 80px -24px #000000e0, 0 0 60px -10px color-mix(in srgb, var(--glow) 40%, transparent); }
+
+/* The centred piece floats gently once it settles. */
+.hero-card-art { position: absolute; inset: 0; }
+.hero-card-art > .artwork { position: absolute; inset: 0; border-radius: 0; }
+.hero-card-art .explorer-image { background-size: cover; background-position: 58% 22%; }
+.hero-card.is-center .hero-card-art { animation: hero-card-breathe 7s ease-in-out infinite; }
+@keyframes hero-card-breathe { 0%, 100% { transform: scale(1.02); } 50% { transform: scale(1.08) translateY(-6px); } }
+.hero-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, #050505e6 0%, #05050566 24%, transparent 48%), linear-gradient(180deg, #05050580 0%, transparent 26%); }
+/* A sheen sweeps across the centre card each time it arrives. */
+.hero-card.is-center::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(105deg, transparent 35%, #ffffff2e 50%, transparent 65%); transform: translateX(-120%); animation: hero-card-sheen 1.3s 250ms cubic-bezier(.22,1,.36,1) forwards; }
+@keyframes hero-card-sheen { to { transform: translateX(120%); } }
+
+.hero-card-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: radial-gradient(80% 60% at 50% 40%, #3a1f3c, #1a1416 70%); }
+.hero-card-empty::before { content: ""; position: absolute; inset: 16px; border: 2px dashed #ff7ac866; border-radius: 16px; }
+.hero-card-empty span { font-size: 64px; font-weight: 300; line-height: 1; color: #ff9fd6; }
+.hero-card-empty b { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: #f5d6ea; }
+
+.hero-card-artist, .hero-card-foot {
+  position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px;
+  background: #0d0d0d8c; border: 1px solid #ffffff1f; -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+}
+.hero-card-artist { top: 14px; left: 14px; padding: 5px 14px 5px 5px; border-radius: 999px; }
+.hero-card-artist > span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--glow), #ffffff); color: #0b0c0b; font-size: 11px; font-weight: 800; }
+.hero-card-artist p, .hero-card-foot p { display: grid; gap: 2px; margin: 0; text-align: left; min-width: 0; }
+.hero-card-artist small, .hero-card-foot small { color: #b9bcb5; font-size: 10px; font-weight: 600; line-height: 1.1; }
+.hero-card-artist b { color: #fff; font-size: 12.5px; font-weight: 700; line-height: 1.15; }
+.hero-card-foot { left: 14px; right: 14px; bottom: 14px; justify-content: space-between; padding: 12px 12px 12px 16px; border-radius: 18px; }
+.hero-card-foot b { color: #fff; font-size: 17px; font-weight: 750; line-height: 1.15; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-card-foot a { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 9px 14px; border-radius: 999px; color: var(--glow); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: #ffffff10; transition: background-color 160ms ease, transform 160ms cubic-bezier(.2,.8,.2,1); }
+@media (hover: hover) and (pointer: fine) { .hero-card-foot a:hover { background: #ffffff22; } }
+.hero-card-foot a:active { transform: scale(.96); }
+
+/* Side cards keep their art but drop the chrome. */
+.hero-card:not(.is-center) .hero-card-artist, .hero-card:not(.is-center) .hero-card-foot { opacity: 0; transition: opacity 300ms ease; }
+.hero-card.is-center .hero-card-artist, .hero-card.is-center .hero-card-foot { opacity: 1; transition: opacity 400ms 250ms ease; }
+
+/* ---------- Controls ---------- */
+.hero-carousel-controls { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 18px; }
+.hero-carousel-controls > button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ffffff24; background: #ffffff0a; color: #f2f2ee; cursor: pointer; transition: background-color 160ms ease, transform 160ms cubic-bezier(.2,.8,.2,1); }
+.hero-carousel-controls > button:first-child svg { transform: scaleX(-1); }
+@media (hover: hover) and (pointer: fine) { .hero-carousel-controls > button:hover { background: #ffffff1c; } }
+.hero-carousel-controls > button:active { transform: scale(.94); }
+.hero-carousel-dots { display: flex; gap: 8px; }
+.hero-carousel-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: #ffffff33; cursor: pointer; transition: width 400ms cubic-bezier(.22,1,.36,1), background-color 300ms ease; }
+.hero-carousel-dots button[aria-current="true"] { width: 26px; background: var(--glow); }
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1000px) {
+  .hero-carousel-stage { --spread: 190px; --card-w: 260px; --card-h: 345px; }
+}
+@media (max-width: 700px) {
+  .landing .ryvo-hero h1.creator-hero-title { font-size: clamp(32px, 9.5vw, 50px); line-height: 1.08; }
+  .ryvo-hero-stage { margin-top: 22px; padding: 0; }
+  .hero-carousel-stage { --spread: 120px; --card-w: 230px; --card-h: 310px; height: calc(var(--card-h) + 60px); border-radius: 0; }
+  .hero-carousel-stage::before { inset: 26px 0 0; border-radius: 50% 50% 0 0 / 40px 40px 0 0; }
+  .hero-card { top: 30px; border-radius: 20px; }
+  .hero-card-foot { padding: 10px 10px 10px 13px; gap: 8px; }
+  .hero-card-foot b { font-size: 15px; white-space: normal; }
+  .hero-card-foot a { padding: 8px 11px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-card, .hero-carousel-glow, .hero-carousel-dots button { transition: none; }
+  .hero-card.is-center .hero-card-art, .hero-card.is-center::before { animation: none; }
+}
+.hero-card-foot a::after { content: "›"; font-size: 16px; line-height: 1; margin-top: -2px; }
