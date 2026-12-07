@@ -136,7 +136,8 @@ export function LiveRyvoApp({
     void read();
     const refreshVisible = () => { if (document.visibilityState === "visible") void read(); };
     window.addEventListener("focus", refreshVisible);
-    const boardTimer = initialView === "boards" ? setInterval(refreshVisible, 30000) : undefined;
+    const boardTimer = ["boards","wallet","referrals","tasks"].includes(initialView) ? setInterval(refreshVisible, 30000) : undefined;
+    window.addEventListener("ryvo-wallet-change",refreshVisible);
     let unsubscribe: (() => void) | undefined;
     try {
       const { data } = supabase().auth.onAuthStateChange((event, session) => {
@@ -157,6 +158,7 @@ export function LiveRyvoApp({
       active = false;
       unsubscribe?.();
       window.removeEventListener("focus", refreshVisible);
+      window.removeEventListener("ryvo-wallet-change",refreshVisible);
       if (boardTimer) clearInterval(boardTimer);
     };
   }, [retry, initialView]);
@@ -166,8 +168,10 @@ export function LiveRyvoApp({
   const signedInName = String(account?.user_metadata?.username ?? "");
   useEffect(() => {
     if (!signedInId) return;
-    void applyRememberedReferral(signedInId, signedInName, (code) =>
-      Promise.resolve(supabase().rpc("ryvo_apply_referral", { code })));
+    void applyRememberedReferral(signedInId, signedInName, async (code) => {
+      const {error}=await supabase().rpc("ryvo_apply_referral",{code});
+      if(error)throw error;
+    });
   }, [signedInId, signedInName]);
 
   const currentId = account !== undefined ? (account?.id ?? null) : (cached?.userId ?? null);

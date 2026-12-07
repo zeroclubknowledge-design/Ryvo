@@ -7,6 +7,7 @@
 const KEY = "ryvo-referred-by";
 const KEEP_FOR = 30 * 24 * 60 * 60 * 1000;
 const VALID = /^[a-z0-9_.]{3,24}$/;
+const applying = new Set<string>();
 
 export function rememberReferral(search: string) {
   try {
@@ -37,7 +38,14 @@ export function referredBy(ownUsername: string) {
 export async function applyRememberedReferral(userId: string, ownUsername: string, apply: (code: string) => Promise<unknown>) {
   const code = referredBy(ownUsername);
   if (!code) return;
-  const done = `ryvo-referral-applied:${userId}`;
-  try { if (localStorage.getItem(done)) return; localStorage.setItem(done, "1"); } catch { return; }
-  await apply(code).catch(() => undefined);
+  // Versioned: older clients marked an invite done before the request succeeded.
+  const done = `ryvo-referral-applied-v2:${userId}`;
+  try { if (localStorage.getItem(done)) return; } catch { /* still try without storage */ }
+  if (applying.has(userId)) return;
+  applying.add(userId);
+  try {
+    await apply(code);
+    try { localStorage.setItem(done, "1"); } catch { /* account is already linked */ }
+  } catch { /* leave it retryable on the next visit */ }
+  finally { applying.delete(userId); }
 }

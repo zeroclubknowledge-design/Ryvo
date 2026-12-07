@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase";
 /* Tasks and RYVO Credit airdrops. Social tasks (follow RYVO on X, repost the
    pinned post): the player says they've done it and an admin checks and releases
    the reward. Automatic tasks (refer friends, join competitions, open pieces,
-   complete a board): RYVO counts the activity and pays when the player claims.
+   complete a board): RYVO counts the activity. Referral tasks pay automatically after confirmed joins; other automatic tasks pay when claimed.
    Admins can also send credit straight to any player. */
 
 export type TaskKind = "social" | "refer" | "join" | "draw" | "complete";

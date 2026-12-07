@@ -59,4 +59,20 @@ await db.query(`update auth.users set raw_user_meta_data=raw_user_meta_data||'{"
 await join(15);
 const levelSplit = (await db.query('select referral_micro from public.ryvo_entry_splits s join public.ryvo_competition_payments p on p.id=s.payment_id where p.user_id=$1', [uid(15)])).rows[0];
 assert.equal(Number(levelSplit.referral_micro), 5_000_000, 'The old level choice is ignored: everyone earns the population rate (50% of the full entry)');
+// Remembered invites retry after a failed request instead of being marked done.
+const ts=await import('typescript');
+const source=await readFile(new URL('../lib/referral.ts',import.meta.url),'utf8');
+const js=ts.default.transpileModule(source,{compilerOptions:{module:ts.default.ModuleKind.ESNext}}).outputText;
+const referral=await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
+const stored=new Map();globalThis.localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)};
+referral.rememberReferral('?ref=ADA');referral.rememberReferral('?ref=creator');
+assert.equal(referral.referredBy('newplayer'),'ada','First invite is retained');
+assert.equal(referral.referredBy('ada'),undefined,'Self-referrals are not applied');
+stored.set('ryvo-referral-applied:account','1');let attempts=0;
+await referral.applyRememberedReferral('account','newplayer',async()=>{attempts++;throw Error('Network interruption')});
+assert.equal(stored.has('ryvo-referral-applied-v2:account'),false);
+await referral.applyRememberedReferral('account','newplayer',async code=>{attempts++;assert.equal(code,'ada')});
+await referral.applyRememberedReferral('account','newplayer',async()=>{attempts++});
+assert.equal(attempts,2,'Failed old/new requests retry; a successful link is applied only once');
+console.log('Referral attribution retries passed.');
 console.log('Referral checks passed.');

@@ -10,9 +10,9 @@ import { X_HANDLE, cleanHandle } from "@/lib/influencers";
 import { TASK_KINDS, credits, kindInfo, tasks, type AdminClaim, type AdminTask, type Task, type TaskKind, type TaskList, type TasksAdmin } from "@/lib/tasks";
 
 /* Earn RYVO Credit. Social tasks: do it on X, say you've done it, and the RYVO
-   team releases the reward once they've checked. Automatic tasks (refer friends,
-   join competitions, open pieces, complete boards): RYVO counts it and you claim
-   the moment it's done. */
+   team releases the reward once they've checked. Referral tasks credit rewards
+   automatically on confirmed joins. Other automatic tasks track progress and
+   let players claim when complete. */
 
 const unitText = (kind: TaskKind | undefined, n: number) => { const u = kindInfo(kind).unit; return `${n.toLocaleString()} ${n === 1 ? u[0] : u[1]}`; };
 
@@ -22,6 +22,7 @@ function AutoTaskCard({ task, busy, signedIn, onClaim }: { task: Task; busy: boo
   const progress = Math.min(target, task.progress ?? 0);
   const ready = signedIn && progress >= target;
   const paid = task.claim?.status === "approved";
+  const automaticReferral = task.kind === "refer";
   return (
     <li className={`tk-card tk-auto${paid ? " is-approved" : ""}`}>
       <div className="tk-head">
@@ -37,11 +38,11 @@ function AutoTaskCard({ task, busy, signedIn, onClaim }: { task: Task; busy: boo
           </div>
         )}
         <div className="tk-actions">
-          {ready ? <button type="button" className="primary" disabled={busy} onClick={() => onClaim(task)}>{busy ? "Claiming…" : `Claim ${credits(task.reward)} r/`}</button>
+          {ready && automaticReferral ? <p className="tk-status">Your reward is added automatically after eligible friends join.</p> : ready ? <button type="button" className="primary" disabled={busy} onClick={() => onClaim(task)}>{busy ? "Claiming…" : `Claim ${credits(task.reward)} r/`}</button>
             : info.href && <Link className="primary" href={info.href}>{task.actionLabel || info.button}</Link>}
-          {!signedIn && <Link className="secondary" href="/signin?next=/tasks">Sign in to claim</Link>}
+          {!signedIn && <Link className="secondary" href="/signin?next=/tasks">{automaticReferral?"Sign in to earn":"Sign in to claim"}</Link>}
         </div>
-        <p className="tk-auto-note">{signedIn ? "RYVO counts this by itself. Only what you do after the task was added counts." : "RYVO counts this by itself once you’re signed in."}</p>
+        <p className="tk-auto-note">{automaticReferral ? "Referral rewards are credited automatically when the required number of invited friends join a competition. Each friend counts once; signing up alone does not qualify." : signedIn ? "RYVO counts this by itself. Only what you do after the task was added counts." : "RYVO counts this by itself once you’re signed in."}</p>
       </>}
     </li>
   );
@@ -93,9 +94,17 @@ export function TasksPage({ user }: { user: User | null }) {
 
   useEffect(() => {
     let active = true;
-    tasks("list").then((l) => { if (active) setList(l); }).catch((e: Error) => { if (active) setError(e.message); });
-    return () => { active = false; };
-  }, []);
+    let lastPaid="";
+    const load=()=>{
+      if(document.visibilityState!=="visible")return;
+      tasks("list").then(l=>{if(!active)return;setList(l);setError("");
+        const paid=l.tasks.filter(t=>t.claim?.status==="approved").map(t=>t.id).sort().join(",");
+        if(paid!==lastPaid){lastPaid=paid;window.dispatchEvent(new Event("ryvo-wallet-change"));}
+      }).catch((e:Error)=>{if(active)setError(e.message)});
+    };
+    load();const timer=setInterval(load,30000);window.addEventListener("focus",load);
+    return () => { active = false;clearInterval(timer);window.removeEventListener("focus",load); };
+  }, [user?.id]);
 
   async function claim(task: Task, xUsername: string, proofUrl: string) {
     setBusy(true); setError("");
@@ -145,7 +154,7 @@ function TaskEditor({ task, busy, onSave, onCancel }: { task: Draft; busy: boole
   return (
     <form className="tk-editor" onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ ...t, actionUrl: social ? t.actionUrl.trim() : "", target: social ? 1 : t.target }); }}>
       <label className="lc-field">The player has to<RyvoSelect label="What the player has to do" value={t.kind} onValueChange={pickKind} options={TASK_KINDS.map((k) => ({ value: k.kind, label: k.label }))} />
-        <small>{social ? "You check these by hand before paying." : "RYVO counts these by itself and pays when the player claims. Only activity after you add the task counts."}</small></label>
+        <small>{social ? "You check these by hand before paying." : t.kind === "refer" ? "RYVO pays this reward automatically when invited friends join a competition. Each friend counts once." : "RYVO counts these by itself and pays when the player claims. Only activity after you add the task counts."}</small></label>
       <label className="lc-field">Title<input value={t.title} maxLength={80} placeholder={social ? "Follow RYVO on X" : `For example: ${info.kind === "refer" ? "Refer 3 friends" : info.kind === "join" ? "Join 2 competitions" : info.kind === "draw" ? "Open 10 pieces" : "Complete a board"}`} onChange={(e) => setT({ ...t, title: e.target.value })} /></label>
       <label className="lc-field">What to do<input value={t.description} maxLength={240} onChange={(e) => setT({ ...t, description: e.target.value })} /></label>
       <div className="tk-editor-row">
