@@ -59,7 +59,7 @@ function TaskCard({ task, xUsername, busy, signedIn, onClaim }: { task: Task; xU
   const [handle, setHandle] = useState(xUsername);
   const [proof, setProof] = useState("");
   const status = task.claim?.status;
-  const proofOk = !proof.trim() || /^https:\/\/\S+$/.test(proof.trim());
+  const proofOk = (() => { try { const url=new URL(proof.trim()); return url.protocol==="https:" && Boolean(url.hostname) && !/\s/.test(proof.trim()); } catch { return false; } })();
   return (
     <li className={`tk-card${status ? ` is-${status}` : ""}`}>
       <div className="tk-head">
@@ -81,9 +81,9 @@ function TaskCard({ task, xUsername, busy, signedIn, onClaim }: { task: Task; xU
               <label className="lc-field">Your X username
                 <input autoCapitalize="none" spellCheck={false} value={handle ? `@${handle}` : ""} placeholder="@username" onChange={(e) => setHandle(cleanHandle(e.target.value))} />
               </label>
-              <label className="lc-field">Link (optional)
-                <input inputMode="url" autoCapitalize="none" spellCheck={false} value={proof} placeholder="https://x.com/…" onChange={(e) => setProof(e.target.value)} />
-                <small>{proofOk ? "For a repost, paste the link to it if you can. It helps us check faster." : "Paste a full link that starts with https://"}</small>
+              <label className="lc-field">Task confirmation link
+                <input type="url" required maxLength={2048} inputMode="url" autoCapitalize="none" spellCheck={false} value={proof} placeholder="https://x.com/…" onChange={(e) => setProof(e.target.value)} />
+                <small>{!proof.trim() || proofOk ? "Required. Paste the link to your completed task, such as your post or X profile." : "Paste a valid full link that starts with https://"}</small>
               </label>
               <button className="primary" disabled={busy || !X_HANDLE.test(handle) || !proofOk}>{busy ? "Sending…" : "Send for review"}</button>
             </form>

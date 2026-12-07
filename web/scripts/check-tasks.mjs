@@ -51,7 +51,11 @@ assert.deepEqual(list.tasks.map(t => [t.title, t.reward, t.claim]), [['Follow RY
 // A player claims; nothing is paid until an admin approves.
 await assert.rejects(() => call(null, 'claim', { taskId: follow.id, xUsername: 'ada' }), /Sign in/);
 await assert.rejects(() => call(ada, 'claim', { taskId: follow.id, xUsername: 'not valid!' }), /X username/);
-list = await call(ada, 'claim', { taskId: follow.id, xUsername: '@Ada_Art' });
+await assert.rejects(()=>call(ada,'claim',{taskId:follow.id,xUsername:'ada_art'}),/confirmation link/);
+await assert.rejects(()=>call(ada,'claim',{taskId:follow.id,xUsername:'ada_art',proofUrl:'   '}),/confirmation link/);
+await assert.rejects(()=>call(ada,'claim',{taskId:follow.id,xUsername:'ada_art',proofUrl:'https://'}),/confirmation link/);
+await assert.rejects(()=>call(ada,'claim',{taskId:follow.id,xUsername:'ada_art',proofUrl:'https://x.com/bad link'}),/confirmation link/);
+list = await call(ada, 'claim', { taskId: follow.id, xUsername: '@Ada_Art', proofUrl:'https://x.com/ada_art' });
 assert.deepEqual([list.tasks[0].claim.status, list.xUsername], ['pending', 'ada_art']);
 await assert.rejects(() => call(ada, 'claim', { taskId: follow.id, xUsername: 'ada_art' }), /already waiting/);
 assert.equal(await credits(ada), 0);
@@ -70,7 +74,7 @@ assert.equal(await credits(ada), 500, 'Paid once');
 assert.equal((await call(admin, 'queue')).pending, 0);
 
 // Reject: the player sees the note and can try again.
-await call(bola, 'claim', { taskId: repost.id, xUsername: 'bola' });
+await call(bola, 'claim', { taskId: repost.id, xUsername: 'bola', proofUrl:'https://x.com/bola/status/1' });
 let c2 = (await call(admin, 'admin')).claims.find(c => c.xUsername === 'bola');
 await call(admin, 'review', { claimId: c2.id, decision: 'reject', note: 'We could not find your repost.' });
 list = await call(bola, 'list');
