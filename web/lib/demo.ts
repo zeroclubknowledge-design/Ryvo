@@ -1,7 +1,7 @@
 import { awardWinningTokens, validTokenProgram, type TokenProgram } from "./token-program.ts";
 import { initializePieces, revealCopy, syncBoard, drawPriceFor, type PieceSupply, type Finisher, type PlayerProgress } from "./piece-economy.ts";
 export { inventoryFor, stockFor, drawPriceFor } from "./piece-economy.ts";
-export type Competition = { id:string; creatorId?:string; slug?:string; title:string; artist:string; category:string; theme:string; total:number; owned:number[]; fee:number; capacity:number; joined:number; winners:number; remaining:number; days:number; status:"open"|"active"|"upcoming"|"ended"; description?:string; artworkKey?:string; coverKey?:string; prize:number; sponsorMicro?:number; official?:boolean; free?:boolean };
+export type Competition = { id:string; creatorId?:string; slug?:string; title:string; artist:string; category:string; theme:string; total:number; owned:number[]; fee:number; capacity:number; joined:number; winners:number; remaining:number; days:number; status:"open"|"active"|"upcoming"|"ended"; description?:string; artworkKey?:string; coverKey?:string; prize:number; sponsorMicro?:number; official?:boolean; free?:boolean; freeDraws?:number };
 export const competitions: Competition[] = [
  {id:"harbour-lights",title:"The Other Side",artist:"Ada Nwosu",category:"3D Art",theme:"explorer",total:12,owned:[],fee:1000,capacity:200,joined:147,winners:20,remaining:20,days:28,status:"open",prize:40000},
  {id:"night-bloom",title:"Night Bloom",artist:"Ifeoma Adeyemi",category:"Abstract",theme:"bloom",total:12,owned:[0,1,2,4,5,6,8,9],fee:2000,capacity:150,joined:150,winners:25,remaining:8,days:19,status:"active",prize:60000},

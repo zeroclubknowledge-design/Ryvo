@@ -1,5 +1,6 @@
 "use client";
 
+import { freeDrawsOf } from "@/lib/free-draws";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
@@ -128,7 +129,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
       {head}{meter}
       <button type="button" className="primary jc-cta" disabled={joining} onClick={() => void registerFree()}>{joining ? "Joining…" : <>Join free <Icon name="arrow" /></>}</button>
       {error && <p className="lc-error" role="alert">{error}</p>}
-      <p className="jc-fine">No payment needed. Piece draws open when registration fills. After your first {c.total} free draws, each extra draw costs 100 r/.</p>
+      <p className="jc-fine">No payment needed. Piece draws open when registration fills. Your first {freeDrawsOf(c)} draws are free{freeDrawsOf(c) < c.total ? ` (a third of the ${c.total}-piece board)` : ""}. Buy the rest for 100 r/ a draw.</p>
     </section>
   );
   if (!checkout) return (

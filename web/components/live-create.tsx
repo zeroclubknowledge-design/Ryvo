@@ -1,5 +1,6 @@
 "use client";
 
+import { freeThird } from "@/lib/free-draws";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
@@ -334,7 +335,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
               <h2 id="lc-step-title">Review and launch.</h2>
               <p className="lc-hint">{admin ? "As an admin you launch without a launch fee. Players can join straight away." : "Players can join as soon as your payment is confirmed."}</p>
               <dl className="lc-summary">
-                <div><dt>Entry fee</dt><dd>{fee ? <>{money(fee)} <small>· {(fee * 10).toLocaleString()} r/ issued</small></> : <>Free <small>· first {total} draws free</small></>}</dd></div>
+                <div><dt>Entry fee</dt><dd>{fee ? <>{money(fee)} <small>· {(fee * 10).toLocaleString()} r/ issued</small></> : <>Free <small>· first {freeThird(total)} of {total} draws free · rest 100 r/ each</small></>}</dd></div>
                 {admin && fee === 0 && <div><dt>Starting credit</dt><dd>{joinCredits.toLocaleString()} r/ <small>· each player</small></dd></div>}
                 <div><dt>Players · winners</dt><dd>{capacity.toLocaleString()} · {winners.toLocaleString()}</dd></div>
                 {fee > 0 && <div><dt>Projected entries</dt><dd>{money(projected)}</dd></div>}

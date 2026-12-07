@@ -1,5 +1,6 @@
 "use client";
 
+import { freeDrawsOf } from "@/lib/free-draws";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -24,7 +25,7 @@ type Leader = { name: string; you: boolean; unique_pieces: number; place: number
 type BoardState = {
   joined: boolean; live: boolean; ended: boolean; status: string; endsAt: string | null;
   pieces: number[]; draws: number; price: number; credits: number; remaining: number; universal: number;
-  free?: boolean; freeDrawsLeft?: number;
+  free?: boolean; freeDraws?: number; freeDrawsLeft?: number;
   /** RYVO Credit price of a sealed Universal piece here (null when entry is free) and how many you hold. */
   universalPrice?: number | null; sealed?: number;
   finish: { place: number; winner: boolean; completedAt: string } | null; leaders: Leader[];
@@ -229,7 +230,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
             ? counts[reveal] > 1 ? "It’s a duplicate. Sell it or send it to a player in the Marketplace." : "A new piece for your board."
             : "Each draw takes a random copy from what’s left in this competition. You may get a duplicate."}</p>
           {state && <span className="universal-reveal-count">{state.remaining.toLocaleString()} / {(c.capacity * c.total).toLocaleString()} copies left · {state.universal} Universal {state.universal === 1 ? "piece" : "pieces"}</span>}
-          <details className="board-howto"><summary>How draws work</summary><p className="piece-inventory-note">{c.fee ? <>{c.total} draws cost {credit(c.fee * 10)} in total — the credit a {money(c.fee)} entry gives you.</> : <>This competition is free: your first {c.total} draws cost nothing{state?.free ? ` (${state.freeDrawsLeft ?? 0} left)` : ""}, then 100 r/ a draw.</>} A complete board isn’t guaranteed. If you don’t finish, every 2 pieces on your board become 1 Universal piece when the round ends.</p></details>
+          <details className="board-howto"><summary>How draws work</summary><p className="piece-inventory-note">{c.fee ? <>{c.total} draws cost {credit(c.fee * 10)} in total — the credit a {money(c.fee)} entry gives you.</> : <>This competition is free: your first {state?.freeDraws ?? freeDrawsOf(c)} draws cost nothing{state?.free ? ` (${state.freeDrawsLeft ?? 0} left)` : ""}, then 100 r/ a draw.</>} A complete board isn’t guaranteed. If you don’t finish, every 2 pieces on your board become 1 Universal piece when the round ends.</p></details>
         </div>
         <div className="piece-draw-actions">
           <button className="primary" disabled={!!lock || !!busy || !!short} onClick={() => void draw()}>
