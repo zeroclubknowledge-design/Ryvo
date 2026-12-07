@@ -364,5 +364,24 @@
 @media(max-width:640px) { .guide-creator-example { grid-template-columns: 1fr; padding: 24px; gap: 18px; } }
 
 /* Brand accents highlight the meaningful words, keeping the rest easy to scan. */
-.landing :is(h2,h3) .section-keyword-pink { color: var(--ryvo-pink-soft); }
-.landing :is(h2,h3) .section-keyword-green { color: var(--ryvo-green); }
+.landing :is(h1,h2,h3) .section-keyword-pink { color: var(--ryvo-pink-soft); }
+.landing :is(h1,h2,h3) .section-keyword-green { color: var(--ryvo-green); }
+
+/* A shared description column keeps all three asset explanations aligned. */
+.landing .guide-swap-example > div:last-child > p {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.6fr);
+  align-items: start;
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.65;
+  text-align: left;
+}
+.landing .guide-swap-example > div:last-child > p > b {
+  text-align: left;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+.guide-explainer .guide-section-title h2 { line-height: 1.18; margin: 12px 0 18px; }
+.guide-explainer .guide-section-title .guide-round-title { font-size: clamp(22px, 5.5vw, 34px); letter-spacing: -.035em; }
+.guide-round-title > .guide-title-line { display: block; white-space: nowrap; }

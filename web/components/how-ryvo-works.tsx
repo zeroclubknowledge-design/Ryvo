@@ -20,7 +20,7 @@ export function HowRyvoWorks() {
     <section className="guide-heading">
       <div>
         <p className="eyebrow">ABOUT RYVO</p>
-        <h1>Your art.<br/>Their next<br/><em>game.</em></h1>
+        <h1>Your <span className="section-keyword-pink">art.</span><br/>Their next<br/><em className="section-keyword-green">game.</em></h1>
         <p>Ryvo is an artwork collecting game where creatives turn their original art into competitions and earn a share of paid registrations.</p>
         <p>Players collect fragments, trade extra copies and race to complete the picture for a share of the prize pool. One artwork brings a creator and a community into the same game.</p>
         <a className="primary" href="#creator-earnings">How creators earn <Icon name="arrow"/></a>
@@ -29,15 +29,15 @@ export function HowRyvoWorks() {
     </section>
 
     <section className="guide-explainer" aria-labelledby="how-competition-works">
-      <div className="guide-section-title"><p className="eyebrow">HOW IT WORKS</p><h2 id="how-competition-works">One artwork. A race to complete it.</h2><p>Every competition has its own boards, marketplace and leaderboard.</p></div>
+      <div className="guide-section-title"><p className="eyebrow">HOW IT WORKS</p><h2 id="how-competition-works" className="guide-round-title"><span className="guide-title-line">One <span className="section-keyword-pink">artwork.</span></span><span className="guide-title-line">A race to <span className="section-keyword-green">complete it.</span></span></h2><p>Every competition has its own boards, marketplace and leaderboard.</p></div>
       <div className="guide-playbook">{playerSteps.map(([number,title,description])=><article key={number}><span>{number}</span><div><h3>{title}</h3><p>{description}</p></div></article>)}</div>
     </section>
 
     <section className="guide-explainer" id="creator-earnings" aria-labelledby="creator-earnings-title">
-      <div className="guide-section-title"><p className="eyebrow">FOR CREATIVES</p><h2 id="creator-earnings-title">Create the art. Earn from the game.</h2><p>You bring your artwork and your community. Ryvo provides the competition and keeps track of your creator share.</p></div>
+      <div className="guide-section-title"><p className="eyebrow">FOR CREATIVES</p><h2 id="creator-earnings-title">Create the <span className="section-keyword-pink">art.</span> Earn from the <span className="section-keyword-green">game.</span></h2><p>You bring your artwork and your community. Ryvo provides the competition and keeps track of your creator share.</p></div>
       <div className="guide-playbook">{creatorSteps.map(([number,title,description])=><article key={number}><span>{number}</span><div><h3>{title}</h3><p>{description}</p></div></article>)}</div>
       <aside className="guide-creator-example" aria-label="Example creator earnings">
-        <div><p className="eyebrow">YOUR CREATOR SHARE</p><h3>10% in every growth phase.</h3><p>For example, 100 confirmed paid entries at $10 total $1,000. The creator share is $100 in USDC.</p><small>This is an illustration. Actual earnings depend on confirmed paid entries and the competition’s refund rules. The creator launch fee is separate.</small></div>
+        <div><p className="eyebrow">YOUR CREATOR SHARE</p><h3><span className="section-keyword-green">10%</span> in every growth phase.</h3><p>For example, 100 confirmed paid entries at $10 total $1,000. The creator share is $100 in USDC.</p><small>This is an illustration. Actual earnings depend on confirmed paid entries and the competition’s refund rules. The creator launch fee is separate.</small></div>
         <div className="guide-creator-amount"><b>$100</b><span>USDC creator share</span></div>
       </aside>
     </section>
@@ -47,6 +47,6 @@ export function HowRyvoWorks() {
       <article><Icon name="wallet" size={27}/><h3>USDC, SOL and $RYVO.</h3><p>Creator earnings and prizes are recorded in USDC. Participating P2P merchants offer SOL and other supported assets. $RYVO is a separate pre-launch reward, not a cash payout.</p></article>
       <article><Icon name="spark" size={27}/><h3>Know the refund rule.</h3><p>If nobody completes a board during the one-month round, entry payments and the creator launch fee are refunded under the competition rules.</p></article>
     </section>
-    <section className="guide-universal"><UniversalPiece3D size={88} className="guide-universal-3d"/><div><p className="eyebrow">ANOTHER WAY TO PLAY</p><h2>Meet the Universal Piece.</h2><p>Players can use Universal Pieces on eligible live boards. Check the Pieces tab for the available actions and rewards.</p></div><Link className="pill-link" href="/discover">Explore competitions</Link></section>
+    <section className="guide-universal"><UniversalPiece3D size={88} className="guide-universal-3d"/><div><p className="eyebrow">ANOTHER WAY TO PLAY</p><h2>Meet the <span className="section-keyword-pink">Universal Piece.</span></h2><p>Players can use Universal Pieces on eligible live boards. Check the Pieces tab for the available actions and rewards.</p></div><Link className="pill-link" href="/discover">Explore competitions</Link></section>
   </>;
 }
