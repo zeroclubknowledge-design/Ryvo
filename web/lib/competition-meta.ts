@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 
 import { money, type Competition } from "@/lib/demo";
+import { lockedPrizePool } from "@/lib/prize-pool";
 
 /* Link previews (WhatsApp, X, Telegram, iMessage, Discord...) for shared
    competition links. Those apps don't run the page's JavaScript, so the
@@ -45,9 +46,11 @@ function artworkImage(c: Found) {
 export function competitionMetadata(c: Found | null, link: string, sharer?: string): Metadata {
   if (!c) return { title: "RYVO competition", openGraph: { title: "RYVO competition", url: link, siteName: "RYVO", images: [`${SITE}/icon-512.png`] } };
   const left = Math.max(0, c.capacity - c.joined);
-  const sponsor = Math.floor(Number((c as Found & { sponsorMicro?: number }).sponsorMicro ?? 0) / 10000);
-  // The stored pool includes a sponsored prize from the first join on; add it before that.
-  const prize = c.joined === 0 ? c.prize + sponsor : c.prize;
+  const extra = c as Found & { sponsorMicro?: number; fundedWinnerMicro?: number };
+  const sponsor = Math.floor(Number(extra.sponsorMicro ?? 0) / 10000);
+  // Before the first join the stored pool has no sponsored prize yet; after that,
+  // free joins can leave it stale, so never show less than paid-in plus sponsored.
+  const prize = c.joined === 0 ? c.prize + sponsor : lockedPrizePool({ ...extra, prize: c.prize });
   // The seats left go in the title too: it's the line every app shows in full.
   const title = left > 0 ? `${c.title} · ${left.toLocaleString("en-US")} of ${c.capacity.toLocaleString("en-US")} seats left` : `${c.title} · RYVO`;
   const description = `${left > 0 ? `${left.toLocaleString("en-US")} of ${c.capacity.toLocaleString("en-US")} seats left` : "Every seat is filled"} · ${money(prize)} prize pool. Collect every piece, complete the board and win USDC.${sharer ? ` Join @${sharer} on RYVO.` : ""}`;

@@ -362,3 +362,6 @@
 .up-inline-link { padding: 0; border: 0; background: none; color: var(--ryvo-green); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .up-inline-link:disabled { opacity: .5; cursor: default; }
 @media (max-width: 560px) { .lm-list li .up-buy-confirm, .lm-list li > .wl-chip { margin-left: auto; } }
+
+/* Explore: Trending / New / Past tabs sit under the heading; one quiet line says what the tab shows. */
+.app-shell .explore-tab-note { margin: -10px 0 20px; color: #9b9e98; font-size: 13px; line-height: 1.5; }

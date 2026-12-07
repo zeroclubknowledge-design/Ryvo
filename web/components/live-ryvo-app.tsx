@@ -30,6 +30,8 @@ import { NavigationFeedback } from "@/components/navigation-feedback";
 import { PlayerAvatar, PlayerProfile } from "@/components/player-profile";
 import { ReferralsPage } from "@/components/referrals-page";
 import { RyvoSelect } from "@/components/ryvo-select";
+import { SectionTabs } from "@/components/section-tabs";
+import { exploreGroups, type ExploreTab } from "@/lib/explore-groups";
 import { TokenWalletCard } from "@/components/token-experience";
 
 import { credit, entryLabel, money, type Competition, type DemoState } from "@/lib/demo";
@@ -102,6 +104,7 @@ export function LiveRyvoApp({
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [filter, setFilter] = useState("All collections");
+  const [exploreTab, setExploreTab] = useState<ExploreTab>("trending");
 
   useEffect(() => {
     let active = true;
@@ -195,7 +198,9 @@ export function LiveRyvoApp({
   const players = state?.platformPlayers ?? 0;
 
   const detail = catalog.find(c => c.id === collectionId);
-  const shown = catalog.filter(c => filter === "All collections" || filter === (c.category === "Abstract Art" ? "Abstract" : c.category));
+  const filtered = catalog.filter(c => filter === "All collections" || filter === (c.category === "Abstract Art" ? "Abstract" : c.category));
+  const groups = exploreGroups(filtered);
+  const shown = groups[exploreTab];
   const boards = state ? catalog.filter(c => Object.hasOwn(state.boards,c.id)).length : 0;
   const ledger = state?.ledger ?? [];
 
@@ -361,6 +366,19 @@ export function LiveRyvoApp({
                       }))}
                     />
                   </div>
+                  <SectionTabs<ExploreTab>
+                    label="Competitions"
+                    value={exploreTab}
+                    onChange={setExploreTab}
+                    tabs={[
+                      { id: "trending", text: "Trending", count: groups.trending.length },
+                      { id: "new", text: "New", count: groups.new.length },
+                      { id: "past", text: "Past", count: groups.past.length },
+                    ]}
+                  />
+                  <p className="explore-tab-note">
+                    {exploreTab === "trending" ? "Live rounds filling up fastest." : exploreTab === "new" ? "Freshly launched challenges, newest first." : "Finished rounds and their final prize pools."}
+                  </p>
                   {catalogLoading ? (
                     <div className="collection-grid" aria-busy="true">
                       <p className="visually-hidden" role="status">Loading challenges…</p>
@@ -375,7 +393,7 @@ export function LiveRyvoApp({
                       ))}
                     </div>
                   ) : shown.length ? (
-                    <div className="collection-grid">
+                    <div className="collection-grid" role="tabpanel" id={`panel-${exploreTab}`} aria-labelledby={`tab-${exploreTab}`}>
                       {shown.map((competition, index) => (
                         <Link className="live-game-card" href={`/collection/${competition.id}`} key={competition.id}>
                           <div>
@@ -394,11 +412,13 @@ export function LiveRyvoApp({
                     </div>
                   ) : (
                     <Empty
-                      title={error ? "Challenges are taking a moment." : "The next race starts here."}
+                      title={error ? "Challenges are taking a moment." : exploreTab === "past" ? "No finished rounds yet." : "The next race starts here."}
                       text={
                         error
                           ? "Try again to load the latest competitions."
-                          : "New competitions will appear here when creators launch them."
+                          : exploreTab === "past"
+                            ? "Competitions show up here once their round ends."
+                            : "New competitions will appear here when creators launch them."
                       }
                     />
                   )}

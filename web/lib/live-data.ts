@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import type { Competition, DemoState } from "@/lib/demo";
 import { supabase } from "@/lib/supabase";
+import { lockedPrizePool } from "@/lib/prize-pool";
 
 // Never migrate browser-owned balances or progress into a real account.
 export function emptyWallet(user?: User | null): DemoState {
@@ -49,6 +50,7 @@ export async function loadLiveData(user: User | null, settle = true): Promise<{ 
     const c={...row.definition,creatorId:row.creator_id} as Competition & {economyVersion?:number;fundedWinnerMicro?:number;sponsorMicro?:number;economics?:{winners:number}};
     // The prize pool: entry money already paid in, what the open places would add, plus any prize the admin or creator sponsored.
     if(c.status==='open'&&players.data&&c.economyVersion===2){const share=players.data.phaseTiming==='launch'&&c.economics?c.economics.winners:Number(players.data.winners);return {...c,prize:Math.floor(Number(c.fundedWinnerMicro??0)/10000)+Math.max(0,c.capacity-c.joined)*c.fee*share/100+Math.floor(Number(c.sponsorMicro??0)/10000)};}
-    return c;
+    // Once the round starts, the pool is what was paid in plus the sponsored prize.
+    return c.economyVersion===2?{...c,prize:lockedPrizePool(c)}:c;
   }), tokens: Number(wallet.data?.tokens ?? 0) };
 }
