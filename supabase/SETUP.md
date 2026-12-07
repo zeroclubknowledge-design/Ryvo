@@ -107,3 +107,10 @@ Verify with `npm run test:piece-exchange`, `npm run test:app-entry`, `npm run te
 ## Free competition prize pools
 
 Run `supabase/migrations/202612070034_free_prize_pool.sql` after migration 33 in the SQL Editor. Free joins only update the seat count, so a free competition's stored prize stayed at 0 even when it had a sponsored prize. This adds a trigger that keeps the stored prize of free competitions at the paid-in winners' share plus the sponsored prize whenever a player joins, and repairs existing free competitions that already have players. Paid competitions, balances and entries are not changed. The final query lists each free competition's stored prize next to its sponsored prize; with players, the two should match.
+
+
+## Instant prize payouts
+
+Run `supabase/migrations/202612070035_instant_prize_payouts.sql` after migration 34 in the SQL Editor. Winners are paid the moment a competition is decided: when the last winner slot is filled, or when the round ends if fewer players finished. The prize pool (the winners' share of every confirmed entry payment plus any sponsored prize) is split equally between the winners and credited straight to each winner's RYVO Wallet in USDC, available to spend or withdraw at once. Each competition pays out once (`ryvo_prize_rounds`, `ryvo_prize_payouts`). The migration also pays competitions that were already decided. A round that ends with no finishers moves no money; it is recorded as `no-winner` for an administrator to handle.
+
+Round ends are detected by the app on load, by any board call and, where pg_cron is enabled, every minute. Enable pg_cron (Database → Extensions) so payouts land within a minute of the deadline even when nobody opens the app. Deleting a competition with refunds after its prizes were paid would refund entries on top of the prizes; don't delete decided competitions with refunds switched on.

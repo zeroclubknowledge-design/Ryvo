@@ -15,6 +15,7 @@ import "./account-editing.css";
 import "./premium.css";
 import "./wallet.css";
 import "./piece-exchange.css";
+import "./marketplace.css";
 import "./create.css";
 import "./landing.css";
 import "./hero-carousel.css";

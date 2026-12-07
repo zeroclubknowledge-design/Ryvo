@@ -6,8 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import { CompetitionEditAction } from "@/components/competition-edit-action";
 import { AnimatedGameTitle } from "@/components/board-gallery";
-import { PieceExchange } from "@/components/piece-exchange";
-import { BoardMarket, ListSpareSheet } from "@/components/board-market";
+import { ListSpareSheet } from "@/components/board-market";
+import { Marketplace } from "@/components/marketplace";
 import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionTopBar } from "@/components/collection-view-switch";
 import { JoinCompetition } from "@/components/join-competition";
@@ -132,7 +132,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
     );
   }
 
-  if(marketView)return <div className="dedicated-board-page live-board"><CollectionTopBar id={c.id} view="marketplace" backHref={`/board/${c.id}`} backLabel="Back to My Board"/><header className="board-page-title"><div><h1>Marketplace</h1><p>{c.title} · trade pieces with players in this competition.</p></div></header><BoardMarket competitionId={c.id} counts={counts} revision={revision} onChanged={()=>{refresh();onChanged()}} exchange={<PieceExchange competition={c} revision={revision} onChanged={()=>{refresh();onChanged()}}/>}/></div>;
+  if(marketView)return <div className="dedicated-board-page live-board"><CollectionTopBar id={c.id} view="marketplace" backHref={`/board/${c.id}`} backLabel="Back to My Board"/><header className="board-page-title"><div><h1>Marketplace</h1><p>{c.title} · trade pieces with players in this competition.</p></div></header><Marketplace competition={c} counts={counts} revision={revision} onChanged={()=>{refresh();onChanged()}}/></div>;
 
   // Universal pieces you can open here: the ones bought for this board, then any others you hold.
   const unlockable = (state?.sealed ?? 0) + (state?.universal ?? 0);

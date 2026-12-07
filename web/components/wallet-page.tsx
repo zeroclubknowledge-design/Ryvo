@@ -117,7 +117,7 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
             {rw?.activity.map((e) => (
               <div className="wl-row wl-activity" key={`u-${e.id}`}>
                 <span className={`wl-tile ${e.amountMicro < 0 ? "tone-neutral" : "tone-green"}`} aria-hidden="true">{e.amountMicro < 0 ? <SendGlyph /> : <ReceiveGlyph />}</span>
-                <div className="wl-row-copy"><b>{usdcLabel(e.kind, e.amountMicro)}</b><span>{new Date(e.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span></div>
+                <div className="wl-row-copy"><b>{usdcLabel(e.kind, e.amountMicro, e.reference)}</b><span>{new Date(e.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span></div>
                 <strong className={e.amountMicro < 0 ? "" : "is-positive"}>{mask(`${e.amountMicro < 0 ? "−" : "+"}${usdcText(Math.abs(e.amountMicro))} USDC`)}</strong>
               </div>
             ))}
@@ -152,10 +152,12 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
 /** Everything in Phantom valued in USDC: its USDC plus its SOL at the current price (SOL is left out if the price is unavailable). */
 const phantomUsdc = (b: SolanaBalances) => b.usdcMicro / USDC_SCALE + (b.solUsd != null ? b.sol * b.solUsd : 0);
 
-const usdcLabel = (kind: string, micro: number) =>
-  kind === "deposit" ? "Added from Solana wallet" : kind === "withdraw" ? "Withdrawn to Solana wallet" : kind === "swap" ? "Swapped to RYVO Credit"
+const usdcLabel = (kind: string, micro: number, reference = "") =>
+  reference.startsWith("prize:") ? `Competition prize · ${placeLabel(Number(reference.split(":").pop()))}` : kind === "deposit" ? "Added from Solana wallet" : kind === "withdraw" ? "Withdrawn to Solana wallet" : kind === "swap" ? "Swapped to RYVO Credit"
   : kind === "transfer" ? (micro < 0 ? "Sent by username" : "Received by username") : kind === "payment" ? "Paid from RYVO Wallet"
   : kind === "refund" ? "Returned to RYVO Wallet" : kind === "cashout" ? "Cashed out with a merchant" : "Earnings";
+
+const placeLabel = (n: number) => !Number.isFinite(n) || n < 1 ? "Winner" : `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"} place`;
 
 /* ---------------------------------------------------------------- RYVO Wallet card */
 
