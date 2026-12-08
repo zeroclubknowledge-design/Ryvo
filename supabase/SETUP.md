@@ -143,3 +143,7 @@ The final query lists what each player's board became in ended rounds.
 ## Leaderboard profile photos
 
 Run `supabase/migrations/202612080039_leaderboard_profiles.sql` after migration 38 in the SQL Editor. The board's leaderboard now includes each player's id and profile photo, so the app shows their picture next to their username and both link to their profile page. The leaderboard shows the top 5 players (or every winner slot, if there are more than 5), plus you if you're further back.
+
+## Only the winners finish
+
+Run `supabase/migrations/202612080040_no_finish_after_winners.sql` after migration 39 in the SQL Editor. A competition with N winner slots ends the moment the Nth player completes their board, and nobody can finish after that. A board completed in the same instant the last slot was taken is not recorded as a finish. Every player who isn't a winner has their board converted when the round ends: every 2 different pieces make 1 Universal piece. Finishes that were recorded after the winner slots filled are removed, so those players are converted the same way. The final query shows that no competition has more finishers than winner slots.
