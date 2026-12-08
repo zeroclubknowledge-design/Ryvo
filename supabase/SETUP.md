@@ -118,3 +118,13 @@ Round ends are detected by the app on load, by any board call and, where pg_cron
 ## Free competitions: one third of the board free
 
 Run `supabase/migrations/202612070036_free_third_draws.sql` after migration 35 in the SQL Editor. Free competitions created from now on give each player one third of the board in free draws, rounded up (5 of 15 pieces, 4 of 10, 17 of 50). Players buy every further draw for 100 r/. The allowance is stored on the competition as `freeDraws` when it is created, and follows the piece count if the creator changes it before anyone has drawn. Existing free competitions keep their full free set, and paid competitions are unchanged. The final query lists each free competition's piece count next to its free draws.
+
+## Rounds end when the winners are in; notifications
+
+Run `supabase/migrations/202612080037_round_end_notices.sql` after migration 36 in the SQL Editor. Run migration 35 (instant prize payouts) first if you haven't yet.
+
+- A competition ends the moment its last winner slot is filled. The board stops selling draws and shows "Round ended", unfinished boards are settled, and the winners are paid into their RYVO Wallets. Competitions whose winner slots are already full are ended by the migration.
+- The notification bell now counts game and wallet notifications (`ryvo_notices`): a competition you joined ended, you won a prize, your withdrawal was requested or sent, and each step of a P2P cash-out.
+- Admins are notified of every payout waiting in the treasury: player withdrawals to Phantom and merchants' USDC after a P2P cash-out, both sent from **Admin → P2P** (`/admin/p2p`). Admins are also notified of disputed cash-outs. Payouts already waiting are announced when the migration runs.
+
+The final query lists ended competitions with how many players were told and how many winners were paid.

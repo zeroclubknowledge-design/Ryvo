@@ -31,4 +31,7 @@
 
 /* Unread notifications: a quiet RYVO purple marker, with the count in the label. */
 .notification:has(.community-notification-dot) { position:relative; }
-.community-notification-dot { position:absolute; top:2px; right:3px; width:8px; height:8px; border-radius:50%; background:var(--ryvo-create,#6338bc); box-shadow:0 0 0 3px #050505; pointer-events:none; }
+.community-notification-dot { position:absolute; top:-3px; right:-4px; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:var(--ryvo-pink,#f828f8); color:#fff; font-size:10px; font-weight:800; line-height:17px; text-align:center; box-shadow:0 0 0 2px #050505; pointer-events:none; animation:ryvo-dot-pop .35s cubic-bezier(.2,.9,.3,1.4); }
+@keyframes ryvo-dot-pop { from { transform:scale(.4); opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .community-notification-dot { animation:none; } }
+.game-notice .game-notice-link{font-weight:400;color:inherit;display:block}.game-notice-title{display:block;color:#f5f5f3;font-weight:700;font-size:15px}.game-notice-body{display:block;color:#b4b8b0;font-size:13px;line-height:1.7;margin-top:4px}.game-notice-new{font-style:normal;color:var(--ryvo-pink-soft);font-weight:700}

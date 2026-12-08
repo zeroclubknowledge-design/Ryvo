@@ -12,7 +12,7 @@ import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionTopBar } from "@/components/collection-view-switch";
 import { CollectionOpening } from "@/components/collection-opening";
 import { WalletPage } from "@/components/wallet-page";
-import { PlayerCommunity, PlayerNotificationBell, FollowingUpdates } from "@/components/player-community";
+import { PlayerCommunity, PlayerNotificationBell, FollowingUpdates, GameNoticesFeed } from "@/components/player-community";
 import { BoardGallery, AnimatedGameTitle } from "@/components/board-gallery";
 import { CompetitionEditAction } from "@/components/competition-edit-action";
 import { LiveBoard } from "@/components/live-board";
@@ -478,6 +478,7 @@ export function LiveRyvoApp({
                   </div>
                   <p className="subheading notification-intro">Your game, collection and wallet updates.</p>
                   </header>
+                  <GameNoticesFeed userId={user?.id??null}/>
                   <FollowingUpdates userId={user?.id??null}/>
                   {ledger.length ? (
                     <section className="ops-panel">

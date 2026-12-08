@@ -9,6 +9,7 @@ import {PublicPlayerProfile} from "@/components/public-player-profile";
 import {ownedAvatarPath,PROFILE_PHOTO_BUCKET} from '@/lib/profile-media';
 import {supabase} from '@/lib/supabase';
 import {social,type SocialPlayer,type SocialInbox} from '@/lib/social';
+import {useNotices,notices,NOTICES_CHANGED} from '@/lib/notices';
 
 function CommunityAvatar({player}:{player:SocialPlayer}){
  const [failed,setFailed]=useState(false);
@@ -45,12 +46,26 @@ function useInbox(userId:string|null){
  return {data:state?.owner===userId?state.data:null,error,refresh};
 }
 export function PlayerNotificationBell({userId}:{userId:string|null}){
- const {data}=useInbox(userId);const count=data?.unread??0;
- return <Link href="/notifications" className="icon-button notification" aria-label={count?`Open notifications, ${count} unread`:'Open notifications'}><Icon name="bell"/>{count>0&&<span className="community-notification-dot" aria-hidden="true"/>}</Link>;
+ const {data}=useInbox(userId);const game=useNotices(userId).data;const count=(data?.unread??0)+(game?.unread??0);
+ return <Link href="/notifications" className="icon-button notification" aria-label={count?`Open notifications, ${count} unread`:'Open notifications'}><Icon name="bell"/>{count>0&&<span className="community-notification-dot" aria-hidden="true">{count>9?'9+':count}</span>}</Link>;
 }
 export function FollowingUpdates({userId}:{userId:string|null}){
  const {data,error,refresh}=useInbox(userId);const [busy,setBusy]=useState(false),[problem,setProblem]=useState('');
  async function markRead(id?:string){setBusy(true);try{await social('read',id?{id}:{});window.dispatchEvent(new Event('ryvo-inbox-change'));setProblem('')}catch(e){setProblem(e instanceof Error?e.message:'Unable to mark updates read.')}finally{setBusy(false)}}
  if(!userId || (data && !data.items.length && !error && !problem)) return null;
  return <section className="community-updates"><div className="community-updates-heading"><h2>Players you follow</h2><Link className="secondary" href="/players">Find players<Icon name="arrow" size={15}/></Link></div>{!userId?<p className="subheading">Sign in to see updates from players you follow.</p>:error||problem?<div role="alert"><p>{error||problem}</p><button className="secondary" onClick={()=>void refresh().catch(()=>{})}>Try again</button></div>:!data?<p role="status" className="subheading">Loading player updates…</p>:<>{data.unread>0&&<button className="community-mark-read" disabled={busy} onClick={()=>void markRead()}>Mark all as read · {data.unread}</button>}{data.items.length?data.items.map(n=><article className={`community-update ${n.read_at?'':'is-unread'}`} key={n.id}><span className="community-update-icon"><Icon name={n.kind==='launched'?'spark':'boards'} size={21}/></span><div><p><Link href={`/players/${n.actor_id}`}>{n.actor_name}</Link> {n.kind==='launched'?'launched':'joined'} <Link href={`/collection/${n.competition_id}`}>{n.competition_title}</Link>.</p><time dateTime={n.created_at}>{new Date(n.created_at).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}</time>{!n.read_at&&<button disabled={busy} className="community-mark-read" onClick={()=>void markRead(n.id)}>Mark as read</button>}</div></article>):null}</>}</section>;
+}
+
+const NOTICE_ICON={round:'boards',prize:'spark',wallet:'wallet',p2p:'marketplace',admin:'bell'} as const;
+/** Game, wallet, P2P and admin notifications. Opening the page marks them read; this visit still highlights what was new. */
+export function GameNoticesFeed({userId}:{userId:string|null}){
+ const {data,error}=useNotices(userId);const [fresh,setFresh]=useState<Set<string>|null>(null);const marked=useRef(false);
+ // Remember what was new on arrival (adjusting state while rendering), then mark it read once.
+ if(data&&!fresh)setFresh(new Set(data.items.filter(n=>!n.readAt).map(n=>n.id)));
+ useEffect(()=>{if(!fresh?.size||marked.current)return;marked.current=true;void notices('read').then(()=>window.dispatchEvent(new Event(NOTICES_CHANGED))).catch(()=>{})},[fresh]);
+ if(!userId||(data&&!data.items.length&&!error))return null;
+ return <section className="community-updates" aria-labelledby="game-notices-title"><div className="community-updates-heading"><h2 id="game-notices-title">Game &amp; wallet</h2></div>
+  {error?<p role="alert" className="community-error">{error}</p>:!data?<p role="status" className="subheading">Loading notifications…</p>:data.items.map(n=>{const isNew=fresh?.has(n.id)??!n.readAt;const body=<><b className="game-notice-title">{n.title}</b>{n.body&&<span className="game-notice-body">{n.body}</span>}</>;
+   return <article className={`community-update game-notice ${isNew?'is-unread':''}`} key={n.id}><span className="community-update-icon"><Icon name={NOTICE_ICON[n.kind]??'bell'} size={21}/></span><div><p>{n.href?<Link className="game-notice-link" href={n.href}>{body}</Link>:body}</p><time dateTime={n.createdAt}>{isNew&&<em className="game-notice-new">New · </em>}{new Date(n.createdAt).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}</time></div></article>})}
+ </section>;
 }
