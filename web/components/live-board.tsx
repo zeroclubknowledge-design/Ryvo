@@ -17,11 +17,27 @@ import { fragmentLayout, money, type Competition } from "@/lib/demo";
 import { supabase } from "@/lib/supabase";
 import { UniversalPiece3D } from "@/components/universal-piece-3d";
 import { SectionTabs } from "@/components/section-tabs";
+import { ownedAvatarPath, PROFILE_PHOTO_BUCKET } from "@/lib/profile-media";
+
+const LEADERBOARD_SIZE = 5;
+
+/** A leaderboard player's photo (or initials), linking to their profile. */
+function LeaderAvatar({ leader }: { leader: Leader }) {
+  const [failed, setFailed] = useState(false);
+  const src = leader.id && ownedAvatarPath(leader.id, leader.avatar_path)
+    ? supabase().storage.from(PROFILE_PHOTO_BUCKET).getPublicUrl(leader.avatar_path).data.publicUrl : null;
+  const face = src && !failed
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={src} alt="" width={36} height={36} loading="lazy" onError={() => setFailed(true)} />
+    : <span aria-hidden>{leader.name.slice(0, 2).toUpperCase()}</span>;
+  if (!leader.id) return <span className="live-leader-avatar">{face}</span>;
+  return <Link className="live-leader-avatar" href={leader.you ? "/profile" : `/players/${leader.id}`} aria-label={leader.you ? "Open your profile" : `Open ${leader.name}’s profile`}>{face}</Link>;
+}
 
 /* The live game board. Every rule runs in the database (ryvo_board): who can
    draw, the price, the random copy, Universal pieces and finishing order. */
 
-type Leader = { name: string; you: boolean; unique_pieces: number; place: number | null; winner: boolean | null };
+type Leader = { id?: string; avatar_path?: string | null; name: string; you: boolean; unique_pieces: number; place: number | null; winner: boolean | null };
 type BoardState = {
   joined: boolean; live: boolean; ended: boolean; status: string; endsAt: string | null;
   pieces: number[]; draws: number; price: number; credits: number; remaining: number; universal: number;
@@ -138,10 +154,10 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
   // Universal pieces you can open here: the ones bought for this board, then any others you hold.
   const unlockable = (state?.sealed ?? 0) + (state?.universal ?? 0);
   const showUniversal = !!state && !state.ended && ((state.universalPrice != null && !state.finish) || unlockable > 0);
-  // Only the players close to winning: as many as there are winner slots, plus you if you're further back.
+  // The top 5 (or every winner slot, if more), plus you if you're further back.
   const leaders = (() => {
     const all = state?.leaders ?? [];
-    const top = all.slice(0, Math.max(1, c.winners));
+    const top = all.slice(0, Math.max(LEADERBOARD_SIZE, c.winners));
     const you = all.findIndex((l) => l.you);
     return you >= top.length ? [...top.map((l, i) => ({ l, rank: i + 1 })), { l: all[you], rank: you + 1 }] : top.map((l, i) => ({ l, rank: i + 1 }));
   })();
@@ -285,9 +301,9 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
           <div className="board-market-heading"><div><h2 id="live-leaders-title">Closest to winning<span>.</span></h2><p>The first {c.winners.toLocaleString()} to finish take the {c.winners === 1 ? "winner slot" : `${c.winners.toLocaleString()} winner slots`}. These are the players nearest to it.</p></div></div>
           <ol className="live-leader-list">
             {leaders.map(({ l, rank }, i) => (
-              <li key={`${l.name}-${i}`} className={`${l.you ? "is-you" : ""}${rank > c.winners ? " is-behind" : ""}`}>
+              <li key={`${l.id ?? l.name}-${i}`} className={`${l.you ? "is-you" : ""}${i > 0 && rank > leaders[i - 1].rank + 1 ? " is-behind" : ""}`}>
                 <span className="live-leader-rank">{l.place ? `#${l.place}` : rank}</span>
-                <b>{l.you ? "You" : l.name}</b>
+                <span className="live-leader-player"><LeaderAvatar leader={l} />{l.id ? <Link className="live-leader-name" href={l.you ? "/profile" : `/players/${l.id}`}>{l.you ? "You" : l.name}</Link> : <b>{l.you ? "You" : l.name}</b>}</span>
                 <span>{l.place ? (l.winner ? "Winner" : "Finished") : `${l.unique_pieces} / ${c.total}`}</span>
               </li>
             ))}

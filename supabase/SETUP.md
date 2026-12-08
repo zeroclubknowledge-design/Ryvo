@@ -139,3 +139,7 @@ Run `supabase/migrations/202612080038_winner_spares_universal.sql` after migrati
 - Trades on **Wallet → P2P** send notifications too. The merchant is told to accept and pay, the seller is told the money was sent and when the sale completes, the merchant is told the USDC was added to their stock, and admins are told about disputes.
 
 The final query lists what each player's board became in ended rounds.
+
+## Leaderboard profile photos
+
+Run `supabase/migrations/202612080039_leaderboard_profiles.sql` after migration 38 in the SQL Editor. The board's leaderboard now includes each player's id and profile photo, so the app shows their picture next to their username and both link to their profile page. The leaderboard shows the top 5 players (or every winner slot, if there are more than 5), plus you if you're further back.

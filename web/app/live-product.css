@@ -109,3 +109,10 @@
 @media(prefers-reduced-motion:no-preference){.app-shell main h1:not(:has(.animated-game-title)){background:linear-gradient(105deg,#f5f5f3 15%,var(--ryvo-pink-soft) 40%,var(--ryvo-green) 55%,#f5f5f3 75%);background-size:260% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:app-heading-shine 3.2s ease-in-out infinite}.floating-taskbar a[aria-current=page]>svg,.floating-taskbar a[aria-current=page]>img{animation:taskbar-icon-pop .42s ease-out}}
 @keyframes app-heading-shine{0%{background-position:100% 0}100%{background-position:0 0}}
 @keyframes taskbar-icon-pop{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-6px) rotate(-12deg)}70%{transform:translateY(1px) rotate(8deg)}}
+.live-leader-player { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.live-leader-avatar { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: color-mix(in srgb, var(--ryvo-create, #6338bc) 35%, #111211); color: #f5f5f3; font-size: 12px; font-weight: 800; box-shadow: 0 0 0 2px #ffffff14; transition: box-shadow .2s, transform .2s; }
+a.live-leader-avatar:hover, a.live-leader-avatar:focus-visible { box-shadow: 0 0 0 2px var(--ryvo-green); transform: scale(1.06); }
+.live-leader-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.app-shell .live-leader-list .live-leader-name { color: #f5f5f3; font-weight: 700; padding: 0; background: none; display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-shell .live-leader-list .live-leader-name:hover { color: var(--ryvo-green); }
+@media (prefers-reduced-motion: reduce) { .live-leader-avatar { transition: none; } }
