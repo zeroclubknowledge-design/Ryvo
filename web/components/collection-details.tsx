@@ -38,7 +38,7 @@ export function CollectionDetails({competition:c,state,ready,busy,error,saved,on
     <h1>{c.title}<span>.</span></h1>
     <div className="collection-creator"><span className="creator-avatar">{c.artist.split(" ").map(s=>s[0]).join("")}</span><div><small>Created by</small><span>{c.artist} <b className="verified">✳</b></span></div></div>
     <p className="collection-description">{c.description||stories[c.id]}</p>
-    <div className="collection-numbers"><div><Icon name="boards" size={16}/><b>{c.total}</b><span>Unique pieces</span></div><div><Icon name="spark" size={16}/><b>{c.remaining}<small> / {c.winners}</small></b><span>Winner slots left</span></div><div><Icon name="time" size={16}/><b>{c.status==="active"?<>{c.days}<small> days</small></>:c.status==="ended"?"Ended":"1 month"}</b><span>{c.status==="active"?"Remaining":"Starts when full"}</span></div></div>
+    <div className="collection-numbers"><div><Icon name="boards" size={16}/><b>{c.total}</b><span>Unique pieces</span></div><div><Icon name="spark" size={16}/><b>{Math.max(0,c.winners-(c.remaining??c.winners))}<small> / {c.winners}</small></b><span>Winner slots filled</span></div><div><Icon name="time" size={16}/><b>{c.status==="active"?<>{c.days}<small> days</small></>:c.status==="ended"?"Ended":"1 month"}</b><span>{c.status==="active"?"Remaining":"Starts when full"}</span></div></div>
     <div className="collection-entry-card">
      {owned?<>
       <div className="entry-card-heading"><span>YOUR GAME PROGRESS</span><span className="positive">{Math.round(progress/c.total*100)}% complete</span></div>

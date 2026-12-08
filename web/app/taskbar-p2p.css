@@ -27,7 +27,7 @@
 .p2p-head p { margin: 4px 0 0; font-size: 12px; color: #a0a29e; }
 .app-shell .ex-market { gap: 18px; margin-top: 18px; }
 
-.p2p-hero { --p2p-glow: var(--ryvo-green); position: relative; display: grid; justify-items: center; gap: 18px; padding: 22px 20px 20px; border-radius: 32px; overflow: hidden; isolation: isolate;
+.p2p-hero { --p2p-glow: var(--ryvo-green); position: relative; display: grid; justify-items: center; gap: 18px; padding: 22px 20px 20px; border-radius: 32px; overflow: clip; isolation: isolate;
   background: radial-gradient(120% 85% at 50% 0%, color-mix(in srgb, var(--p2p-glow) 34%, transparent), transparent 70%), linear-gradient(180deg, #151615, #0b0c0b);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p2p-glow) 22%, #ffffff10), 0 18px 40px #0006; transition: box-shadow .4s ease; }
 .p2p-hero.is-sell { --p2p-glow: var(--ryvo-pink-soft); }
@@ -83,3 +83,11 @@
 }
 @media (max-width: 340px) { .p2p-trust { display: none; } }
 @media (prefers-reduced-motion: reduce) { .p2p-hero, .p2p-switch button, .p2p-assets button { transition: none; } }
+.p2p-balance { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; font-size: 12.5px; color: #c4c7c0; text-align: center; }
+.p2p-balance b { color: #fff; font-weight: 750; }
+.p2p-balance-source { display: inline-flex; padding: 3px; border-radius: 999px; background: #ffffff10; }
+.p2p-balance-source button { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 650; color: #c4c7c0; }
+.p2p-balance-source button[aria-pressed="true"] { background: #fff; color: #111; }
+.p2p-max { padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 750; color: var(--p2p-glow); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p2p-glow) 55%, transparent); }
+.p2p-max:hover { background: color-mix(in srgb, var(--p2p-glow) 14%, transparent); }
+.p2p-over { text-align: center; }

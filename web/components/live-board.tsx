@@ -29,7 +29,7 @@ type BoardState = {
   /** RYVO Credit price of a sealed Universal piece here (null when entry is free) and how many you hold. */
   universalPrice?: number | null; sealed?: number;
   finish: { place: number; winner: boolean; completedAt: string } | null; leaders: Leader[];
-  settlement?: { uniquePieces: number; universal: number } | null;
+  settlement?: { uniquePieces: number; universal: number; sparePieces?: number; winner?: boolean } | null;
 };
 
 async function play<T>(action: string, payload: Record<string, unknown>) {
@@ -180,6 +180,16 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
           ? `Board complete — you finished #${state.finish.place} and took a winner slot.`
           : `Board complete — you finished #${state.finish.place}. The winner slots were already taken.`}</span></div>
       )}
+      {state?.ended && state.finish && state.settlement && (
+        <div className="board-complete-note live-settled-note" role="status"><UniversalPiece3D size={30} /><span>{state.settlement.winner
+          ? (state.settlement.universal > 0
+            ? `Your board stays complete. Your ${state.settlement.sparePieces ?? 0} spare ${state.settlement.sparePieces === 1 ? "copy" : "copies"} became ${state.settlement.universal} Universal ${state.settlement.universal === 1 ? "piece" : "pieces"} — every 2 spares make 1.${(state.settlement.sparePieces ?? 0) % 2 ? " The odd one left over doesn’t count." : ""}`
+            : `Your board stays complete. It takes 2 spare copies to make 1 Universal piece, so ${state.settlement.sparePieces ? "your 1 spare copy" : "your board"} didn’t make one this time.`)
+          : state.settlement.universal > 0
+            ? `Your ${state.settlement.uniquePieces} pieces became ${state.settlement.universal} Universal ${state.settlement.universal === 1 ? "piece" : "pieces"} — every 2 pieces make 1.`
+            : "It takes 2 pieces to make 1 Universal piece, so your board didn’t make one this time."}</span>
+          {state.settlement.universal > 0 && <Link className="pill-link" href="/wallet">Open wallet</Link>}</div>
+      )}
 
       {tabs.length > 1 && <SectionTabs label="Board sections" tabs={tabs} value={view} onChange={setTab} />}
 
@@ -214,7 +224,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
               <div><strong>{unique}<small> / {c.total}</small></strong><p>pieces collected</p></div>
             </div>
             <div className="board-mini-stats">
-              <div><Icon name="spark" /><b>{c.remaining ?? c.winners}<small> / {c.winners}</small></b><span>Winner slots left</span></div>
+              <div><Icon name="spark" /><b>{Math.max(0, c.winners - (c.remaining ?? c.winners))}<small> / {c.winners}</small></b><span>Winner slots filled</span></div>
               <div><Icon name="time" /><b>{state?.ended ? "Ended" : state?.live && days !== null ? <>{days}<small> days</small></> : "Not started"}</b><span>{state?.live ? "Left in the round" : "One-month round"}</span></div>
             </div>
             <div className="board-wallet-line"><Icon name="wallet" /><span>RYVO Credit</span><strong>{state ? credit(state.credits) : "…"}</strong></div>

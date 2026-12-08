@@ -128,3 +128,14 @@ Run `supabase/migrations/202612080037_round_end_notices.sql` after migration 36 
 - Admins are notified of every payout waiting in the treasury: player withdrawals to Phantom and merchants' USDC after a P2P cash-out, both sent from **Admin → P2P** (`/admin/p2p`). Admins are also notified of disputed cash-outs. Payouts already waiting are announced when the migration runs.
 
 The final query lists ended competitions with how many players were told and how many winners were paid.
+
+## Winners' spare copies become Universal pieces; P2P notifications
+
+Run `supabase/migrations/202612080038_winner_spares_universal.sql` after migration 37 in the SQL Editor.
+
+- When a round ends, winners keep their complete board. Only the extra copies they hold on top of it are converted: every 2 spare copies make 1 Universal piece, and an odd one left over doesn't count. A winner with fewer than 2 spares gets none.
+- Everyone else is unchanged: every 2 different pieces on the board make 1 Universal piece.
+- Rounds that already ended are caught up, so winners who were skipped get their spare copies converted now.
+- Trades on **Wallet → P2P** send notifications too. The merchant is told to accept and pay, the seller is told the money was sent and when the sale completes, the merchant is told the USDC was added to their stock, and admins are told about disputes.
+
+The final query lists what each player's board became in ended rounds.
