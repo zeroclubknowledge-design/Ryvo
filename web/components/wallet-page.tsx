@@ -365,7 +365,8 @@ export function WalletConnectOptions() {
     return () => { active = false; };
   }, [requested, wallet, connect]);
 
-  const detected = wallets.filter((w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable);
+  // RYVO uses Phantom only. Other wallets that announce themselves to the page (Solflare, Backpack…) are not offered.
+  const detected = wallets.filter((w) => (w.adapter.name === "Phantom" || w.adapter.name === MOBILE_ADAPTER) && (w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable));
   const choose = (name: WalletName) => { setProblem(""); select(name); setRequested(true); };
 
   // The last approved wallet is being restored on its own: don't offer the picker.
@@ -412,13 +413,14 @@ export function WalletConnectOptions() {
           </div>
         ) : (
           <div className="wl-no-wallet">
-            <p>Connect your Solana wallet to continue. If Phantom is installed, unlock it and allow access to this site. On a phone, open Ryvo in Phantom’s browser.</p>
+            <p>RYVO uses Phantom. If it’s installed, unlock it and allow access to this site, then refresh. On a phone, open Ryvo in Phantom’s browser.</p>
             <div>
               <button type="button" className="wl-chip wl-chip-phantom" disabled={connecting || requested} onClick={() => {
                 const phantom = wallets.find(item => item.adapter.name === 'Phantom' && item.adapter.readyState === WalletReadyState.Installed);
                 if (phantom) choose(phantom.adapter.name);
                 else setProblem('Phantom is not available to this page yet. Check the extension’s site access and refresh Ryvo.');
-              }}>Connect wallet</button>
+              }}>Connect Phantom</button>
+              <a className="wl-chip" href="https://phantom.com/download" target="_blank" rel="noopener noreferrer">Get Phantom</a>
             </div>
           </div>
         )}
