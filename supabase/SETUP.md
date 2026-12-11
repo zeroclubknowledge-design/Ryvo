@@ -173,3 +173,18 @@ Run `supabase/migrations/202612110042_pro_activate_ryvy_avatars.sql` after migra
 - **RYVY avatars.** On **Edit profile**, players can use the RYVO mascot as their profile picture. Avatars 1–3 are free. Avatars 4–10, custom colours (background, hair, skin, tee, coin lenses) and frame shapes are for PRO members. The avatar shows in the header, on the profile, on leaderboards and in player lists, alongside a PRO badge for members. When PRO ends, a PRO avatar falls back to RYVY #1. Uploading a new photo switches back to the photo.
 
 The final query counts active PRO members and RYVY avatars chosen.
+
+## RYVO token rewards for winning boards
+
+Run `supabase/migrations/202612110043_winner_token_rewards.sql` after migration 42 in the SQL Editor.
+
+Every board a winner completes earns RYVO tokens. The amount depends on when the player first became a winner, and they keep that amount for every board they win afterwards:
+
+| Player's winner number | RYVO per winning board |
+| --- | --- |
+| 1 – 100 | 1,000 |
+| 101 – 1,000 | 100 |
+| 1,001 – 10,000 | 10 |
+| 10,001 and up | 1 |
+
+Rewards stop once 8,000,000 RYVO have been distributed in total, which is the point where the RYVO token launches on Solana. The total is tracked in `token_program`. Winners get a notification, and the board's "Board complete" note shows the tokens they earned. Winners who completed boards before this migration are credited when it runs, in the order they finished. The final query lists each winner's number, rate and tokens earned.

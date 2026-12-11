@@ -37,6 +37,27 @@ function LeaderAvatar({ leader }: { leader: Leader }) {
   return <Link className={`live-leader-avatar ${ryvy ? "has-ryvy" : ""}`} href={leader.you ? "/profile" : `/players/${leader.id}`} aria-label={leader.you ? "Open your profile" : `Open ${leader.name}’s profile`}>{shown}</Link>;
 }
 
+type TokenReward = { tokens: number | null; rate: number | null; winnerNo: number | null; distributed: number; cap: number };
+/** RYVO tokens this win earned (pre-launch distribution, see migration 43). */
+function WinnerTokens({ competitionId }: { competitionId: string }) {
+  const [reward, setReward] = useState<TokenReward | null>(null);
+  useEffect(() => {
+    let active = true;
+    let tries = 0;
+    const load = () => void Promise.resolve(supabase().rpc("ryvo_token_reward", { cid: competitionId })).then(({ data, error }) => {
+      if (!active || error) return;
+      const r = data as TokenReward;
+      if (r.tokens == null && tries++ < 3) { setTimeout(load, 2500); return; }
+      setReward(r);
+    }).catch(() => {});
+    load();
+    return () => { active = false; };
+  }, [competitionId]);
+  if (!reward || reward.tokens == null) return null;
+  return <Link className="board-token-reward" href="/wallet" title={`Winner #${reward.winnerNo} · ${reward.rate?.toLocaleString()} RYVO per board you win`}>
+    +{reward.tokens.toLocaleString()} RYVO</Link>;
+}
+
 /* The live game board. Every rule runs in the database (ryvo_board): who can
    draw, the price, the random copy, Universal pieces and finishing order. */
 
@@ -197,7 +218,8 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
       {state?.finish && (
         <div className="board-complete-note" role="status"><Icon name="check" /><span>{state.finish.winner
           ? `Board complete — you finished #${state.finish.place} and took a winner slot.`
-          : `Board complete — you finished #${state.finish.place}. The winner slots were already taken.`}</span></div>
+          : `Board complete — you finished #${state.finish.place}. The winner slots were already taken.`}</span>
+          {state.finish.winner && <WinnerTokens competitionId={c.id} />}</div>
       )}
       {state?.ended && state.finish && state.settlement && (
         <div className="board-complete-note live-settled-note" role="status"><UniversalPiece3D size={30} /><span className="live-settled-text">{(() => {
