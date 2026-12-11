@@ -51,6 +51,8 @@ export function WalletPage(props: { creditBalance: string; activity: Activity[];
 
 type Sheet = "add" | "swap" | "withdraw" | null;
 
+const ACTIVITY_PREVIEW = 6;
+
 function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { creditBalance: string; activity: Activity[]; signedIn: boolean; tokenCard?: ReactNode }) {
   const { connected, publicKey } = useWallet();
   const { balances, error, loading, refresh } = useSolanaBalances();
@@ -59,6 +61,7 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
   const [rwError, setRwError] = useState("");
   const [revision, setRevision] = useState(0);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [shown, setShown] = useState(ACTIVITY_PREVIEW);
   const [notice, setNotice] = useState("");
   const receiveRef = useRef<HTMLDialogElement>(null);
   // Close the receive dialog if this page unmounts or is hidden in the background.
@@ -73,6 +76,14 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
   }, [signedIn, revision]);
   const changed = (message: string) => { setNotice(message); setSheet(null); setRevision((v) => v + 1); refresh(); };
   const pending = rw?.withdrawals.filter((w) => w.status === "queued") ?? [];
+
+  // USDC and RYVO Credit history in one list, newest first.
+  const feed = [
+    ...(rw?.activity ?? []).map((e) => ({ key: `u-${e.id}`, at: e.at, negative: e.amountMicro < 0, label: usdcLabel(e.kind, e.amountMicro, e.reference),
+      amount: `${e.amountMicro < 0 ? "−" : "+"}${usdcText(Math.abs(e.amountMicro))} USDC` })),
+    ...activity.map((entry) => ({ key: entry.id, at: entry.date, negative: entry.amount < 0, label: entry.label,
+      amount: `${entry.amount < 0 ? "−" : "+"}${entry.currency === "NGN" ? money(Math.abs(entry.amount)) : credit(Math.abs(entry.amount))}` })),
+  ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
 
   return (
     <div className="wl">
@@ -113,30 +124,24 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
 
       <section className="wl-section wl-activity-section" aria-labelledby="wl-activity-title">
         <div className="wl-section-head"><h2 id="wl-activity-title">Activity</h2></div>
-        {activity.length || rw?.activity.length ? (
-          <div className="wl-rows">
-            {rw?.activity.map((e) => (
-              <div className="wl-row wl-activity" key={`u-${e.id}`}>
-                <span className={`wl-tile ${e.amountMicro < 0 ? "tone-neutral" : "tone-green"}`} aria-hidden="true">{e.amountMicro < 0 ? <SendGlyph /> : <ReceiveGlyph />}</span>
-                <div className="wl-row-copy"><b>{usdcLabel(e.kind, e.amountMicro, e.reference)}</b><span>{new Date(e.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span></div>
-                <strong className={e.amountMicro < 0 ? "" : "is-positive"}>{mask(`${e.amountMicro < 0 ? "−" : "+"}${usdcText(Math.abs(e.amountMicro))} USDC`)}</strong>
-              </div>
-            ))}
-            {activity.map((entry) => (
-              <div className="wl-row wl-activity" key={entry.id}>
-                <span className={`wl-tile ${entry.amount < 0 ? "tone-neutral" : "tone-green"}`} aria-hidden="true">
-                  {entry.amount < 0 ? <SendGlyph /> : <ReceiveGlyph />}
-                </span>
-                <div className="wl-row-copy">
-                  <b>{entry.label}</b>
-                  <span>{new Date(entry.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+        {feed.length ? (
+          <>
+            <div className="wl-rows" id="wl-activity-list">
+              {feed.slice(0, shown).map((e) => (
+                <div className="wl-row wl-activity" key={e.key}>
+                  <span className={`wl-tile ${e.negative ? "tone-neutral" : "tone-green"}`} aria-hidden="true">{e.negative ? <SendGlyph /> : <ReceiveGlyph />}</span>
+                  <div className="wl-row-copy"><b>{e.label}</b><span>{new Date(e.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span></div>
+                  <strong className={e.negative ? "" : "is-positive"}>{mask(e.amount)}</strong>
                 </div>
-                <strong className={entry.amount < 0 ? "" : "is-positive"}>
-                  {mask(`${entry.amount < 0 ? "−" : "+"}${entry.currency === "NGN" ? money(Math.abs(entry.amount)) : credit(Math.abs(entry.amount))}`)}
-                </strong>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+            {feed.length > ACTIVITY_PREVIEW && (
+              <button type="button" className="wl-activity-more" aria-controls="wl-activity-list" aria-expanded={shown >= feed.length}
+                onClick={() => setShown(shown >= feed.length ? ACTIVITY_PREVIEW : shown + 10)}>
+                {shown >= feed.length ? "Show less" : `Show more · ${feed.length - shown} older`}
+              </button>
+            )}
+          </>
         ) : (
           <p className="wl-empty-note">Your transactions will appear here.</p>
         )}

@@ -311,3 +311,7 @@ a.wl-row:active, button.wl-row:active { transform: scale(.985); }
 .wl-activity .wl-row-copy span { font-size: 12px; }
 .wl-activity>strong { font-size: 14px; white-space: nowrap; }
 @media (max-width: 380px) { .wl-activity .wl-row-copy b, .wl-activity>strong { font-size: 13px; } }
+.wl-activity-more { justify-self: center; margin-top: 14px; padding: 12px 22px; border-radius: 999px; background: #111211; color: var(--ryvo-green); font-size: 13px; font-weight: 700; }
+.wl-activity-more:hover { background: #181918; }
+.wl-activity-more:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ryvo-green); }
+.wl-activity-section { display: grid; }
