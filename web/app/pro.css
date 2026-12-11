@@ -167,3 +167,9 @@
 .pro-source-row { position: relative; }
 .pro-source-row .pro-source-add { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); }
 .pro-source-row .pro-source:disabled { padding-right: 110px; }
+
+/* Activate opens its own card in place of the PRO card. */
+.pro-pay-card { animation: pro-pop 380ms cubic-bezier(.2, .9, .25, 1.05) both; }
+.pro-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 999px; background: #191a19; color: #c9cdc4; font-size: 13px; font-weight: 650; }
+.pro-back:hover { color: #f5f5f3; background: #222322; }
+@media (prefers-reduced-motion: reduce) { .pro-pay-card { animation: none; } }

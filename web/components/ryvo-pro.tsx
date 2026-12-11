@@ -54,10 +54,9 @@ export function ProCard({ seats, children, compact = false }: { seats: ProSeats 
 const usernameOf = (user: User) => String(user.user_metadata.username ?? "").toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 20);
 
 /** Activate: pick the balance the $10 comes from. Your Ryvo username becomes your RYVO username. */
-export function ActivatePanel({ user, state, onPaid }: { user: User; state: ProState; onPaid: (handle: string) => void }) {
+export function ActivatePanel({ user, state, onPaid, onBack }: { user: User; state: ProState; onPaid: (handle: string) => void; onBack: () => void }) {
   const { publicKey, signTransaction, sendTransaction, connected } = useWallet();
   const { balances, loading: phantomLoading } = useSolanaBalances();
-  const [open, setOpen] = useState(false);
   const [ryvo, setRyvo] = useState<number | null>(null);
   const [source, setSource] = useState<"ryvo" | "wallet" | null>(null);
   const [handle, setHandle] = useState(() => usernameOf(user));
@@ -70,17 +69,16 @@ export function ActivatePanel({ user, state, onPaid }: { user: User; state: ProS
   const ryvoOk = ryvo !== null && ryvo >= price, phantomOk = !!balances && balances.usdcMicro >= price;
 
   useEffect(() => {
-    if (!open) return;
     let active = true;
     ryvoWallet<{ availableMicro: number }>("state").then((w) => { if (active) setRyvo(Number(w.availableMicro ?? 0)); }).catch(() => { if (active) setRyvo(0); });
     return () => { active = false; };
-  }, [open]);
+  }, []);
   useEffect(() => {
-    if (!open || !valid) return;
+    if (!valid) return;
     let active = true;
     const t = setTimeout(() => { pro<{ free: boolean }>("available", { handle }).then((r) => { if (active) setFree(r.free); }).catch(() => {}); }, 300);
     return () => { active = false; clearTimeout(t); };
-  }, [open, handle, valid]);
+  }, [handle, valid]);
 
   async function pay() {
     if (!source || !valid || free !== true) return;
@@ -99,12 +97,16 @@ export function ActivatePanel({ user, state, onPaid }: { user: User; state: ProS
 
   if (refund) return <p className="pro-note" role="status">The last seat was taken just before your payment landed. {source === "ryvo" ? "Your $10 went straight back to your RYVO Wallet." : "Your $10 is recorded for a refund to your wallet."}</p>;
   if (state.left < 1) return <p className="pro-note">All {state.seats.toLocaleString()} seats are taken.</p>;
-  if (!open) return <button className="primary pro-cta pro-activate" onClick={() => setOpen(true)}>Activate RYVO PRO<Icon name="arrow" /></button>;
 
   const dollars = (m: number) => `${usdc(m)} USDC`;
   return (
-    <div className="pro-activate-panel">
-      <div className="pro-pay-head"><b>Pay ${(price / 1e6).toFixed(0)} from</b><button type="button" className="pro-later" onClick={() => { setOpen(false); setSource(null); setError(""); }}>Cancel</button></div>
+    <article className="pro-card glow-card pro-pay-card" aria-labelledby="pro-pay-title">
+      <button type="button" className="pro-back" onClick={onBack} aria-label="Back to RYVO PRO"><Icon name="arrowLeft" size={18} />Back</button>
+      <header className="pro-card-head">
+        <span className="pro-badge"><Icon name="spark" size={14} /> RYVO PRO</span>
+        <h2 id="pro-pay-title">Pay ${(price / 1e6).toFixed(0)}</h2>
+        <p>Choose the wallet your ${(price / 1e6).toFixed(0)} USDC comes from. One payment, 3 months of PRO.</p>
+      </header>
       <div className="pro-sources" role="radiogroup" aria-label="Pay from">
         <div className="pro-source-row">
           <button type="button" role="radio" aria-checked={source === "ryvo"} disabled={!ryvoOk} className={`pro-source${source === "ryvo" ? " is-on" : ""}`} onClick={() => setSource("ryvo")}>
@@ -135,7 +137,7 @@ export function ActivatePanel({ user, state, onPaid }: { user: User; state: ProS
         {stage ? proStageLabel(stage) : busy ? "Activating…" : source === "wallet" ? `Approve $${(price / 1e6).toFixed(0)} in Phantom` : source === "ryvo" ? `Pay $${(price / 1e6).toFixed(0)} from RYVO Wallet` : "Choose where to pay from"}
       </button>
       {error && <p className="lc-error" role="alert">{error}</p>}
-    </div>
+    </article>
   );
 }
 
@@ -315,6 +317,7 @@ export function ProPage({ user }: { user: User | null }) {
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const [welcome, setWelcome] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
   useEffect(() => {
     let active = true;
     pro<ProSeats>("seats").then((s) => { if (active) setSeats(s); }).catch((e: Error) => { if (active) setError(e.message); });
@@ -327,10 +330,14 @@ export function ProPage({ user }: { user: User | null }) {
     <div className="pro-page">
       <div className="page-heading"><div><p className="eyebrow">EARLY ACCESS</p><h1>RYVO PRO<span>.</span></h1><p className="subheading">Be one of the first 1,000. Your username, monthly credit, tokens and a share of Ryvo’s revenue.</p></div></div>
       {error && <p className="lc-error" role="alert">{error}</p>}
-      {state?.member && !welcome ? <MemberPanel state={state} onChanged={refresh} /> : (
+      {state?.member && !welcome ? <MemberPanel state={state} onChanged={refresh} /> : paying && user && state ? (
+        <ActivatePanel user={user} state={state} onBack={() => setPaying(false)} onPaid={(h) => { setPaying(false); setWelcome(h); refreshLook(user.id); }} />
+      ) : (
         <ProCard seats={seats}>
           {!user ? <Link className="primary pro-cta pro-activate" href="/signin?next=/pro">Sign in to activate</Link>
-            : state ? <ActivatePanel user={user} state={state} onPaid={(h) => { setWelcome(h); refreshLook(user.id); }} /> : <p className="pro-note">Loading…</p>}
+            : state ? (state.left < 1 ? <p className="pro-note">All {state.seats.toLocaleString()} seats are taken.</p>
+              : <button className="primary pro-cta pro-activate" onClick={() => { setPaying(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Activate RYVO PRO<Icon name="arrow" /></button>)
+            : <p className="pro-note">Loading…</p>}
         </ProCard>
       )}
       {welcome && <ProWelcome handle={welcome} onDone={() => { setWelcome(null); refresh(); }} />}
