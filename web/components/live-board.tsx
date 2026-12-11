@@ -197,13 +197,11 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
           : `Board complete — you finished #${state.finish.place}. The winner slots were already taken.`}</span></div>
       )}
       {state?.ended && state.finish && state.settlement && (
-        <div className="board-complete-note live-settled-note" role="status"><UniversalPiece3D size={30} /><span>{state.settlement.winner
-          ? (state.settlement.universal > 0
-            ? `Your board stays complete. Your ${state.settlement.sparePieces ?? 0} spare ${state.settlement.sparePieces === 1 ? "copy" : "copies"} became ${state.settlement.universal} Universal ${state.settlement.universal === 1 ? "piece" : "pieces"} — every 2 spares make 1.${(state.settlement.sparePieces ?? 0) % 2 ? " The odd one left over doesn’t count." : ""}`
-            : `Your board stays complete. It takes 2 spare copies to make 1 Universal piece, so ${state.settlement.sparePieces ? "your 1 spare copy" : "your board"} didn’t make one this time.`)
-          : state.settlement.universal > 0
-            ? `Your ${state.settlement.uniquePieces} pieces became ${state.settlement.universal} Universal ${state.settlement.universal === 1 ? "piece" : "pieces"} — every 2 pieces make 1.`
-            : "It takes 2 pieces to make 1 Universal piece, so your board didn’t make one this time."}</span>
+        <div className="board-complete-note live-settled-note" role="status"><UniversalPiece3D size={30} /><span className="live-settled-text">{(() => {
+            const st = state.settlement, n = st.universal, pieces = n === 1 ? "Universal piece" : "Universal pieces";
+            if (st.winner) return n > 0 ? <><b>+{n} {pieces}</b><small>From {st.sparePieces ?? 0} spares · board kept</small></> : <><b>Board kept complete</b><small>Too few spares for a Universal piece.</small></>;
+            return n > 0 ? <><b>+{n} {pieces}</b><small>From {st.uniquePieces} board pieces</small></> : <><b>No Universal piece this time</b><small>It takes 2 pieces to make 1.</small></>;
+          })()}</span>
           {state.settlement.universal > 0 && <Link className="pill-link" href="/wallet">Open wallet</Link>}</div>
       )}
 
@@ -230,7 +228,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
             })}
           </div>
           <div className="board-canvas-footer"><div><span>{unique} collected</span><span>{extras} extra {extras === 1 ? "copy" : "copies"}</span><span>{c.total - unique} missing</span></div></div>
-          {extras > 0 && <p className="board-sell-hint"><Icon name="marketplace" size={14} />Tap a piece marked x2 or more to sell your spare copies.</p>}
+          {extras > 0 && <p className="board-sell-hint"><Icon name="marketplace" size={16} /><span>Tap an x2+ piece to sell spare copies.</span></p>}
         </section>
 
         <aside className="board-action-column">

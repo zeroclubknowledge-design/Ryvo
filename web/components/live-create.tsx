@@ -450,7 +450,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
                     <span className={`lc-status is-${c.status}`}>{c.status === "open" ? "Open" : c.status === "active" ? "Live" : "Ended"}</span>
                   </Link>
                   {editable && <button type="button" className="lc-mine-edit" onClick={() => setEditing(row)} aria-label={`Edit ${c.title}`}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4" /></svg>Edit
+                    <Icon name="pen" size={16} />Edit
                   </button>}
                 </div>
               );

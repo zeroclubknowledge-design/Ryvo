@@ -33,7 +33,7 @@ export function PlayerBanner({ userId, path }: { userId: string | null; path: un
 }
 
 const CameraGlyph = () => (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z" /><circle cx="12" cy="13" r="4" /></svg>
+  <Icon name="camera" size={17} />
 );
 
 export function PlayerProfile({user,loading,boards,completed,level,progress,tokens,onUser,onLogout}:{user:User|null;loading:boolean;boards:number;completed:number;level:PlayerLevel;progress:number;tokens:number;onUser:(user:User)=>void;onLogout:()=>Promise<void>}){

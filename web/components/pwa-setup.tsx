@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 
 import { isAppPath, resumeDestination, type LastVisit } from "@/lib/app-entry";
 import { rememberReferral } from "@/lib/referral";
+import { Icon } from "@/components/collection-art";
 
 /** Chrome's install event; not yet in the DOM typings. */
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -135,8 +136,6 @@ function InstallCard() {
 
 function ShareGlyph() {
   return (
-    <svg className="pwa-share-glyph" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-      <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <span className="pwa-share-glyph"><Icon name="share" size={15} /></span>
   );
 }

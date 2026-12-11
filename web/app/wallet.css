@@ -305,3 +305,9 @@ a.wl-row:active, button.wl-row:active { transform: scale(.985); }
 .app-shell .currency-symbol{animation:none;transform:none;background:#171b14;color:var(--ryvo-green)}
 @media(prefers-reduced-motion:no-preference){.credit-symbol-ink{display:inline-block;background:linear-gradient(100deg,#f5f5f3 5%,var(--ryvo-pink-soft) 30%,var(--ryvo-green) 55%,#f5f5f3 80%);background-size:230% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:continuous-title-flow 2.4s linear infinite}}
 @media(prefers-reduced-motion:reduce){.wallet-asset-3d .u3d-float,.wallet-asset-3d .u3d-turn,.credit-symbol-ink{animation:none}.wallet-asset-3d .u3d-turn{transform:rotateY(-20deg) rotateX(10deg)}}
+/* Activity: one line per entry, moderate type so long labels don't wrap. */
+.wl-activity { gap: 12px; }
+.wl-activity .wl-row-copy b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-activity .wl-row-copy span { font-size: 12px; }
+.wl-activity>strong { font-size: 14px; white-space: nowrap; }
+@media (max-width: 380px) { .wl-activity .wl-row-copy b, .wl-activity>strong { font-size: 13px; } }

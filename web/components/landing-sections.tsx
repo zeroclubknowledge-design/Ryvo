@@ -24,14 +24,12 @@ export function PhantomMark({ size = 54 }: { size?: number }) {
   );
 }
 
-const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-const Glyph = ({ children }: { children: ReactNode }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{children}</svg>;
 const glyphs = {
-  dollar: <Glyph><circle {...stroke} cx="12" cy="12" r="9" /><path {...stroke} d="M14.5 9.2c-.4-1-1.4-1.6-2.5-1.6-1.5 0-2.6.8-2.6 2 0 2.8 5.3 1.4 5.3 4.4 0 1.2-1.2 2.1-2.7 2.1-1.2 0-2.3-.6-2.7-1.7M12 6v1.6M12 16.1v1.9" /></Glyph>,
-  bolt: <Glyph><path {...stroke} d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" /></Glyph>,
-  coin: <Glyph><ellipse {...stroke} cx="12" cy="7" rx="7" ry="3" /><path {...stroke} d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></Glyph>,
-  key: <Glyph><circle {...stroke} cx="8" cy="15" r="4" /><path {...stroke} d="m11 12 8-8m-3 3 2 2m-4 0 1.5 1.5" /></Glyph>,
-  wallet: <Glyph><path {...stroke} d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3" /><rect {...stroke} x="4" y="8" width="16" height="11" rx="2.5" /><circle cx="16" cy="13.5" r="1.3" fill="currentColor" /></Glyph>,
+  dollar: <Icon name="dollar" size={22} />,
+  bolt: <Icon name="bolt" size={22} />,
+  coin: <Icon name="coin" size={22} />,
+  key: <Icon name="key" size={22} />,
+  wallet: <Icon name="wallet" size={22} />,
 };
 
 /** Three quiet facts under the hero buttons. */

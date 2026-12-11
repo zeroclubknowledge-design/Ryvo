@@ -270,3 +270,7 @@ dialog[aria-label="How Ryvo works"]{max-width:600px}
 .live-leader-list li.is-behind{margin-top:14px;position:relative}.live-leader-list li.is-behind::before{content:"···";position:absolute;top:-16px;left:50%;transform:translateX(-50%);color:#5f645b;font-size:12px;letter-spacing:2px}
 .board-tab-panel{display:flex;flex-direction:column;gap:24px}.board-tab-panel>.live-draw-card{margin:0}
 @media(max-width:1000px){.board-tab-panel>.board-workspace{display:contents}.board-tab-panel>.live-draw-card{order:2}.board-tab-panel .board-action-column{order:3}}
+.is-saved .ryvo-icon path{fill:var(--lime)}
+.live-settled-note{gap:14px}.live-settled-text{display:grid;gap:2px;flex:1;min-width:0}.live-settled-text b{font-size:13px;line-height:1.4;color:#e6f0d6;font-weight:700}.live-settled-text small{font-size:11px;line-height:1.5;color:#a0a29e}.live-settled-note .pill-link{flex-shrink:0;white-space:nowrap}
+.board-sell-hint{flex-wrap:nowrap;white-space:nowrap;font-size:clamp(10.5px,3vw,12px);min-width:0}.board-sell-hint span{overflow:hidden;text-overflow:ellipsis}
+.live-settled-note .pill-link{padding:9px 14px;font-size:12px;min-height:0}

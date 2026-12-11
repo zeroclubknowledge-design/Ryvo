@@ -14,6 +14,7 @@ import { depositToTreasury, transferLabel, type TransferStage } from "@/lib/merc
 import { cleanAmount, ryvoWallet, toMicro, usdcText, type RyvoWalletState } from "@/lib/ryvo-wallet";
 import { credit, money, type DemoState } from "@/lib/demo";
 import { SOLANA_NETWORK, USDC_SCALE, shortAddress } from "@/lib/solana-config";
+import { Icon } from "@/components/collection-art";
 
 type Activity = DemoState["ledger"][number];
 
@@ -153,9 +154,9 @@ function WalletScreen({ creditBalance, activity, signedIn, tokenCard }: { credit
 const phantomUsdc = (b: SolanaBalances) => b.usdcMicro / USDC_SCALE + (b.solUsd != null ? b.sol * b.solUsd : 0);
 
 const usdcLabel = (kind: string, micro: number, reference = "") =>
-  reference.startsWith("prize:") ? `Competition prize · ${placeLabel(Number(reference.split(":").pop()))}` : kind === "deposit" ? "Added from Solana wallet" : kind === "withdraw" ? "Withdrawn to Solana wallet" : kind === "swap" ? "Swapped to RYVO Credit"
-  : kind === "transfer" ? (micro < 0 ? "Sent by username" : "Received by username") : kind === "payment" ? "Paid from RYVO Wallet"
-  : kind === "refund" ? "Returned to RYVO Wallet" : kind === "cashout" ? "Cashed out with a merchant" : "Earnings";
+  reference.startsWith("prize:") ? `Prize · ${placeLabel(Number(reference.split(":").pop()))}` : kind === "deposit" ? "Added from Solana" : kind === "withdraw" ? "Sent to Solana" : kind === "swap" ? "Swapped to Credit"
+  : kind === "transfer" ? (micro < 0 ? "Sent to a player" : "From a player") : kind === "payment" ? "Paid from wallet"
+  : kind === "refund" ? "Returned to wallet" : kind === "cashout" ? "Merchant cash-out" : "Earnings";
 
 const placeLabel = (n: number) => !Number.isFinite(n) || n < 1 ? "Winner" : `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"} place`;
 
@@ -466,19 +467,15 @@ function Skeleton({ wide }: { wide?: boolean }) {
 
 /* -------------------------------------------------------------- glyphs */
 
-const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-const Svg = ({ children, size = 22 }: { children: ReactNode; size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">{children}</svg>
-);
-const ReceiveGlyph = () => <Svg><path {...stroke} d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14" /></Svg>;
-const SendGlyph = () => <Svg><path {...stroke} d="M12 20V9m0 0 4.5 4.5M12 9l-4.5 4.5M5 5h14" /></Svg>;
-const SwapGlyph = () => <Svg><path {...stroke} d="M7 7h11l-3.5-3.5M17 17H6l3.5 3.5" /></Svg>;
-const P2PGlyph = () => <Svg><circle {...stroke} cx="8" cy="8" r="3" /><circle {...stroke} cx="16" cy="16" r="3" /><path {...stroke} d="M14 6h4v4M10 18H6v-4" /></Svg>;
-const WalletGlyph = () => <Svg size={24}><path {...stroke} d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3" /><rect {...stroke} x="4" y="8" width="16" height="11" rx="2.5" /><circle cx="16" cy="13.5" r="1.3" fill="currentColor" /></Svg>;
-const ChevronGlyph = () => <Svg size={18}><path {...stroke} d="m9 6 6 6-6 6" /></Svg>;
-const MoreGlyph = () => <Svg size={20}><circle cx="12" cy="5.5" r="1.7" fill="currentColor" /><circle cx="12" cy="12" r="1.7" fill="currentColor" /><circle cx="12" cy="18.5" r="1.7" fill="currentColor" /></Svg>;
-const EyeGlyph = () => <Svg size={20}><path {...stroke} d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle {...stroke} cx="12" cy="12" r="3" /></Svg>;
-const EyeOffGlyph = () => <Svg size={20}><path {...stroke} d="M3 3l18 18M10.6 5.6A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.1 3.9M6.3 7.3A16.6 16.6 0 0 0 2.5 12S6 18.5 12 18.5a9.3 9.3 0 0 0 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2" /></Svg>;
+const ReceiveGlyph = () => <Icon name="download" size={22} />;
+const SendGlyph = () => <Icon name="upload" size={22} />;
+const SwapGlyph = () => <Icon name="swap" size={22} />;
+const P2PGlyph = () => <Icon name="p2p" size={22} />;
+const WalletGlyph = () => <Icon name="wallet" size={24} />;
+const ChevronGlyph = () => <Icon name="chevronRight" size={18} />;
+const MoreGlyph = () => <Icon name="more" size={20} />;
+const EyeGlyph = () => <Icon name="eye" size={20} />;
+const EyeOffGlyph = () => <Icon name="eyeOff" size={20} />;
 const UsdcGlyph = () => (
   <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#2775CA" /><path d="M24.6 22.6c0-2.4-1.5-3.3-4.4-3.6-2.1-.3-2.5-.9-2.5-1.8s.7-1.6 2.1-1.6c1.2 0 1.9.4 2.2 1.4.1.2.2.3.4.3h1.2c.3 0 .5-.2.5-.5-.3-1.5-1.5-2.6-3.1-2.8v-1.7c0-.3-.2-.5-.6-.5h-1.1c-.3 0-.5.2-.6.5v1.6c-2.1.3-3.4 1.7-3.4 3.4 0 2.3 1.4 3.2 4.3 3.5 1.9.3 2.6.8 2.6 1.9s-1 1.8-2.3 1.8c-1.8 0-2.4-.8-2.6-1.8 0-.3-.3-.4-.5-.4h-1.2c-.3 0-.5.2-.5.5.3 1.7 1.4 2.8 3.6 3.2v1.7c0 .3.2.5.6.5h1.1c.3 0 .5-.2.6-.5v-1.7c2.1-.3 3.5-1.8 3.5-3.6Z" fill="#fff" /><path d="M16.1 29.9c-5.5-2-8.3-8-6.3-13.4 1-2.9 3.4-5.2 6.3-6.3.3-.1.4-.3.4-.6v-1c0-.3-.1-.5-.4-.5h-.1a12.6 12.6 0 0 0 0 24c.3.1.5 0 .6-.3V31c0-.5-.2-.8-.5-1.1Zm7.9-22.3c-.3-.1-.5 0-.6.3V9c0 .3.2.6.5.7 5.5 2 8.3 8 6.3 13.4-1 2.9-3.4 5.2-6.3 6.3-.3.1-.4.3-.4.6v1c0 .3.1.5.4.5h.1a12.6 12.6 0 0 0 0-24Z" fill="#fff" /></svg>
 );

@@ -7,6 +7,7 @@ import { storedArtworkUrl } from "@/components/collection-art";
 import { competitionEdit, competitionRules, type EditFields, type EditQuote } from "@/lib/competition-edit";
 import { money, type Competition } from "@/lib/demo";
 import { supabase } from "@/lib/supabase";
+import { Icon } from "@/components/collection-art";
 
 export const ART_MAX_BYTES = 8 * 1024 * 1024;
 export const ART_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -212,7 +213,7 @@ export function UploadTile({ label, note, image, busy, disabled, onFile }: { lab
         // eslint-disable-next-line @next/next/no-img-element
         <img src={image.preview} alt="" />
       ) : (
-        <span className="lc-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+        <span className="lc-upload-icon" aria-hidden="true"><Icon name="upload" size={24} /></span>
       )}
       <span className="lc-upload-copy"><b>{busy ? "Uploading…" : image ? `Change ${label.split(" ")[0].toLowerCase()}` : label}</b><small>{note}</small></span>
       <input type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled} aria-label={`Upload ${label}`} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
