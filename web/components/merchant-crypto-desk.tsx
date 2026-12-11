@@ -7,7 +7,7 @@ import { assetAmount } from "@/lib/exchange";
 import { ExchangeMerchantDesk } from "@/components/exchange-merchant-desk";
 import { RyvoSelect } from "@/components/ryvo-select";
 import { WalletConnectOptions } from "@/components/wallet-page";
-import { depositToTreasury, market, OPEN, orderStatus, recordPayout, sendPayout, transferLabel, usdc, type MerchantOrder, type Payout, type TransferStage } from "@/lib/merchant-market";
+import { market, OPEN, orderStatus, recordPayout, sendPayout, transferLabel, usdc, type MerchantOrder, type Payout, type TransferStage } from "@/lib/merchant-market";
 import { countries, currencyDigits, localMoney, shortAddress, TREASURY_ADDRESS } from "@/lib/solana-config";
 
 /* Merchant studio: your USDC float held by Ryvo, your rates, the orders you
@@ -23,7 +23,7 @@ type AdminData = { payouts: Payout[]; paid: Payout[]; disputes: MerchantOrder[];
 
 const currencies = Array.from(new Set(countries.map((c) => c.currency)));
 const when = (v: string) => new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-const payoutLabel: Record<Payout["kind"], string> = { cashout: "Cash-out release", float: "Float withdrawal", bonus: "$10 reward", refund: "Cash-out refund" };
+const payoutLabel: Record<Payout["kind"], string> = { cashout: "Cash-out release", float: "Float withdrawal (old)", bonus: "$10 reward", refund: "Cash-out refund" };
 
 export function MerchantCryptoDesk({ admin = false }: { admin?: boolean }) {
   return admin ? <TreasuryDesk /> : <FloatDesk />;
@@ -32,14 +32,10 @@ export function MerchantCryptoDesk({ admin = false }: { admin?: boolean }) {
 /* ---------------------------------------------------------------- merchant */
 
 function FloatDesk() {
-  const {publicKey,signTransaction,sendTransaction, connected}=useWallet();
   const [data, setData] = useState<DeskData | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
-  const [stage, setStage] = useState<TransferStage | null>(null);
-  const [add, setAdd] = useState("");
-  const [withdraw, setWithdraw] = useState("");
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(() => setRevision((v) => v + 1), []);
 
@@ -54,14 +50,12 @@ function FloatDesk() {
     setBusy(key); setError(""); setNotice("");
     try { await task(); if (done) setNotice(done); refresh(); }
     catch (e) { setError(e instanceof Error ? e.message : "That didn’t go through."); }
-    finally { setBusy(""); setStage(null); }
+    finally { setBusy(""); }
   }
 
   if (!data) return <section className="ops-panel">{error ? <p className="ops-context" role="alert">{error}</p> : <p className="ops-context">Opening your desk…</p>}</section>;
   const d = data.desk;
-  const free = Number(d.float_micro) - Number(d.reserved_micro);
   const open = data.orders.filter((o) => OPEN.includes(o.status));
-  const addMicro = Math.round(Number(add || 0) * 1e6), withdrawMicro = Math.round(Number(withdraw || 0) * 1e6);
 
   return (
     <div className="mcd">
@@ -69,24 +63,6 @@ function FloatDesk() {
       {notice && <p className="mcd-notice" role="status">{notice}</p>}
 
       <div className="mcd-grid">
-        <section className="ops-panel mcd-float">
-          <div className="ops-panel-heading"><h2>Your float</h2><span className={`ops-status status-${d.online ? "approved" : "suspended"}`}>{d.online ? "Online" : "Offline"}</span></div>
-          <strong className="mcd-big">{usdc(d.float_micro)}</strong>
-          <p className="ops-context">{usdc(free)} free · {usdc(d.reserved_micro)} reserved for open orders. Ryvo holds it in the treasury and uses it to pay for players who pay you by bank transfer.</p>
-          {connected && publicKey && signTransaction ? (
-            <div className="mcd-inline">
-              <label className="lc-field"><span>Add USDC from {shortAddress(publicKey.toBase58())}</span><input inputMode="decimal" value={add} placeholder="100.00" onChange={(e) => setAdd(e.target.value.replace(/[^\d.]/g, ""))} /></label>
-              <button className="primary" disabled={!!busy || addMicro < 1_000_000} onClick={() => void run("add", () => depositToTreasury({ kind: "float", amountMicro: addMicro }, { publicKey, signTransaction, sendTransaction }, setStage).then(() => setAdd("")), "Float added. It’s ready to sell.")}>
-                {busy === "add" && stage ? transferLabel(stage) : "Add float"}
-              </button>
-            </div>
-          ) : <div className="mcd-connect"><p className="ops-context">Connect Phantom to add float.</p><WalletConnectOptions /></div>}
-          <div className="mcd-inline">
-            <label className="lc-field"><span>Withdraw to your Phantom wallet</span><input inputMode="decimal" value={withdraw} placeholder={(free / 1e6).toFixed(2)} onChange={(e) => setWithdraw(e.target.value.replace(/[^\d.]/g, ""))} /></label>
-            <button className="lc-ghost" disabled={!!busy || withdrawMicro < 1_000_000} onClick={() => void run("withdraw", () => market("withdraw-float", { amountMicro: withdrawMicro }).then(() => setWithdraw("")), "Withdrawal requested. Ryvo will send it to your Phantom wallet.")}>Request</button>
-          </div>
-        </section>
-
         <section className="ops-panel mcd-rewards">
           <div className="ops-panel-heading"><h2>Your rewards</h2></div>
           <div className="mcd-reward-row"><div><strong>{Number(d.tokens).toLocaleString("en-US", { maximumFractionDigits: 1 })}</strong><span>RYVO Token earned · 0.5 per transaction</span></div></div>

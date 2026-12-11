@@ -147,3 +147,17 @@ Run `supabase/migrations/202612080039_leaderboard_profiles.sql` after migration 
 ## Only the winners finish
 
 Run `supabase/migrations/202612080040_no_finish_after_winners.sql` after migration 39 in the SQL Editor. A competition with N winner slots ends the moment the Nth player completes their board, and nobody can finish after that. A board completed in the same instant the last slot was taken is not recorded as a finish. Every player who isn't a winner has their board converted when the round ends: every 2 different pieces make 1 Universal piece. Finishes that were recorded after the winner slots filled are removed, so those players are converted the same way. The final query shows that no competition has more finishers than winner slots.
+
+## Merchants run on one balance: their RYVO Wallet
+
+Run `supabase/migrations/202612110041_merchant_one_balance.sql` after migration 40 in the SQL Editor.
+
+- **One balance.** Each merchant's USDC float is moved into their RYVO Wallet (amounts held for open orders stay held). That one balance now backs P2P trades and players paying entries or launches by bank transfer. Merchants add and withdraw USDC like any player, from **Wallet**. The old "Add float" deposit still works and lands in the RYVO Wallet.
+- **Instant settlement, no admin step.** When a player buys USDC, it is held from the merchant's RYVO Wallet, and the merchant tapping "Payment received" moves it to the player's RYVO Wallet. When a player sells, their USDC is held from their RYVO Wallet and lands in the merchant's when the player confirms the bank payment. Admins only handle withdrawals to Phantom and disputes.
+- **USDC only.** SOL and RYVO Credit offers are switched off. Players who want RYVO Credit buy USDC and swap it in their wallet. Merchants can withdraw leftover SOL stock to Phantom and move leftover RYVO Credit stock into their own RYVO Credit balance. Orders already open finish as before.
+- **Limits.** Players only see amounts the merchant's RYVO Wallet covers.
+- **Timers.** Each step has 15 minutes. Unpaid buys and sells the merchant hasn't accepted cancel themselves, and the held USDC goes back. When a later step runs out of time, either side can ask Ryvo to review. Expired orders are cleared whenever anyone opens P2P. If the `pg_cron` extension is enabled, they are also cleared every minute.
+- **Receipts.** Either side can attach payment screenshots to an order. They are stored in the private `p2p-receipts` bucket, and only the two sides and admins can open them.
+- **Reputation.** Offers show the merchant's completed trades, completion rate over 90 days, and average minutes to do their part.
+
+The final query lists each approved merchant's RYVO Wallet balance, held amount and USDC offers.
