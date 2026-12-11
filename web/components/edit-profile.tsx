@@ -10,6 +10,8 @@ import { AnimatedGameTitle } from "@/components/board-gallery";
 import { BackLink } from "@/components/back-button";
 import { PlayerAvatar, PlayerBanner } from "@/components/player-profile";
 import { useProfilePhoto } from "@/lib/use-profile-photo";
+import { RyvyPicker } from "@/components/ryvy-picker";
+import { clearRyvy } from "@/lib/ryvy";
 
 type Draft = { name: string; username: string; bio: string };
 
@@ -123,7 +125,7 @@ export function EditProfile({
               <h2>{values.name.trim() || "Your player name"}</h2>
               <p>@{values.username.trim() || "player"}</p>
             </div>
-            <p className="edit-media-hint">Make it recognisably you. Change your banner and profile photo above.</p>
+            <p className="edit-media-hint">Make it recognisably you. Change your banner and profile photo above, or pick a RYVY avatar below.</p>
             <input
               ref={photoInput}
               className="visually-hidden"
@@ -133,10 +135,12 @@ export function EditProfile({
               onChange={e => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
-                if (file) void photo.upload(file);
+                // A new photo replaces the RYVY avatar.
+                if (file && user) void photo.upload(file).then(() => clearRyvy(user.id)).catch(() => {});
               }}
             />
           </section>
+          {user && <RyvyPicker userId={user.id} />}
 
           </div>
           <section className="edit-details-card"><p className="eyebrow">PLAYER DETAILS</p><h2>Your name in the game.</h2><div className="edit-details-fields">

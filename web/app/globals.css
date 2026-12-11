@@ -274,3 +274,26 @@ dialog[aria-label="How Ryvo works"]{max-width:600px}
 .live-settled-note{gap:14px}.live-settled-text{display:grid;gap:2px;flex:1;min-width:0}.live-settled-text b{font-size:13px;line-height:1.4;color:#e6f0d6;font-weight:700}.live-settled-text small{font-size:11px;line-height:1.5;color:#a0a29e}.live-settled-note .pill-link{flex-shrink:0;white-space:nowrap}
 .board-sell-hint{flex-wrap:nowrap;white-space:nowrap;font-size:clamp(10.5px,3vw,12px);min-width:0}.board-sell-hint span{overflow:hidden;text-overflow:ellipsis}
 .live-settled-note .pill-link{padding:9px 14px;font-size:12px;min-height:0}
+/* RYVY avatars fill their frame and keep their own shape. */
+.has-ryvy{background:transparent!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+.has-ryvy>.ryvy-avatar,.player-avatar>.ryvy-avatar,.community-avatar>.ryvy-avatar,.live-leader-avatar>.ryvy-avatar{width:100%;height:100%;display:block}
+.ryvo-pro-badge{display:inline-flex;align-items:center;margin-left:8px;padding:3px 7px;border-radius:999px;background:linear-gradient(135deg,#c4b5fd,#a3e635);color:#16131f;font-size:9px;font-weight:850;letter-spacing:.08em;line-height:1;vertical-align:middle;flex-shrink:0}
+/* RYVY avatar picker (Edit profile). */
+.ryvy-picker{display:grid;gap:20px;padding:22px;border-radius:24px;background:#111211}
+.ryvy-picker-head{display:flex;justify-content:space-between;gap:16px;align-items:center}.ryvy-picker-head h2{margin:0 0 6px;font-size:20px}.ryvy-picker-head p{margin:0;font-size:12.5px;line-height:1.6;color:#a0a29e}
+.ryvy-picker-preview{flex-shrink:0;filter:drop-shadow(0 10px 24px rgb(0 0 0/.45))}.ryvy-picker-preview .ryvy-avatar{display:block}
+.ryvy-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.ryvy-tile{position:relative;display:grid;justify-items:center;gap:6px;padding:10px 4px 8px;border-radius:16px;background:#191a19;color:#d9dcd5;font-size:11px;font-weight:650;transition:background-color .15s,transform .15s cubic-bezier(.2,.8,.2,1)}
+.ryvy-tile:active{transform:scale(.96)}.ryvy-tile.is-on{background:#232323;box-shadow:inset 0 0 0 2px var(--ryvo-green)}
+.ryvy-tile.is-locked .ryvy-avatar{opacity:.45;filter:grayscale(.6)}.ryvy-tile.is-locked span{color:#7d817a}
+.ryvy-tile-pro{position:absolute;top:6px;right:6px;padding:2px 5px;border-radius:999px;background:linear-gradient(135deg,#c4b5fd,#a3e635);color:#16131f;font-size:8px;font-style:normal;font-weight:850;letter-spacing:.06em}
+.ryvy-editor{display:grid;gap:16px}.ryvy-editor-row{display:grid;gap:10px}.ryvy-editor-row>b{font-size:12px;color:#a0a29e;font-weight:650}
+.ryvy-chips{display:flex;flex-wrap:wrap;gap:8px}.ryvy-chips button{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;background:#191a19;color:#c9cdc4;font-size:12px}
+.ryvy-chips button.is-on{background:#f5f5f3;color:#111}.ryvy-chips i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(255 255 255/.25)}
+.ryvy-swatches{display:flex;flex-wrap:wrap;gap:10px}.ryvy-swatch{position:relative;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(255 255 255/.18);cursor:pointer}
+.ryvy-swatch.is-on{box-shadow:0 0 0 2px #111211,0 0 0 4px var(--ryvo-green)}.ryvy-swatch.is-custom{display:grid;place-items:center;background:conic-gradient(#ef4444,#facc15,#a3e635,#38bdf8,#7c3aed,#f472b6,#ef4444);color:#fff}
+.ryvy-swatch.is-custom input{position:absolute;inset:0;opacity:0;cursor:pointer}.ryvy-swatch.is-custom svg{filter:drop-shadow(0 1px 2px rgb(0 0 0/.6))}
+.ryvy-reset{justify-self:start;font-size:12px;color:var(--ryvo-pink-soft)}
+.ryvy-upsell{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:12.5px;color:#c9cdc4}.ryvy-upsell .ryvo-pro-badge{margin:0}.ryvy-upsell-link{color:var(--ryvo-green);font-weight:700}
+.ryvy-actions{display:flex;flex-wrap:wrap;gap:10px}.ryvy-notice{margin:0;font-size:12.5px;color:var(--ryvo-green)}
+@media(max-width:520px){.ryvy-grid{gap:6px}.ryvy-tile{padding:8px 2px 6px;font-size:10px}.ryvy-tile .ryvy-avatar{width:100%;height:auto;max-width:50px}.ryvy-tile-pro{top:3px;right:3px}.ryvy-picker{padding:18px}.ryvy-picker-preview .ryvy-avatar{width:72px;height:72px}.ryvy-actions>button{flex:1;justify-content:center}}

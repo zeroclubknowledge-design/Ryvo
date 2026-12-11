@@ -18,20 +18,23 @@ import { supabase } from "@/lib/supabase";
 import { UniversalPiece3D } from "@/components/universal-piece-3d";
 import { SectionTabs } from "@/components/section-tabs";
 import { ownedAvatarPath, PROFILE_PHOTO_BUCKET } from "@/lib/profile-media";
+import { PlayerFace, ProBadge, useHasRyvy } from "@/components/player-face";
 
 const LEADERBOARD_SIZE = 5;
 
 /** A leaderboard player's photo (or initials), linking to their profile. */
 function LeaderAvatar({ leader }: { leader: Leader }) {
   const [failed, setFailed] = useState(false);
+  const ryvy = useHasRyvy(leader.id);
   const src = leader.id && ownedAvatarPath(leader.id, leader.avatar_path)
     ? supabase().storage.from(PROFILE_PHOTO_BUCKET).getPublicUrl(leader.avatar_path).data.publicUrl : null;
   const face = src && !failed
     // eslint-disable-next-line @next/next/no-img-element
     ? <img src={src} alt="" width={36} height={36} loading="lazy" onError={() => setFailed(true)} />
     : <span aria-hidden>{leader.name.slice(0, 2).toUpperCase()}</span>;
+  const shown = <PlayerFace id={leader.id} size={36}>{face}</PlayerFace>;
   if (!leader.id) return <span className="live-leader-avatar">{face}</span>;
-  return <Link className="live-leader-avatar" href={leader.you ? "/profile" : `/players/${leader.id}`} aria-label={leader.you ? "Open your profile" : `Open ${leader.name}’s profile`}>{face}</Link>;
+  return <Link className={`live-leader-avatar ${ryvy ? "has-ryvy" : ""}`} href={leader.you ? "/profile" : `/players/${leader.id}`} aria-label={leader.you ? "Open your profile" : `Open ${leader.name}’s profile`}>{shown}</Link>;
 }
 
 /* The live game board. Every rule runs in the database (ryvo_board): who can
@@ -301,7 +304,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
             {leaders.map(({ l, rank }, i) => (
               <li key={`${l.id ?? l.name}-${i}`} className={`${l.you ? "is-you" : ""}${i > 0 && rank > leaders[i - 1].rank + 1 ? " is-behind" : ""}`}>
                 <span className="live-leader-rank">{l.place ? `#${l.place}` : rank}</span>
-                <span className="live-leader-player"><LeaderAvatar leader={l} />{l.id ? <Link className="live-leader-name" href={l.you ? "/profile" : `/players/${l.id}`}>{l.you ? "You" : l.name}</Link> : <b>{l.you ? "You" : l.name}</b>}</span>
+                <span className="live-leader-player"><LeaderAvatar leader={l} />{l.id ? <Link className="live-leader-name" href={l.you ? "/profile" : `/players/${l.id}`}>{l.you ? "You" : l.name}</Link> : <b>{l.you ? "You" : l.name}</b>}<ProBadge id={l.id} /></span>
                 <span>{l.place ? (l.winner ? "Winner" : "Finished") : `${l.unique_pieces} / ${c.total}`}</span>
               </li>
             ))}

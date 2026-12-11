@@ -7,7 +7,9 @@ import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/collection-art";
 import { WalletConnectOptions } from "@/components/wallet-page";
-import { joinPro, pro, proStageLabel, sendToUsername, usdc, type ProSeats, type ProStage, type ProState } from "@/lib/ryvo-pro";
+import { useSolanaBalances } from "@/components/solana-provider";
+import { refreshLook } from "@/lib/ryvy";
+import { activatePro, joinPro, pro, proStageLabel, sendToUsername, usdc, type ProSeats, type ProStage, type ProState } from "@/lib/ryvo-pro";
 import { ryvoWallet } from "@/lib/ryvo-wallet";
 import { shortAddress } from "@/lib/solana-config";
 
@@ -19,7 +21,7 @@ const daysLeft = (iso: string) => Math.max(0, Math.ceil((Date.parse(iso) - Date.
 
 const PERKS: [string, string][] = [
   ["Claim your RYVO username", "Send and receive USDC with other Ryvo members by username — no long wallet addresses."],
-  ["3 months of PRO", "Pay for one month and get two more months free."],
+  ["3 months of PRO", "Pay for one month and get two more months free + PRO badge."],
   ["20,000 RYVO Credit every month", "60,000 r/ over your 3 months, ready to play with."],
   ["100 RYVO tokens", "Deposited to your wallet the moment you join."],
   ["Share of 5% of Ryvo’s revenue", "Split equally between PRO members each month, for your 3 months."],
@@ -49,66 +51,114 @@ export function ProCard({ seats, children, compact = false }: { seats: ProSeats 
   );
 }
 
-function JoinForm({ state, seats, onJoined }: { state: ProState; seats: ProSeats | null; onJoined: () => void }) {
+const usernameOf = (user: User) => String(user.user_metadata.username ?? "").toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 20);
+
+/** Activate: pick the balance the $10 comes from. Your Ryvo username becomes your RYVO username. */
+export function ActivatePanel({ user, state, onPaid }: { user: User; state: ProState; onPaid: (handle: string) => void }) {
   const { publicKey, signTransaction, sendTransaction, connected } = useWallet();
-  const [handle, setHandle] = useState("");
+  const { balances, loading: phantomLoading } = useSolanaBalances();
+  const [open, setOpen] = useState(false);
+  const [ryvo, setRyvo] = useState<number | null>(null);
+  const [source, setSource] = useState<"ryvo" | "wallet" | null>(null);
+  const [handle, setHandle] = useState(() => usernameOf(user));
   const [free, setFree] = useState<boolean | null>(null);
   const [stage, setStage] = useState<ProStage | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [refund, setRefund] = useState(false);
-  const [source, setSource] = useState<"ryvo" | "wallet">("ryvo");
-  const [busy, setBusy] = useState(false);
-  const valid = HANDLE.test(handle);
+  const price = state.priceMicro, valid = HANDLE.test(handle);
+  const ryvoOk = ryvo !== null && ryvo >= price, phantomOk = !!balances && balances.usdcMicro >= price;
 
   useEffect(() => {
-    if (!valid) return;
+    if (!open) return;
     let active = true;
-    const t = setTimeout(() => { pro<{ free: boolean }>("available", { handle }).then((r) => { if (active) setFree(r.free); }).catch(() => {}); }, 350);
+    ryvoWallet<{ availableMicro: number }>("state").then((w) => { if (active) setRyvo(Number(w.availableMicro ?? 0)); }).catch(() => { if (active) setRyvo(0); });
+    return () => { active = false; };
+  }, [open]);
+  useEffect(() => {
+    if (!open || !valid) return;
+    let active = true;
+    const t = setTimeout(() => { pro<{ free: boolean }>("available", { handle }).then((r) => { if (active) setFree(r.free); }).catch(() => {}); }, 300);
     return () => { active = false; clearTimeout(t); };
-  }, [handle, valid]);
+  }, [open, handle, valid]);
 
-  async function join() {
-    if (!publicKey) return;
-    setError("");
-    try {
-      const r = await joinPro(handle, state.priceMicro, { publicKey, signTransaction, sendTransaction }, setStage);
-      if (r.status === "paid") onJoined(); else if (r.status === "refund_due") setRefund(true);
-    } catch (e) { setError(e instanceof Error ? e.message : "Joining failed. No USDC was taken."); }
-    finally { setStage(null); }
-  }
-
-  async function joinFromRyvo() {
-    if (!publicKey) return;
+  async function pay() {
+    if (!source || !valid || free !== true) return;
     setBusy(true); setError("");
     try {
-      const r = await ryvoWallet<{ status: string }>("pay-pro", { handle, wallet: publicKey.toBase58() });
-      if (r.status === "paid") onJoined(); else if (r.status === "refund_due") setRefund(true);
-    } catch (e) { setError(e instanceof Error ? e.message : "Joining failed. Nothing was taken."); }
-    finally { setBusy(false); }
+      let r: { status: string; handle?: string | null };
+      if (source === "ryvo") r = await activatePro({ handle, expectedMicro: price, wallet: publicKey?.toBase58() });
+      else {
+        if (!publicKey) throw Error("Connect Phantom first.");
+        r = await joinPro(handle, price, { publicKey, signTransaction, sendTransaction }, setStage);
+      }
+      if (r.status === "paid") onPaid(r.handle ?? handle); else if (r.status === "refund_due") setRefund(true);
+    } catch (e) { setError(e instanceof Error ? e.message : "Activation failed. Nothing was taken."); }
+    finally { setBusy(false); setStage(null); }
   }
 
   if (refund) return <p className="pro-note" role="status">The last seat was taken just before your payment landed. {source === "ryvo" ? "Your $10 went straight back to your RYVO Wallet." : "Your $10 is recorded for a refund to your wallet."}</p>;
   if (state.left < 1) return <p className="pro-note">All {state.seats.toLocaleString()} seats are taken.</p>;
+  if (!open) return <button className="primary pro-cta pro-activate" onClick={() => setOpen(true)}>Activate RYVO PRO<Icon name="arrow" /></button>;
+
+  const dollars = (m: number) => `${usdc(m)} USDC`;
   return (
-    <div className="pro-join">
-      <label className="lc-field">Claim your RYVO username
-        <span className="pro-handle"><i>@</i><input value={handle} maxLength={20} autoCapitalize="none" autoComplete="off" spellCheck={false} placeholder="yourname"
-          onChange={(e) => { setFree(null); setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, "")); }} aria-invalid={handle !== "" && (!valid || free === false)} /></span>
-        <small>{!handle ? "3 to 20 letters, numbers, dots or underscores." : !valid ? "Use at least 3 letters, numbers, dots or underscores." : free === false ? "That username is taken." : free ? `@${handle} is yours to claim.` : "Checking…"}</small>
-      </label>
-      <SourceTabs value={source} onChange={(v) => { setError(""); setSource(v); }} />
-      {connected && publicKey ? (
-        <>
-          <p className="jc-wallet"><span className="lc-dot" aria-hidden="true" />{source === "ryvo" ? `Paying from your RYVO Wallet. Members can also send USDC to ${shortAddress(publicKey.toBase58())}.` : `Paying from ${shortAddress(publicKey.toBase58())}. You’ll receive USDC at this wallet too.`}</p>
-          <button className="primary pro-cta" disabled={!!stage || busy || !valid || free !== true} onClick={() => void (source === "ryvo" ? joinFromRyvo() : join())}>
-            {stage ? proStageLabel(stage) : busy ? "Paying…" : `Pay $${(state.priceMicro / 1e6).toFixed(0)} & join RYVO PRO`}
+    <div className="pro-activate-panel">
+      <div className="pro-pay-head"><b>Pay ${(price / 1e6).toFixed(0)} from</b><button type="button" className="pro-later" onClick={() => { setOpen(false); setSource(null); setError(""); }}>Cancel</button></div>
+      <div className="pro-sources" role="radiogroup" aria-label="Pay from">
+        <div className="pro-source-row">
+          <button type="button" role="radio" aria-checked={source === "ryvo"} disabled={!ryvoOk} className={`pro-source${source === "ryvo" ? " is-on" : ""}`} onClick={() => setSource("ryvo")}>
+            <span className="pro-source-icon"><Icon name="wallet" size={22} /></span>
+            <span className="pro-source-copy"><b>RYVO Wallet</b><small>{ryvo === null ? "Checking balance…" : ryvoOk ? `${dollars(ryvo)} · instant, no fee` : `${dollars(ryvo)} · not enough`}</small></span>
           </button>
-        </>
-      ) : (
-        <div className="jc-connect"><p>{source === "ryvo" ? "Connect Phantom so members can also send USDC straight to your wallet." : "Connect the Phantom wallet you’ll pay from."}</p><WalletConnectOptions /></div>
-      )}
+          {ryvo !== null && !ryvoOk && <Link className="pro-source-add" href="/wallet">Add USDC</Link>}
+        </div>
+        {connected && publicKey ? (
+          <button type="button" role="radio" aria-checked={source === "wallet"} disabled={!phantomOk} className={`pro-source${source === "wallet" ? " is-on" : ""}`} onClick={() => setSource("wallet")}>
+            <span className="pro-source-icon is-phantom"><Icon name="key" size={22} /></span>
+            <span className="pro-source-copy"><b>Phantom · {shortAddress(publicKey.toBase58())}</b><small>{!balances ? (phantomLoading ? "Checking balance…" : "Balance unavailable") : phantomOk ? `${dollars(balances.usdcMicro)} · small SOL network fee` : `${dollars(balances.usdcMicro)} · not enough`}</small></span>
+          </button>
+        ) : (
+          <div className="pro-source is-connect"><span className="pro-source-icon is-phantom"><Icon name="key" size={22} /></span><span className="pro-source-copy"><b>Phantom</b><small>Connect to pay from your Solana wallet</small></span><WalletConnectOptions /></div>
+        )}
+      </div>
+      <div className="pro-handle-line">
+        {free === false || !valid ? (
+          <label className="lc-field">{valid ? `@${handle} is taken. Choose your RYVO username` : "Choose your RYVO username"}
+            <span className="pro-handle"><i>@</i><input value={handle} maxLength={20} autoCapitalize="none" autoComplete="off" spellCheck={false} placeholder="yourname"
+              onChange={(e) => { setFree(null); setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, "")); }} /></span>
+            <small>3 to 20 letters, numbers, dots or underscores.</small>
+          </label>
+        ) : <p className="pro-note"><Icon name="check" size={14} /><span>Your username becomes <b>@{handle}</b>, your RYVO username for sending and receiving USDC.</span></p>}
+      </div>
+      <button className="primary pro-cta" disabled={!source || busy || !valid || free !== true} onClick={() => void pay()}>
+        {stage ? proStageLabel(stage) : busy ? "Activating…" : source === "wallet" ? `Approve $${(price / 1e6).toFixed(0)} in Phantom` : source === "ryvo" ? `Pay $${(price / 1e6).toFixed(0)} from RYVO Wallet` : "Choose where to pay from"}
+      </button>
       {error && <p className="lc-error" role="alert">{error}</p>}
-      <p className="jc-fine">{source === "ryvo" ? "Paid from your RYVO Wallet: instant, no network fee." : "Paid in USDC on Solana to Ryvo. A small SOL network fee applies."} {seats ? `${seats.left.toLocaleString()} seats left.` : ""}</p>
+    </div>
+  );
+}
+
+/** Plays once after payment: the username turns into a RYVO username and the PRO badge lands. */
+export function ProWelcome({ handle, onDone }: { handle: string; onDone: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onDone(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onDone]);
+  return (
+    <div className="pro-welcome" role="dialog" aria-modal="true" aria-labelledby="pro-welcome-title">
+      <div className="pro-welcome-card">
+        <div className="pro-welcome-burst" aria-hidden>{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ "--i": i } as React.CSSProperties} />)}</div>
+        <p className="pro-welcome-eyebrow">Welcome to RYVO PRO</p>
+        <h2 id="pro-welcome-title" className="pro-welcome-name" aria-label={`@${handle}`}>
+          <span className="pro-welcome-at" aria-hidden>@</span>
+          {handle.split("").map((ch, i) => <span key={i} className="pro-welcome-char" style={{ "--i": i } as React.CSSProperties} aria-hidden>{ch}</span>)}
+        </h2>
+        <p className="pro-welcome-tag"><span className="ryvo-pro-badge">PRO</span><span>is your RYVO username</span></p>
+        <p className="pro-welcome-copy">Members can send USDC straight to your RYVO Wallet with <b>@{handle}</b> — no wallet address needed. Your PRO badge now shows on your profile and the leaderboard.</p>
+        <button className="primary pro-cta" onClick={onDone} autoFocus>Start using PRO<Icon name="arrow" /></button>
+      </div>
     </div>
   );
 }
@@ -232,7 +282,7 @@ function MemberPanel({ state, onChanged }: { state: ProState; onChanged: () => v
           <div><dt>Monthly credit</dt><dd>{m.creditMonths} of 3 received</dd></div>
           <div><dt>Revenue share</dt><dd>{usdc(m.revenueMicro)} USDC earned</dd></div>
           <div><dt>Joining tokens</dt><dd>100 RYVO</dd></div>
-          <div><dt>You receive at</dt><dd>{shortAddress(m.wallet)}</dd></div>
+          <div><dt>You receive at</dt><dd>{m.wallet === "ryvo" ? "Your RYVO Wallet" : shortAddress(m.wallet)}</dd></div>
         </dl>
         {m.handle && (
           <button className="pill-link" onClick={() => { void navigator.clipboard?.writeText(`@${m.handle}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }); }}>
@@ -264,6 +314,7 @@ export function ProPage({ user }: { user: User | null }) {
   const [state, setState] = useState<ProState | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const [welcome, setWelcome] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     pro<ProSeats>("seats").then((s) => { if (active) setSeats(s); }).catch((e: Error) => { if (active) setError(e.message); });
@@ -276,12 +327,13 @@ export function ProPage({ user }: { user: User | null }) {
     <div className="pro-page">
       <div className="page-heading"><div><p className="eyebrow">EARLY ACCESS</p><h1>RYVO PRO<span>.</span></h1><p className="subheading">Be one of the first 1,000. Your username, monthly credit, tokens and a share of Ryvo’s revenue.</p></div></div>
       {error && <p className="lc-error" role="alert">{error}</p>}
-      {state?.member ? <MemberPanel state={state} onChanged={refresh} /> : (
+      {state?.member && !welcome ? <MemberPanel state={state} onChanged={refresh} /> : (
         <ProCard seats={seats}>
-          {!user ? <Link className="primary pro-cta" href="/signin?next=/pro">Sign in to join</Link>
-            : state ? <JoinForm state={state} seats={seats} onJoined={refresh} /> : <p className="pro-note">Loading…</p>}
+          {!user ? <Link className="primary pro-cta pro-activate" href="/signin?next=/pro">Sign in to activate</Link>
+            : state ? <ActivatePanel user={user} state={state} onPaid={(h) => { setWelcome(h); refreshLook(user.id); }} /> : <p className="pro-note">Loading…</p>}
         </ProCard>
       )}
+      {welcome && <ProWelcome handle={welcome} onDone={() => { setWelcome(null); refresh(); }} />}
     </div>
   );
 }

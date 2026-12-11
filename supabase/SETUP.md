@@ -161,3 +161,15 @@ Run `supabase/migrations/202612110041_merchant_one_balance.sql` after migration 
 - **Reputation.** Offers show the merchant's completed trades, completion rate over 90 days, and average minutes to do their part.
 
 The final query lists each approved merchant's RYVO Wallet balance, held amount and USDC offers.
+
+## Activate PRO from the RYVO Wallet; RYVY avatars
+
+Run `supabase/migrations/202612110042_pro_activate_ryvy_avatars.sql` after migration 41 in the SQL Editor.
+
+- **Activate.** The PRO card ends at the price with an **Activate RYVO PRO** button. Players then choose where the $10 comes from. Each option shows its balance, and an option without enough USDC can't be picked.
+  - **RYVO Wallet:** instant and free. No Phantom connection is needed.
+  - **Phantom:** the player approves the $10 USDC payment in Phantom, as before.
+- **Username.** The player's Ryvo username becomes their RYVO username automatically. They only type one if it's taken. Members without a Phantom address receive username transfers in their RYVO Wallet.
+- **RYVY avatars.** On **Edit profile**, players can use the RYVO mascot as their profile picture. Avatars 1–3 are free. Avatars 4–10, custom colours (background, hair, skin, tee, coin lenses) and frame shapes are for PRO members. The avatar shows in the header, on the profile, on leaderboards and in player lists, alongside a PRO badge for members. When PRO ends, a PRO avatar falls back to RYVY #1. Uploading a new photo switches back to the photo.
+
+The final query counts active PRO members and RYVY avatars chosen.

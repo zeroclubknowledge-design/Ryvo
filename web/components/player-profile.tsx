@@ -9,13 +9,15 @@ import { profileBannerAt, profileBanners, ownedAvatarPath, ownedBannerPath, PROF
 import { useProfilePhoto } from "@/lib/use-profile-photo";
 import { PlayerProfileProgress } from "@/components/player-profile-progress";
 import type { PlayerLevel } from "@/lib/levels";
+import { PlayerFace, ProBadge, useHasRyvy } from "@/components/player-face";
 
 export function PlayerAvatar({user,className=""}:{user:User|null;className?:string}){
  const path=user?.user_metadata.avatar_path;
  const src=user&&ownedAvatarPath(user.id,path)?supabase().storage.from(PROFILE_PHOTO_BUCKET).getPublicUrl(path).data.publicUrl:null;
  const [failed,setFailed]=useState<string|null>(null);
  const initials=(user?.user_metadata.name??"Player").split(/\s+/).filter(Boolean).map((s:string)=>s[0]).slice(0,2).join("");
- return <span className={`player-avatar ${className}`}>{src&&failed!==src?<Image unoptimized src={src} width={112} height={112} alt="" onError={()=>setFailed(src)}/>:user?initials:<Icon name="profile" size={26}/>}</span>;
+ const ryvy=useHasRyvy(user?.id);
+ return <span className={["player-avatar",ryvy&&"has-ryvy",className].filter(Boolean).join(" ")}><PlayerFace id={user?.id} size={112}>{src&&failed!==src?<Image unoptimized src={src} width={112} height={112} alt="" onError={()=>setFailed(src)}/>:user?initials:<Icon name="profile" size={26}/>}</PlayerFace></span>;
 }
 export function SharedPlayerBanner(){
  const [banner,setBanner]=useState(profileBanners[0]);
@@ -74,7 +76,7 @@ export function PlayerProfile({user,loading,boards,completed,level,progress,toke
           <div className="player-identity-placeholder" role="status"><span /><span /><p>Loading your player profile…</p></div>
         ) : user ? (
           <>
-            <h1 className="pp-name">{user.user_metadata.name || "Player"}</h1>
+            <h1 className="pp-name">{user.user_metadata.name || "Player"}<ProBadge id={user.id} /></h1>
             <div className="pp-handle-row">
               <span className="pp-handle">@{user.user_metadata.username || "player"}</span>
               <span className="pp-level"><Icon name="spark" size={13} />Level {level.level} · {level.name}</span>

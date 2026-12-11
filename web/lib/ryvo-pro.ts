@@ -76,3 +76,10 @@ export async function sendToUsername(input: { handle: string; amountMicro: numbe
 export const proStageLabel = (s: ProStage | null) =>
   s === "preparing" ? "Preparing…" : s === "signing" ? "Approve in your wallet…" : s === "confirming" ? "Confirming on Solana…" : "";
 export const usdc = (micro: number) => (micro / 1e6).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Pays for PRO from the RYVO Wallet (no Phantom needed). */
+export async function activatePro(input: { handle: string; expectedMicro: number; wallet?: string }) {
+  const { data, error } = await supabase().rpc("ryvo_pro_activate", { payload: { handle: input.handle, expectedMicro: String(input.expectedMicro), wallet: input.wallet ?? "" } });
+  if (error) throw Error(error.code === "PGRST202" ? "RYVO PRO activation needs the latest Ryvo database update." : error.message);
+  return data as { status: string; seat?: number; handle?: string | null };
+}
