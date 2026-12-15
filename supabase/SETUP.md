@@ -188,3 +188,13 @@ Every board a winner completes earns RYVO tokens. The amount depends on when the
 | 10,001 and up | 1 |
 
 Rewards stop once 8,000,000 RYVO have been distributed in total, which is the point where the RYVO token launches on Solana. The total is tracked in `token_program`. Winners get a notification, and the board's "Board complete" note shows the tokens they earned. Winners who completed boards before this migration are credited when it runs, in the order they finished. The final query lists each winner's number, rate and tokens earned.
+
+## Scarce pieces and up to three artworks
+
+Run `supabase/migrations/202612150044_scarce_supply_multi_artwork.sql` after migration 43 in the SQL Editor.
+
+- **Scarce supply.** Each piece now has copies for half the players, rounded up (100 players → 50 copies of each piece), so not every player can finish. Pieces in a game = pieces per artwork × artworks × half the players. This applies to every competition that hasn't had its first draw yet; rounds already drawing keep the copies they have. The launch fee's "pieces in play" follows the new supply.
+- **1 to 3 artworks.** Creators upload one, two or three artworks. Each is split into the same number of pieces (10–50). `definition.total` is every piece in play, `definition.artPieces` the pieces in one artwork, and `definition.extraArtworks` the storage paths of artworks 2 and 3.
+- **Winning.** The first players to complete any one of the artworks take the winner slots, in order. `ryvo_board_finishers.artwork` records which artwork (0-based). The leaderboard ranks players by their closest artwork.
+
+Existing competitions are stamped as one artwork. The final query lists competitions that haven't drawn yet with their new copies per piece.

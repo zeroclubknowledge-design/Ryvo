@@ -8,6 +8,7 @@ import { exchange, type Book } from "@/components/piece-exchange";
 import { RyvoSelect } from "@/components/ryvo-select";
 import { SectionTabs } from "@/components/section-tabs";
 import { fragmentLayout, type Competition } from "@/lib/demo";
+import { pieceLabel, piecePlace } from "@/lib/artworks";
 
 /* The competition marketplace: one live view of every listing, every spare you
    can sell, and the price and bid book for each piece. Every trade runs in the
@@ -20,7 +21,7 @@ type MarketState = { live: boolean; credits: number; listings: Listing[]; offers
 type Bid = Book["bids"][number];
 type Quote = { piece: number; market: number | null; floor: number | null; asks: number; bestBid: number | null; bids: number; last: number | null };
 
-const tag = (i: number) => `#${String(i + 1).padStart(2, "0")}`;
+const tag = (i: number, c?: Competition) => (c ? pieceLabel(c, i, true) : `#${String(i + 1).padStart(2, "0")}`);
 const cr = (n: number | null | undefined) => (n == null ? "—" : `${Math.round(Number(n)).toLocaleString()} r/`);
 const priceText = (n: number) => (n > 0 ? cr(n) : "Free");
 const ago = (iso: string) => {
@@ -37,11 +38,12 @@ const versus = (price: number, ref: number | null) => (ref && ref > 0 ? Math.rou
 
 /** The crop of the artwork that a piece shows on the board. */
 export function PieceThumb({ competition: c, piece, className = "" }: { competition?: Competition; piece: number; className?: string }) {
-  if (!c) return <span className={`mk-thumb is-plain ${className}`}><b>{tag(piece)}</b></span>;
-  const f = fragmentLayout(c.total)[piece];
+  if (!c) return <span className={`mk-thumb is-plain ${className}`}><b>{tag(piece, c)}</b></span>;
+  const { theme, slot, per } = piecePlace(c, piece);
+  const f = fragmentLayout(per)[slot];
   return (
     <span className={`mk-thumb ${className}`} aria-hidden="true">
-      {f && <span className="mk-thumb-crop" style={{ width: `${100 / f.width}%`, height: `${100 / f.height}%`, left: `${(-f.x / f.width) * 100}%`, top: `${(-f.y / f.height) * 100}%` }}><Artwork theme={c.theme} /></span>}
+      {f && <span className="mk-thumb-crop" style={{ width: `${100 / f.width}%`, height: `${100 / f.height}%`, left: `${(-f.x / f.width) * 100}%`, top: `${(-f.y / f.height) * 100}%` }}><Artwork theme={theme} /></span>}
     </span>
   );
 }
@@ -174,14 +176,14 @@ function BuyPanel({ c, state, quotes, counts, busy, act, live, openPiece }: Ctx)
             {state.offersIn.map((o) => (
               <li key={o.id} className="mk-row">
                 <PieceThumb competition={c} piece={o.piece} />
-                <div className="mk-row-copy"><b>{tag(o.piece)} from @{o.from}</b><span>{counts[o.piece] ? `You have ${counts[o.piece]}` : "You’re missing this piece"}{o.note ? ` · “${o.note}”` : ""} · {daysLeft(o.expiresAt)}d left</span></div>
+                <div className="mk-row-copy"><b>{tag(o.piece, c)} from @{o.from}</b><span>{counts[o.piece] ? `You have ${counts[o.piece]}` : "You’re missing this piece"}{o.note ? ` · “${o.note}”` : ""} · {daysLeft(o.expiresAt)}d left</span></div>
                 <strong className="mk-row-price">{priceText(o.price)}</strong>
                 <div className="mk-row-actions">
                   {confirm === o.id ? <>
                     <button className="mk-btn is-ghost" disabled={!!busy} onClick={() => setConfirm(null)}>Back</button>
-                    <button className="mk-btn is-primary" disabled={!!busy || !live || state.credits < o.price} onClick={() => void act(o.id, () => market("accept-offer", { offerId: o.id, expectedPrice: o.price }), `${tag(o.piece)} from @${o.from} is on your board.`).then(() => setConfirm(null))}>{busy === o.id ? "Accepting…" : o.price ? `Pay ${cr(o.price)}` : "Take it"}</button>
+                    <button className="mk-btn is-primary" disabled={!!busy || !live || state.credits < o.price} onClick={() => void act(o.id, () => market("accept-offer", { offerId: o.id, expectedPrice: o.price }), `${tag(o.piece, c)} from @${o.from} is on your board.`).then(() => setConfirm(null))}>{busy === o.id ? "Accepting…" : o.price ? `Pay ${cr(o.price)}` : "Take it"}</button>
                   </> : <>
-                    <button className="mk-btn is-ghost" disabled={!!busy || !live} onClick={() => void act(o.id, () => market("decline-offer", { offerId: o.id }), `You declined @${o.from}’s ${tag(o.piece)}.`)}>Decline</button>
+                    <button className="mk-btn is-ghost" disabled={!!busy || !live} onClick={() => void act(o.id, () => market("decline-offer", { offerId: o.id }), `You declined @${o.from}’s ${tag(o.piece, c)}.`)}>Decline</button>
                     <button className="mk-btn is-primary" disabled={!!busy || !live} onClick={() => setConfirm(o.id)}>Accept</button>
                   </>}
                 </div>
@@ -209,20 +211,20 @@ function BuyPanel({ c, state, quotes, counts, busy, act, live, openPiece }: Ctx)
             const short = state.credits < l.price;
             return (
               <li key={l.id} className={`mk-card${l.mine ? " is-mine" : ""}`}>
-                <button type="button" className="mk-card-art" onClick={() => openPiece(l.piece)} aria-label={`See prices and bids for piece ${tag(l.piece)}`}>
+                <button type="button" className="mk-card-art" onClick={() => openPiece(l.piece)} aria-label={`See prices and bids for piece ${tag(l.piece, c)}`}>
                   <PieceThumb competition={c} piece={l.piece} className="is-large" />
-                  <span className="mk-card-tag">{tag(l.piece)}</span>
+                  <span className="mk-card-tag">{tag(l.piece, c)}</span>
                   <span className={`mk-badge ${l.mine ? "is-mine" : have ? "is-have" : "is-missing"}`}>{l.mine ? "Your listing" : have ? `You have ${have}` : "Missing"}</span>
                 </button>
                 <div className="mk-card-body">
                   <div className="mk-card-price"><strong>{cr(l.price)}</strong>{diff !== null && <span className={diff > 0 ? "is-up" : diff < 0 ? "is-down" : ""}>{diff === 0 ? "at market" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)}% vs market`}</span>}</div>
                   <p className="mk-card-meta"><span>{l.mine ? "Listed by you" : `@${l.seller}`}</span><span>{ago(l.listedAt)}</span></p>
                   {l.mine ? (
-                    <button className="mk-btn is-ghost is-block" disabled={!!busy || !live} onClick={() => void act(l.id, () => market("cancel", { listingId: l.id }), `${tag(l.piece)} is no longer listed.`)}>{busy === l.id ? "Cancelling…" : "Cancel listing"}</button>
+                    <button className="mk-btn is-ghost is-block" disabled={!!busy || !live} onClick={() => void act(l.id, () => market("cancel", { listingId: l.id }), `${tag(l.piece, c)} is no longer listed.`)}>{busy === l.id ? "Cancelling…" : "Cancel listing"}</button>
                   ) : confirm === l.id ? (
                     <div className="mk-confirm">
                       <button className="mk-btn is-ghost" disabled={!!busy} onClick={() => setConfirm(null)}>Back</button>
-                      <button className="mk-btn is-primary" disabled={!!busy} onClick={() => void act(l.id, () => market("buy", { listingId: l.id, expectedPrice: l.price }), `You bought ${tag(l.piece)} from @${l.seller}. It’s on your board.`).then(() => setConfirm(null))}>{busy === l.id ? "Buying…" : `Pay ${cr(l.price)}`}</button>
+                      <button className="mk-btn is-primary" disabled={!!busy} onClick={() => void act(l.id, () => market("buy", { listingId: l.id, expectedPrice: l.price }), `You bought ${tag(l.piece, c)} from @${l.seller}. It’s on your board.`).then(() => setConfirm(null))}>{busy === l.id ? "Buying…" : `Pay ${cr(l.price)}`}</button>
                     </div>
                   ) : (
                     <button className="mk-btn is-primary is-block" disabled={!!busy || !live || short} onClick={() => setConfirm(l.id)}>{short ? `Need ${cr(l.price)}` : "Buy now"}</button>
@@ -262,8 +264,8 @@ function SellPanel({ c, state, book, quotes, busy, act, live, openPiece }: Ctx) 
   async function submit() {
     if (!draft || !ok) return;
     const done = draft.mode === "list"
-      ? await act("draft", () => market("list", { competitionId: c.id, piece: draft.piece, price }), `${tag(draft.piece)} is listed for ${cr(price)}. Every player here can buy it now.`)
-      : await act("draft", () => market("offer", { competitionId: c.id, piece: draft.piece, to, price, note: draft.note.trim() }), `${tag(draft.piece)} sent to @${to}${price ? ` for ${cr(price)}` : " as a gift"}. They have 7 days to accept.`);
+      ? await act("draft", () => market("list", { competitionId: c.id, piece: draft.piece, price }), `${tag(draft.piece, c)} is listed for ${cr(price)}. Every player here can buy it now.`)
+      : await act("draft", () => market("offer", { competitionId: c.id, piece: draft.piece, to, price, note: draft.note.trim() }), `${tag(draft.piece, c)} sent to @${to}${price ? ` for ${cr(price)}` : " as a gift"}. They have 7 days to accept.`);
     if (done) setDraft(null);
   }
 
@@ -281,9 +283,9 @@ function SellPanel({ c, state, book, quotes, busy, act, live, openPiece }: Ctx) 
               const top = bidsFor(s.piece)[0];
               return (
                 <li key={s.piece} className={`mk-spare${draft?.piece === s.piece ? " is-on" : ""}`}>
-                  <button type="button" className="mk-spare-art" onClick={() => openPiece(s.piece)} aria-label={`See prices and bids for piece ${tag(s.piece)}`}>
+                  <button type="button" className="mk-spare-art" onClick={() => openPiece(s.piece)} aria-label={`See prices and bids for piece ${tag(s.piece, c)}`}>
                     <PieceThumb competition={c} piece={s.piece} className="is-large" />
-                    <span className="mk-card-tag">{tag(s.piece)}</span>
+                    <span className="mk-card-tag">{tag(s.piece, c)}</span>
                     <span className="mk-badge is-count">×{s.count} spare</span>
                   </button>
                   <dl className="mk-spare-stats">
@@ -292,7 +294,7 @@ function SellPanel({ c, state, book, quotes, busy, act, live, openPiece }: Ctx) 
                     <div><dt>Best bid</dt><dd className={top ? "is-bid" : ""}>{cr(top?.price)}</dd></div>
                   </dl>
                   <div className="mk-spare-actions">
-                    {top && <button className="mk-btn is-bid is-block" disabled={!!busy || !live} onClick={() => void act(top.id, () => exchange("accept-bid", { competitionId: c.id, bidId: top.id, expectedPrice: top.price }), `Sold ${tag(s.piece)} to @${top.buyer} for ${cr(top.price)}.`)}>{busy === top.id ? "Selling…" : `Sell now · ${cr(top.price)}`}</button>}
+                    {top && <button className="mk-btn is-bid is-block" disabled={!!busy || !live} onClick={() => void act(top.id, () => exchange("accept-bid", { competitionId: c.id, bidId: top.id, expectedPrice: top.price }), `Sold ${tag(s.piece, c)} to @${top.buyer} for ${cr(top.price)}.`)}>{busy === top.id ? "Selling…" : `Sell now · ${cr(top.price)}`}</button>}
                     <div className="mk-split">
                       <button className="mk-btn is-primary" disabled={!live} onClick={() => start(s.piece, "list")}>List</button>
                       <button className="mk-btn is-ghost" disabled={!live} onClick={() => start(s.piece, "send")}>Send</button>
@@ -309,7 +311,7 @@ function SellPanel({ c, state, book, quotes, busy, act, live, openPiece }: Ctx) 
         <section className="mk-ticket" aria-labelledby="mk-ticket-title">
           <header>
             <PieceThumb competition={c} piece={draft.piece} />
-            <div><p className="mk-eyebrow">{draft.mode === "list" ? "New listing" : "Send to a player"}</p><h3 id="mk-ticket-title">Piece {tag(draft.piece)}</h3></div>
+            <div><p className="mk-eyebrow">{draft.mode === "list" ? "New listing" : "Send to a player"}</p><h3 id="mk-ticket-title">Piece {tag(draft.piece, c)}</h3></div>
             <div className="mk-segment is-small" role="group" aria-label="How to trade it">
               {([["list", "Sell here"], ["send", "Send"]] as const).map(([mode, text]) => (
                 <button key={mode} type="button" aria-pressed={draft.mode === mode} className={draft.mode === mode ? "is-on" : ""} onClick={() => setDraft({ ...draft, mode, review: false, price: mode === "list" && Number(draft.price) < 100 ? String(Math.max(100, Math.round(q?.market ?? 500))) : draft.price })}>{text}</button>
@@ -342,7 +344,7 @@ function SellPanel({ c, state, book, quotes, busy, act, live, openPiece }: Ctx) 
           {draft.mode === "send" && <label className="mk-field">Note · optional<span className="mk-input"><input type="text" maxLength={120} placeholder="For your board" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></span></label>}
           {draft.review ? (
             <div className="mk-review" role="alertdialog" aria-labelledby="mk-review-title">
-              <b id="mk-review-title">{draft.mode === "list" ? `List ${tag(draft.piece)} for ${cr(price)}?` : `Send ${tag(draft.piece)} to @${to}${price ? ` for ${cr(price)}` : " for free"}?`}</b>
+              <b id="mk-review-title">{draft.mode === "list" ? `List ${tag(draft.piece, c)} for ${cr(price)}?` : `Send ${tag(draft.piece, c)} to @${to}${price ? ` for ${cr(price)}` : " for free"}?`}</b>
               <span>The piece stays on your board until {draft.mode === "list" ? "someone buys it" : "they accept"}. You can cancel before then.</span>
               <div className="mk-split">
                 <button className="mk-btn is-ghost" disabled={!!busy} onClick={() => setDraft({ ...draft, review: false })}>Back</button>
@@ -367,16 +369,16 @@ function SellPanel({ c, state, book, quotes, busy, act, live, openPiece }: Ctx) 
               return (
                 <li key={l.id} className="mk-row">
                   <PieceThumb competition={c} piece={l.piece} />
-                  <div className="mk-row-copy"><b>{tag(l.piece)} · for sale</b><span>Listed {ago(l.listedAt)}{d !== null ? ` · ${d === 0 ? "at market" : `${Math.abs(d)}% ${d > 0 ? "above" : "below"} market`}` : ""}</span></div>
+                  <div className="mk-row-copy"><b>{tag(l.piece, c)} · for sale</b><span>Listed {ago(l.listedAt)}{d !== null ? ` · ${d === 0 ? "at market" : `${Math.abs(d)}% ${d > 0 ? "above" : "below"} market`}` : ""}</span></div>
                   <strong className="mk-row-price">{cr(l.price)}</strong>
-                  <div className="mk-row-actions"><button className="mk-btn is-ghost" disabled={!!busy || !live} onClick={() => void act(l.id, () => market("cancel", { listingId: l.id }), `${tag(l.piece)} is no longer listed.`)}>{busy === l.id ? "…" : "Cancel"}</button></div>
+                  <div className="mk-row-actions"><button className="mk-btn is-ghost" disabled={!!busy || !live} onClick={() => void act(l.id, () => market("cancel", { listingId: l.id }), `${tag(l.piece, c)} is no longer listed.`)}>{busy === l.id ? "…" : "Cancel"}</button></div>
                 </li>
               );
             })}
             {state.offersOut.map((o) => (
               <li key={o.id} className="mk-row">
                 <PieceThumb competition={c} piece={o.piece} />
-                <div className="mk-row-copy"><b>{tag(o.piece)} · sent to @{o.to}</b><span>{daysLeft(o.expiresAt)} days left to accept</span></div>
+                <div className="mk-row-copy"><b>{tag(o.piece, c)} · sent to @{o.to}</b><span>{daysLeft(o.expiresAt)} days left to accept</span></div>
                 <strong className="mk-row-price">{priceText(o.price)}</strong>
                 <div className="mk-row-actions"><button className="mk-btn is-ghost" disabled={!!busy || !live} onClick={() => void act(o.id, () => market("cancel-offer", { offerId: o.id }), `Offer to @${o.to} cancelled.`)}>{busy === o.id ? "…" : "Cancel"}</button></div>
               </li>
@@ -432,7 +434,7 @@ function BidsPanel({ c, state, book, quotes, counts, busy, act, live, focus, set
           <div className="mk-tr is-head" role="row"><span role="columnheader">Piece</span><span role="columnheader">Market</span><span role="columnheader">Floor</span><span role="columnheader">Best bid</span><span role="columnheader" className="is-wide">Depth</span></div>
           {rows.map((r) => (
             <button key={r.piece} type="button" role="row" className={`mk-tr${r.piece === focus ? " is-on" : ""}`} aria-selected={r.piece === focus} onClick={() => { setFocus(r.piece); setReview(null); }}>
-              <span role="cell" className="mk-td-piece"><PieceThumb competition={c} piece={r.piece} /><b>{tag(r.piece)}</b>{counts[r.piece] ? <small className="is-have">×{counts[r.piece]}</small> : <small>Missing</small>}</span>
+              <span role="cell" className="mk-td-piece"><PieceThumb competition={c} piece={r.piece} /><b>{tag(r.piece, c)}</b>{counts[r.piece] ? <small className="is-have">×{counts[r.piece]}</small> : <small>Missing</small>}</span>
               <span role="cell">{cr(r.market)}</span>
               <span role="cell">{cr(r.floor)}</span>
               <span role="cell" className={r.bestBid ? "is-bid" : ""}>{cr(r.bestBid)}</span>
@@ -447,7 +449,7 @@ function BidsPanel({ c, state, book, quotes, counts, busy, act, live, focus, set
           <PieceThumb competition={c} piece={focus} className="is-hero" />
           <div>
             <p className="mk-eyebrow">{c.title}</p>
-            <h3 id="mk-detail-title">Piece {tag(focus)}</h3>
+            <h3 id="mk-detail-title">Piece {tag(focus, c)}</h3>
             <p className="mk-muted">{counts[focus] ? `You hold ${counts[focus]} ${counts[focus] === 1 ? "copy" : "copies"}` : "Not on your board yet"}</p>
           </div>
         </header>
@@ -474,7 +476,7 @@ function BidsPanel({ c, state, book, quotes, counts, busy, act, live, focus, set
             <span className="mk-input is-price"><input type="text" inputMode="numeric" value={price} onChange={(e) => { setPrice(e.target.value.replace(/\D/g, "").slice(0, 7)); setReview(null); }} placeholder={String(Math.max(100, Math.round(q?.bestBid ?? q?.market ?? 100)))} autoComplete="off" /><i aria-hidden="true">r/</i></span>
             <small>Your credit is held until a seller fills it, you cancel, or it expires (24h or round end). Available {cr(book?.credits ?? state.credits)}.</small>
           </label>
-          <button className="mk-btn is-primary is-block" disabled={!live || !valid || amount > (book?.credits ?? state.credits) || !!busy} onClick={() => setReview({ key: "bid", run: () => exchange("bid", { competitionId: c.id, piece: focus, price: amount, requestId: crypto.randomUUID() }), text: `Hold ${cr(amount)} to bid on ${tag(focus)}?`, message: "Bid placed. Your credit is held until a seller fills it, you cancel, or it expires." })}>{amount > (book?.credits ?? state.credits) ? "Not enough credit" : "Review bid"}</button>
+          <button className="mk-btn is-primary is-block" disabled={!live || !valid || amount > (book?.credits ?? state.credits) || !!busy} onClick={() => setReview({ key: "bid", run: () => exchange("bid", { competitionId: c.id, piece: focus, price: amount, requestId: crypto.randomUUID() }), text: `Hold ${cr(amount)} to bid on ${tag(focus, c)}?`, message: "Bid placed. Your credit is held until a seller fills it, you cancel, or it expires." })}>{amount > (book?.credits ?? state.credits) ? "Not enough credit" : "Review bid"}</button>
         </div>
 
         {bids.some((b) => !b.mine) && (
@@ -485,7 +487,7 @@ function BidsPanel({ c, state, book, quotes, counts, busy, act, live, focus, set
                 <li key={b.id} className="mk-row">
                   <div className="mk-row-copy"><b>@{b.buyer}</b><span>Expires in {timeLeft(b.expiresAt)}</span></div>
                   <strong className="mk-row-price is-bid">{cr(b.price)}</strong>
-                  <div className="mk-row-actions"><button className="mk-btn is-bid" disabled={!!busy || !live || !canFill} onClick={() => setReview({ key: b.id, run: () => exchange("accept-bid", { competitionId: c.id, bidId: b.id, expectedPrice: b.price }), text: `Sell one spare ${tag(focus)} for ${cr(b.price)}?`, message: "Piece sold. RYVO Credit added to your wallet." })}>{canFill ? "Sell" : "No spare"}</button></div>
+                  <div className="mk-row-actions"><button className="mk-btn is-bid" disabled={!!busy || !live || !canFill} onClick={() => setReview({ key: b.id, run: () => exchange("accept-bid", { competitionId: c.id, bidId: b.id, expectedPrice: b.price }), text: `Sell one spare ${tag(focus, c)} for ${cr(b.price)}?`, message: "Piece sold. RYVO Credit added to your wallet." })}>{canFill ? "Sell" : "No spare"}</button></div>
                 </li>
               ))}
             </ul>
@@ -504,7 +506,7 @@ function BidsPanel({ c, state, book, quotes, counts, busy, act, live, focus, set
 
         <div className="mk-subsection">
           <h4>Recent sales</h4>
-          {trades.length ? <ul className="mk-trades">{trades.map((t, i) => <li key={i}><b>{cr(t.price)}</b><time dateTime={t.at}>{ago(t.at)}</time></li>)}</ul> : <p className="mk-muted">No sales of {tag(focus)} yet.</p>}
+          {trades.length ? <ul className="mk-trades">{trades.map((t, i) => <li key={i}><b>{cr(t.price)}</b><time dateTime={t.at}>{ago(t.at)}</time></li>)}</ul> : <p className="mk-muted">No sales of {tag(focus, c)} yet.</p>}
         </div>
       </section>
 
@@ -515,7 +517,7 @@ function BidsPanel({ c, state, book, quotes, counts, busy, act, live, focus, set
             {myBids.map((b) => (
               <li key={b.id} className="mk-row">
                 <PieceThumb competition={c} piece={b.piece} />
-                <div className="mk-row-copy"><b>{tag(b.piece)}</b><span>Expires {new Date(b.expiresAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span></div>
+                <div className="mk-row-copy"><b>{tag(b.piece, c)}</b><span>Expires {new Date(b.expiresAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span></div>
                 <strong className="mk-row-price is-bid">{cr(b.price)}</strong>
                 <div className="mk-row-actions"><button className="mk-btn is-ghost" disabled={!!busy} onClick={() => void act(b.id, () => exchange("cancel-bid", { competitionId: c.id, bidId: b.id }), "Bid cancelled. Held credit returned.")}>{busy === b.id ? "…" : "Cancel"}</button></div>
               </li>

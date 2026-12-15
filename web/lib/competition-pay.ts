@@ -5,7 +5,11 @@ export type PayStage = "preparing" | "signing" | "confirming";
 export type PayResult = { status: string; competitionId: string; credits?: number; signature?: string };
 export type LaunchDraft = {
   title: string; description: string; artist: string; fee: number; capacity: number; winners: number;
-  creatorShare: 5 | 10; total: number; artworkPath: string; coverPath: string;
+  creatorShare: 5 | 10;
+  /** Pieces per artwork (10–50); the server multiplies by the number of artworks. */
+  total: number; artworkPath: string; coverPath: string;
+  /** 1 to 3 uploaded artworks; the first is artworkPath. */
+  artworkPaths?: string[];
   /** USDC prize pool (micro) sponsored by the creator, or the admin's reward. Required for a creator's free competition. */
   prizeMicro?: number;
   /** RYVO's free competitions: RYVO Credit each player gets on joining (1,000 by default). */

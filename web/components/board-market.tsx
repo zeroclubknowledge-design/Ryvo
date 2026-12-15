@@ -24,7 +24,8 @@ export async function market<T>(action: string, payload: Record<string, unknown>
   return data as T;
 }
 
-const label = (i: number) => `#${String(i + 1).padStart(2, "0")}`;
+const pieceTag = (i: number) => `#${String(i + 1).padStart(2, "0")}`;
+const label = pieceTag;
 const credit = (n: number) => `${Number(n).toLocaleString()} r/`;
 const priceText = (n: number) => (n > 0 ? credit(n) : "Free");
 const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
@@ -71,7 +72,8 @@ export function PieceInbox({ onChanged }: { onChanged?: () => void }) {
  * Tapping a duplicate (x2, x3…) on the board opens this sheet: list spare copies
  * for other players here to buy. The copy on the board always stays.
  */
-export function ListSpareSheet({ competitionId, piece, owned, drawPrice, onClose, onChanged }: { competitionId: string; piece: number; owned: number; drawPrice: number; onClose: () => void; onChanged: () => void }) {
+export function ListSpareSheet({ competitionId, piece, pieceName, owned, drawPrice, onClose, onChanged }: { competitionId: string; piece: number; pieceName?: string; owned: number; drawPrice: number; onClose: () => void; onChanged: () => void }) {
+  const label = (i: number) => (i === piece && pieceName ? pieceName : pieceTag(i));
   const ref = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState<MarketState | null>(null);
   const [loadError, setLoadError] = useState("");

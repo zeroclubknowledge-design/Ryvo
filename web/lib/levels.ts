@@ -1,3 +1,4 @@
+import { piecesPerArtwork, progressByArtwork } from "./artworks.ts";
 import {ECONOMIC_PHASES,economicPhaseFor} from "@/lib/economics";
 import type { Competition, DemoState } from "@/lib/demo";
 
@@ -52,10 +53,13 @@ export function levelFor(completedBoards: number): PlayerLevel {
   return current;
 }
 
+const countsOf = (pieces: number[], total: number) => { const counts = Array<number>(total).fill(0); for (const p of pieces) if (p >= 0 && p < total) counts[p]++; return counts; };
+
 export function completedBoards(state: DemoState, catalog: Competition[]) {
   return Object.entries(state.boards).filter(([id, pieces]) => {
     const competition = catalog.find((c) => c.id === id);
-    return Boolean(competition) && new Set(pieces).size >= competition!.total;
+    // Completing any one artwork counts as a completed board.
+    return Boolean(competition) && Math.max(0, ...progressByArtwork(competition!, countsOf(pieces, competition!.total))) >= piecesPerArtwork(competition!);
   }).length;
 }
 

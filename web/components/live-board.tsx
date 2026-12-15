@@ -14,6 +14,7 @@ import { CollectionTopBar } from "@/components/collection-view-switch";
 import { JoinCompetition } from "@/components/join-competition";
 import { ShareCompetition } from "@/components/share-competition";
 import { fragmentLayout, money, type Competition } from "@/lib/demo";
+import { artworkCount, artworkThemes, pieceCopies, pieceLabel, piecesPerArtwork, progressByArtwork, supplyOf } from "@/lib/artworks";
 import { supabase } from "@/lib/supabase";
 import { UniversalPiece3D } from "@/components/universal-piece-3d";
 import { SectionTabs } from "@/components/section-tabs";
@@ -61,14 +62,16 @@ function WinnerTokens({ competitionId }: { competitionId: string }) {
 /* The live game board. Every rule runs in the database (ryvo_board): who can
    draw, the price, the random copy, Universal pieces and finishing order. */
 
-type Leader = { id?: string; avatar_path?: string | null; name: string; you: boolean; unique_pieces: number; place: number | null; winner: boolean | null };
+type Leader = { id?: string; avatar_path?: string | null; name: string; you: boolean; unique_pieces: number; best?: number; place: number | null; winner: boolean | null; artwork?: number | null };
 type BoardState = {
   joined: boolean; live: boolean; ended: boolean; status: string; endsAt: string | null;
   pieces: number[]; draws: number; price: number; credits: number; remaining: number; universal: number;
+  /** Copies of each piece (half the players) and every copy in the game. */
+  copies?: number; supply?: number;
   free?: boolean; freeDraws?: number; freeDrawsLeft?: number;
   /** RYVO Credit price of a sealed Universal piece here (null when entry is free) and how many you hold. */
   universalPrice?: number | null; sealed?: number;
-  finish: { place: number; winner: boolean; completedAt: string } | null; leaders: Leader[];
+  finish: { place: number; winner: boolean; completedAt: string; artwork?: number | null } | null; leaders: Leader[];
   settlement?: { uniquePieces: number; universal: number; sparePieces?: number; winner?: boolean } | null;
 };
 
@@ -97,6 +100,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
   const [reveal, setReveal] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
   const [tab, setTab] = useState<"board" | "universal" | "leaders">("board");
+  const [art, setArt] = useState(0);
   const refresh = useCallback(() => setRevision((v) => v + 1), []);
 
   useEffect(() => {
@@ -115,12 +119,18 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
     return () => clearInterval(t);
   }, [state, refresh]);
 
-  const fragments = fragmentLayout(c.total);
+  // 1 to 3 artworks, each with `per` pieces. Completing any one of them wins.
+  const per = piecesPerArtwork(c), arts = artworkCount(c), themes = artworkThemes(c);
+  const shownArt = Math.min(art, arts - 1), offset = shownArt * per;
+  const fragments = fragmentLayout(per);
   const counts = Array<number>(c.total).fill(0);
   for (const p of state?.pieces ?? []) if (p >= 0 && p < c.total) counts[p]++;
-  const unique = counts.filter((n) => n > 0).length;
-  const extras = counts.reduce((sum, n) => sum + Math.max(0, n - 1), 0);
-  const percent = Math.round((unique / c.total) * 100);
+  const byArt = progressByArtwork(c, counts);
+  const best = Math.max(0, ...byArt);
+  const unique = byArt[shownArt] ?? 0;
+  const extras = counts.slice(offset, offset + per).reduce((sum, n) => sum + Math.max(0, n - 1), 0);
+  const percent = Math.round((best / per) * 100);
+  const supply = state?.supply ?? supplyOf(c);
   const lock = !state ? "Loading your board" : state.ended ? "This round has ended"
     : !state.live ? "Draws open when every place is filled" : state.remaining < 1 ? "Every piece has been drawn" : "";
   const short = state && state.credits < state.price;
@@ -130,7 +140,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
     setBusy("draw"); setError(""); setReveal(null);
     try {
       const r = await play<{ piece: number }>("draw", { competitionId: c.id, requestId: crypto.randomUUID() });
-      setReveal(r.piece); setSelected(r.piece); refresh(); onChanged();
+      setReveal(r.piece); setSelected(r.piece); setArt(Math.floor(r.piece / per)); refresh(); onChanged();
     } catch (e) { setError(e instanceof Error ? e.message : "The draw didn’t go through. Nothing was charged."); }
     finally { setBusy(""); }
   }
@@ -149,7 +159,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
     try {
       const r = await play<{ piece?: number; status?: string; credits?: number }>("unlock", { competitionId: c.id, requestId: crypto.randomUUID() });
       if (r.status === "refunded") setNote(`Every piece here has been drawn, so ${credit(r.credits ?? 0)} went back to your RYVO Credit.`);
-      else if (typeof r.piece === "number") { setReveal(r.piece); setSelected(r.piece); }
+      else if (typeof r.piece === "number") { setReveal(r.piece); setSelected(r.piece); setArt(Math.floor(r.piece / per)); }
       refresh(); onChanged();
     } catch (e) { setError(e instanceof Error ? e.message : "That didn’t go through."); }
     finally { setBusy(""); }
@@ -162,10 +172,10 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
       <div className="dedicated-board-page live-board">
         <CollectionTopBar id={c.id} view={marketView?"marketplace":"board"} backHref="/boards" backLabel="Back to My Board"/>
         <header className="board-page-title">
-          <div><h1><AnimatedGameTitle text={c.title}/><span>.</span></h1><p>{c.fee ? <>Register to get your board and {credit(c.fee * 10)} to collect its {c.total} pieces.</> : <>Join free to get your board. Your first {c.total} draws are free.</>}</p></div>
+          <div><h1><AnimatedGameTitle text={c.title}/><span>.</span></h1><p>{c.fee ? <>Register to get your board and {credit(c.fee * 10)} to collect its {c.total} pieces{arts > 1 ? ` across ${arts} artworks` : ""}.</> : <>Join free to get your board. Your first {freeDrawsOf(c)} draws are free.</>}</p></div>
         <CompetitionEditAction competition={c} userId={user?.id} onSaved={onChanged}/></header>
         <div className="live-board-join">
-          <div className="live-board-join-art"><Artwork theme={c.theme} /><span><Icon name="boards" /> {c.total} pieces · {c.winners.toLocaleString()} winner slots</span></div>
+          <div className="live-board-join-art"><Artwork theme={c.theme} /><span><Icon name="boards" /> {arts > 1 ? `${arts} artworks · ${per} pieces each` : `${c.total} pieces`} · {c.winners.toLocaleString()} winner slots</span></div>
           <JoinCompetition competition={c} user={user} joined={false} onJoined={() => { refresh(); onChanged(); }} />
         </div>
         <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link className="pill-link" href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
@@ -197,7 +207,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
       <CollectionTopBar id={c.id} view="board" backHref="/boards" backLabel="Back to my boards" />
       <div className="collection-page-heading"><div className="collection-series"><span className="live-dot" /> YOUR GAME BOARD</div></div>
       <header className="board-page-title">
-        <div><h1><AnimatedGameTitle text={c.title}/><span>.</span></h1><p>Collect every piece. Be among the first {c.winners.toLocaleString()} to finish to win.</p></div>
+        <div><h1><AnimatedGameTitle text={c.title}/><span>.</span></h1><p>{arts > 1 ? `Complete any one of the ${arts} artworks.` : "Collect every piece."} Be among the first {c.winners.toLocaleString()} to finish to win.</p></div>
         <span className={`board-lifecycle ${state?.status ?? c.status}`}><i />{state?.ended ? "Round ended" : state?.live ? "Competition live" : "Registration open"}</span>
       <CompetitionEditAction competition={c} userId={user?.id} onSaved={onChanged}/></header>
 
@@ -217,7 +227,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
       )}
       {state?.finish && (
         <div className="board-complete-note" role="status"><Icon name="check" /><span>{state.finish.winner
-          ? `Board complete — you finished #${state.finish.place} and took a winner slot.`
+          ? `${arts > 1 && state.finish.artwork != null ? `Artwork ${state.finish.artwork + 1} complete` : "Board complete"} — you finished #${state.finish.place} and took a winner slot.`
           : `Board complete — you finished #${state.finish.place}. The winner slots were already taken.`}</span>
           {state.finish.winner && <WinnerTokens competitionId={c.id} />}</div>
       )}
@@ -235,24 +245,33 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
       {view === "board" && <div role="tabpanel" id="panel-board" aria-labelledby="tab-board" className="board-tab-panel">
       <div className="board-workspace">
         <section className="board-canvas-panel" aria-label="Your board">
-          <div className="board-canvas-heading"><div><Icon name="boards" /><h2>Your board</h2><span>{c.total} pieces</span></div></div>
+          <div className="board-canvas-heading"><div><Icon name="boards" /><h2>{arts > 1 ? `Artwork ${shownArt + 1}` : "Your board"}</h2><span>{per} pieces</span></div></div>
+          {arts > 1 && <div className="board-art-switch" role="group" aria-label="Choose an artwork">
+            {themes.map((theme, a) => (
+              <button key={theme} type="button" className={a === shownArt ? "is-on" : ""} aria-pressed={a === shownArt} onClick={() => { setArt(a); setSelected(null); }}>
+                <span className="board-art-thumb"><Artwork theme={theme} /></span>
+                <span><b>Artwork {a + 1}</b><small>{byArt[a]} / {per}</small></span>
+              </button>
+            ))}
+          </div>}
           <div className="piece-grid board-canvas-grid" style={{ display: "block", position: "relative" }}>
-            <Artwork theme={c.theme} />
-            {fragments.map((f, index) => {
+            <Artwork key={themes[shownArt]} theme={themes[shownArt] ?? c.theme} />
+            {fragments.map((f, local) => {
+              const index = offset + local;
               const has = counts[index] > 0;
               return (
                 <button key={index} style={{ position: "absolute", left: `${f.x * 100}%`, top: `${f.y * 100}%`, width: `calc(${f.width * 100}% - 4px)`, height: `calc(${f.height * 100}% - 4px)` }}
                   className={`${has ? "owned" : "missing"} ${selected === index ? "piece-selected" : ""} ${reveal === index ? "piece-revealed" : ""}`}
-                  aria-label={`Piece ${index + 1}, ${has ? `${counts[index]} owned` : "missing"}${counts[index] > 1 ? ". Tap to sell a spare" : ""}`} aria-pressed={selected === index}
+                  aria-label={`Piece ${local + 1}${arts > 1 ? ` of artwork ${shownArt + 1}` : ""}, ${has ? `${counts[index]} owned` : "missing"}${counts[index] > 1 ? ". Tap to sell a spare" : ""}`} aria-pressed={selected === index}
                   onClick={() => { if (counts[index] > 1 && registered) setSelling(index); else setSelected(selected === index ? null : index); }}>
-                  <span className="board-cell-number">{label(index)}</span>
+                  <span className="board-cell-number">{label(local)}</span>
                   <span className="board-cell-symbol">{has ? <Icon name="check" /> : "+"}</span>
                   <span className="board-cell-state">{has ? (counts[index] > 1 ? `x${counts[index]}` : "Owned") : "Missing"}</span>
                 </button>
               );
             })}
           </div>
-          <div className="board-canvas-footer"><div><span>{unique} collected</span><span>{extras} extra {extras === 1 ? "copy" : "copies"}</span><span>{c.total - unique} missing</span></div></div>
+          <div className="board-canvas-footer"><div><span>{unique} collected</span><span>{extras} extra {extras === 1 ? "copy" : "copies"}</span><span>{per - unique} missing</span></div></div>
           {extras > 0 && <p className="board-sell-hint"><Icon name="marketplace" size={16} /><span>Tap an x2+ piece to sell spare copies.</span></p>}
         </section>
 
@@ -260,7 +279,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
           <section className="board-progress-card">
             <div className="board-progress-main">
               <div className="board-progress-ring" style={{ background: `conic-gradient(var(--ryvo-green) ${percent}%, #2a2c2a 0)` }}><span>{percent}<small>%</small></span></div>
-              <div><strong>{unique}<small> / {c.total}</small></strong><p>pieces collected</p></div>
+              <div><strong>{best}<small> / {per}</small></strong><p>{arts > 1 ? "on your closest artwork" : "pieces collected"}</p></div>
             </div>
             <div className="board-mini-stats">
               <div><Icon name="spark" /><b>{Math.max(0, c.winners - (c.remaining ?? c.winners))}<small> / {c.winners}</small></b><span>Winner slots filled</span></div>
@@ -274,12 +293,12 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
       <section className="universal-reveal-card live-draw-card" aria-live="polite">
         <div className="universal-reveal-symbol"><Icon name="spark" size={40} /></div>
         <div>
-          <h2>{reveal !== null ? `You got piece #${label(reveal)}.` : "Open a piece. Find your next move."}</h2>
+          <h2>{reveal !== null ? `You got piece ${pieceLabel(c, reveal)}.` : "Open a piece. Find your next move."}</h2>
           <p>{reveal !== null
             ? counts[reveal] > 1 ? "It’s a duplicate. Sell it or send it to a player in the Marketplace." : "A new piece for your board."
             : "Each draw takes a random copy from what’s left in this competition. You may get a duplicate."}</p>
-          {state && <span className="universal-reveal-count">{state.remaining.toLocaleString()} / {(c.capacity * c.total).toLocaleString()} copies left · {state.universal} Universal {state.universal === 1 ? "piece" : "pieces"}</span>}
-          <details className="board-howto"><summary>How draws work</summary><p className="piece-inventory-note">{c.fee ? <>{c.total} draws cost {credit(c.fee * 10)} in total — the credit a {money(c.fee)} entry gives you.</> : <>This competition is free: your first {state?.freeDraws ?? freeDrawsOf(c)} draws cost nothing{state?.free ? ` (${state.freeDrawsLeft ?? 0} left)` : ""}, then 100 r/ a draw.</>} A complete board isn’t guaranteed. If you don’t finish, every 2 pieces on your board become 1 Universal piece when the round ends.</p></details>
+          {state && <span className="universal-reveal-count">{state.remaining.toLocaleString()} / {supply.toLocaleString()} copies left · {state.universal} Universal {state.universal === 1 ? "piece" : "pieces"}</span>}
+          <details className="board-howto"><summary>How draws work</summary><p className="piece-inventory-note">{c.fee ? <>{c.total} draws cost {credit(c.fee * 10)} in total — the credit a {money(c.fee)} entry gives you.</> : <>This competition is free: your first {state?.freeDraws ?? freeDrawsOf(c)} draws cost nothing{state?.free ? ` (${state.freeDrawsLeft ?? 0} left)` : ""}, then 100 r/ a draw.</>} Each piece has {(state?.copies ?? pieceCopies(c.capacity)).toLocaleString()} {(state?.copies ?? pieceCopies(c.capacity)) === 1 ? "copy" : "copies"}, enough for half the players{arts > 1 ? `, and completing any one of the ${arts} artworks wins` : ""}. A complete board isn’t guaranteed. If you don’t finish, every 2 pieces on your board become 1 Universal piece when the round ends.</p></details>
         </div>
         <div className="piece-draw-actions">
           <button className="primary" disabled={!!lock || !!busy || !!short} onClick={() => void draw()}>
@@ -327,13 +346,13 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
               <li key={`${l.id ?? l.name}-${i}`} className={`${l.you ? "is-you" : ""}${i > 0 && rank > leaders[i - 1].rank + 1 ? " is-behind" : ""}`}>
                 <span className="live-leader-rank">{l.place ? `#${l.place}` : rank}</span>
                 <span className="live-leader-player"><LeaderAvatar leader={l} />{l.id ? <Link className="live-leader-name" href={l.you ? "/profile" : `/players/${l.id}`}>{l.you ? "You" : l.name}</Link> : <b>{l.you ? "You" : l.name}</b>}<ProBadge id={l.id} /></span>
-                <span>{l.place ? (l.winner ? "Winner" : "Finished") : `${l.unique_pieces} / ${c.total}`}</span>
+                <span>{l.place ? (l.winner ? "Winner" : "Finished") : `${arts > 1 ? l.best ?? l.unique_pieces : l.unique_pieces} / ${per}`}</span>
               </li>
             ))}
           </ol>
         </section>
       )}
-      {selling !== null && <ListSpareSheet key={selling} competitionId={c.id} piece={selling} owned={counts[selling]} drawPrice={c.fee ? Math.round((c.fee * 10) / c.total) : 100} onClose={() => setSelling(null)} onChanged={refresh} />}
+      {selling !== null && <ListSpareSheet key={selling} competitionId={c.id} piece={selling} pieceName={pieceLabel(c, selling)} owned={counts[selling]} drawPrice={c.fee ? Math.round((c.fee * 10) / c.total) : 100} onClose={() => setSelling(null)} onChanged={refresh} />}
     </div>
   );
 }

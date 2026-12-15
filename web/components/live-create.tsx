@@ -12,6 +12,7 @@ import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchan
 import { RyvoWalletPay } from "@/components/ryvo-wallet-pay";
 import { adminLaunch, payCompetition, resumeCompetitionPayment, stageLabel, type LaunchDraft, type PayStage } from "@/lib/competition-pay";
 import { entryLabel, fragmentLayout, money, type Competition } from "@/lib/demo";
+import { MAX_ARTWORKS, pieceCopies } from "@/lib/artworks";
 import { useEconomics } from "@/lib/use-economics";
 import { entrySplit } from "@/lib/economics";
 import { CREATOR_SHARE, launchFeeBreakdown } from "@/lib/launch-fee";
@@ -26,7 +27,7 @@ type Mine = { id: string; definition: Competition; created_at: string };
 type Draft = {
   step: number; title: string; story: string; total: number; capacity: number; winners: number; fee: number; prizePerWinner?: string;
   customFee?: string; joinCredits?: string;
-  artworkPath: string | null; coverPath: string | null; competitionId: string; savedAt: number;
+  artworkPath: string | null; artworkPaths?: string[]; coverPath: string | null; competitionId: string; savedAt: number;
 };
 const DRAFT_TTL = 7 * 24 * 60 * 60 * 1000;
 const draftKey = (uid: string) => `ryvo-create-draft:${uid}`;
@@ -61,9 +62,12 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   const [method, setMethod] = useState<PayMethod>("ryvo");
   const [saved] = useState(() => (restore ? readDraft(user?.id) : null));
   const [step, setStep] = useState(() => Math.min(2, Math.max(0, saved?.step ?? 0)));
-  const [artwork, setArtwork] = useState<Image | null>(() => restoredImage(saved?.artworkPath));
+  // 1 to 3 artworks, each split into the same number of pieces. Finishing any one of them wins.
+  const [artworks, setArtworks] = useState<Image[]>(() =>
+    (saved?.artworkPaths?.length ? saved.artworkPaths : saved?.artworkPath ? [saved.artworkPath] : []).slice(0, MAX_ARTWORKS).map((path) => restoredImage(path)!));
+  const artwork = artworks[0] ?? null;
   const [cover, setCover] = useState<Image | null>(() => restoredImage(saved?.coverPath));
-  const [uploading, setUploading] = useState<"" | "artwork" | "cover">("");
+  const [uploading, setUploading] = useState<"" | "cover" | `artwork-${number}`>("");
   const [title, setTitle] = useState(saved?.title ?? "");
   const [story, setStory] = useState(saved?.story ?? "");
   const [total, setTotal] = useState(saved?.total ?? 12);
@@ -120,12 +124,15 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     if (!user) return;
     if (done) { clearDraft(user.id); return; }
     if (!artwork && !title && !story) return;
-    const draft: Draft = { step, title, story, total, capacity, winners, fee, prizePerWinner: prizeText, customFee: custom ? customText : "", joinCredits: joinText, artworkPath: artwork?.path ?? null, coverPath: cover?.path ?? null, competitionId, savedAt: Date.now() };
+    const draft: Draft = { step, title, story, total, capacity, winners, fee, prizePerWinner: prizeText, customFee: custom ? customText : "", joinCredits: joinText, artworkPath: artwork?.path ?? null, artworkPaths: artworks.map((a) => a.path), coverPath: cover?.path ?? null, competitionId, savedAt: Date.now() };
     try { localStorage.setItem(draftKey(user.id), JSON.stringify(draft)); } catch { /* storage full or blocked */ }
-  }, [user, done, step, title, story, total, capacity, winners, fee, prizeText, custom, customText, joinText, artwork, cover, competitionId]);
+  }, [user, done, step, title, story, total, capacity, winners, fee, prizeText, custom, customText, joinText, artwork, artworks, cover, competitionId]);
 
   const projected = fee * capacity;
-  const feeParts = launchFeeBreakdown(capacity, winners, total);
+  const artCount = Math.max(1, artworks.length);
+  const piecesInPlay = total * artCount;
+  const copies = pieceCopies(capacity);
+  const feeParts = launchFeeBreakdown(capacity, winners, piecesInPlay);
   const launchFee = admin ? 0 : feeParts.total;
   const prizeValid = /^\d{0,5}(\.\d{0,2})?$/.test(prizeText.trim());
   const perWinner = prizeValid ? Math.round(Number(prizeText.trim() || 0) * 100) : 0; // cents
@@ -140,19 +147,21 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   const rulesValid = capacity >= 2 && capacity <= 10000 && winners >= 1 && winners <= capacity;
   const layout = useMemo(() => fragmentLayout(total), [total]);
 
-  async function upload(file: File | undefined, kind: "artwork" | "cover") {
+  /** kind is "cover", or the artwork slot (0–2) to fill or replace. */
+  async function upload(file: File | undefined, kind: "cover" | number) {
     if (!file || !user) return;
     setError("");
     const ext = TYPES[file.type];
     if (!ext) return setError("Use a JPG, PNG or WebP image.");
     if (file.size > MAX_BYTES) return setError("Images can be up to 8 MB.");
-    setUploading(kind);
+    setUploading(kind === "cover" ? "cover" : `artwork-${kind}`);
     try {
       const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
       const { error: uploadError } = await supabase().storage.from("competition-art").upload(path, file, { contentType: file.type, upsert: false });
       if (uploadError) throw uploadError;
       const image = { path, preview: URL.createObjectURL(file) };
-      if (kind === "artwork") setArtwork(image); else setCover(image);
+      if (kind === "cover") setCover(image);
+      else setArtworks((list) => { const next = [...list]; next[Math.min(kind, next.length)] = image; return next.slice(0, MAX_ARTWORKS); });
     } catch {
       setError("That image could not be uploaded. Check your connection and try again.");
     } finally {
@@ -163,7 +172,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   function next() {
     setError("");
     if (step === 0 && (!artwork || title.trim().length < 3 || story.trim().length < 20)) {
-      return setError("Add your artwork, a title of at least 3 characters and a story of at least 20.");
+      return setError("Add at least one artwork, a title of at least 3 characters and a story of at least 20.");
     }
     if (step === 1 && !rulesValid) {
       return setError(capacity < 2 || capacity > 10000 ? "Enter 2 to 10,000 players." : `Enter 1 to ${capacity.toLocaleString()} winner slots.`);
@@ -178,7 +187,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   }
 
   const draft: LaunchDraft | null = artwork
-    ? { title: title.trim(), description: story.trim(), artist, fee, capacity, winners, creatorShare: CREATOR_SHARE, total, artworkPath: artwork.path, coverPath: (cover ?? artwork).path, prizeMicro: sponsorPool * 10000, ...(admin && fee === 0 ? { joinCredits } : {}) }
+    ? { title: title.trim(), description: story.trim(), artist, fee, capacity, winners, creatorShare: CREATOR_SHARE, total, artworkPath: artwork.path, artworkPaths: artworks.map((a) => a.path), coverPath: (cover ?? artwork).path, prizeMicro: sponsorPool * 10000, ...(admin && fee === 0 ? { joinCredits } : {}) }
     : null;
 
   async function launch() {
@@ -214,7 +223,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
 
   function reset() {
     if (user) clearDraft(user.id);
-    setLaunched(null); setStep(0); setArtwork(null); setCover(null); setTitle(""); setStory(""); setCopied(false);
+    setLaunched(null); setStep(0); setArtworks([]); setCover(null); setTitle(""); setStory(""); setCopied(false);
     setCompetitionId(`custom-${crypto.randomUUID()}`);
   }
 
@@ -262,10 +271,18 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
           {step === 0 && (
             <div className="lc-form">
               <h2 id="lc-step-title">Start with your artwork.</h2>
-              <p className="lc-hint">It becomes the board players race to complete.</p>
+              <p className="lc-hint">Upload 1 to {MAX_ARTWORKS} artworks. Each becomes a board, and the first players to complete any one of them win.</p>
               <div className="lc-uploads">
-                <UploadTile label="Artwork" note="Split into the pieces players collect" image={artwork} busy={uploading === "artwork"} onFile={(f) => void upload(f, "artwork")} disabled={!!uploading} />
-                <UploadTile label="Cover · optional" note="Shown on competition cards. Defaults to your artwork." image={cover} busy={uploading === "cover"} onFile={(f) => void upload(f, "cover")} disabled={!!uploading} />
+                {Array.from({ length: Math.min(MAX_ARTWORKS, artworks.length + 1) }, (_, i) => (
+                  <div key={i} className="lc-upload-slot">
+                    <UploadTile label={i === 0 ? "Artwork 1" : `Artwork ${i + 1} · optional`}
+                      note={i === 0 ? "Split into the pieces players collect" : artworks[i] ? "Players can win by completing this one too" : "Add another board to race for"}
+                      image={artworks[i] ?? null} busy={uploading === `artwork-${i}`} onFile={(f) => void upload(f, i)} disabled={!!uploading} />
+                    {i > 0 && artworks[i] && <button type="button" className="lc-upload-remove" disabled={!!uploading}
+                      onClick={() => setArtworks((list) => list.filter((_, j) => j !== i))} aria-label={`Remove artwork ${i + 1}`}>Remove</button>}
+                  </div>
+                ))}
+                <UploadTile label="Cover · optional" note="Shown on competition cards. Defaults to your first artwork." image={cover} busy={uploading === "cover"} onFile={(f) => void upload(f, "cover")} disabled={!!uploading} />
               </div>
               <label className="lc-field">Title<input maxLength={70} placeholder="Give your challenge a name" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
               <label className="lc-field">The story<textarea maxLength={1200} rows={4} placeholder="Introduce the artwork and what makes this challenge worth playing…" value={story} onChange={(e) => setStory(e.target.value)} /><small>{story.trim().length < 20 ? `${20 - story.trim().length} more characters needed` : `${story.length} / 1,200`}</small></label>
@@ -277,9 +294,9 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
               <h2 id="lc-step-title">Set the rules.</h2>
               <p className="lc-hint">You can’t change these after launch.</p>
               <label className="lc-field">
-                <span className="lc-field-row">Pieces<b>{total}</b></span>
-                <input type="range" min={10} max={50} step={1} value={total} onChange={(e) => setTotal(Number(e.target.value))} aria-label="Number of pieces" />
-                <small>More pieces make a longer race.</small>
+                <span className="lc-field-row">{artCount > 1 ? "Pieces per artwork" : "Pieces"}<b>{total}</b></span>
+                <input type="range" min={10} max={50} step={1} value={total} onChange={(e) => setTotal(Number(e.target.value))} aria-label={artCount > 1 ? "Pieces per artwork" : "Number of pieces"} />
+                <small>{artCount > 1 ? `${artCount} artworks × ${total} pieces = ${piecesInPlay} pieces. ` : "More pieces make a longer race. "}Each piece has {capacity >= 2 ? copies.toLocaleString() : "—"} {copies === 1 ? "copy" : "copies"}, enough for half the players, so not everyone can finish.</small>
               </label>
               <div className="lc-pair">
                 <label className="lc-field">Players<input type="text" inputMode="numeric" autoComplete="off" placeholder="2–10,000" maxLength={5} value={capacityText} onChange={(e) => setCapacityText(e.target.value.replace(/\D/g, ""))} aria-invalid={capacityText !== "" && (capacity < 2 || capacity > 10000)} /></label>
@@ -327,6 +344,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
                   : `${sponsorPool > 0 && rulesValid ? `${money(launchFee)} launch fee + ${money(sponsorPool)} prize. ` : ""}The launch fee is set by players, winner slots and pieces.${fee ? ` Winners share ${rulesValid ? split.winners : "30–40"}% of entries; you earn ${CREATOR_SHARE}%.` : ""}`}</small>
               </div>
               <p className="lc-note"><Icon name="time" size={18} /> The one-month round starts only when every place is filled.</p>
+              {artCount > 1 && <p className="lc-note"><Icon name="check" size={18} /> The first {winners >= 1 ? winners.toLocaleString() : ""} players to complete any one of your {artCount} artworks take the winner slots.</p>}
             </div>
           )}
 
@@ -335,7 +353,9 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
               <h2 id="lc-step-title">Review and launch.</h2>
               <p className="lc-hint">{admin ? "As an admin you launch without a launch fee. Players can join straight away." : "Players can join as soon as your payment is confirmed."}</p>
               <dl className="lc-summary">
-                <div><dt>Entry fee</dt><dd>{fee ? <>{money(fee)} <small>· {(fee * 10).toLocaleString()} r/ issued</small></> : <>Free <small>· first {freeThird(total)} of {total} draws free · rest 100 r/ each</small></>}</dd></div>
+                <div><dt>Entry fee</dt><dd>{fee ? <>{money(fee)} <small>· {(fee * 10).toLocaleString()} r/ issued</small></> : <>Free <small>· first {freeThird(piecesInPlay)} of {piecesInPlay} draws free · rest 100 r/ each</small></>}</dd></div>
+                <div><dt>{artCount > 1 ? "Artworks · pieces" : "Pieces"}</dt><dd>{artCount > 1 ? <>{artCount} × {total} <small>· {piecesInPlay} in play · finish any one to win</small></> : total}</dd></div>
+                <div><dt>Copies of each piece</dt><dd>{copies.toLocaleString()} <small>· half of {capacity.toLocaleString()} players · {(copies * piecesInPlay).toLocaleString()} in the game</small></dd></div>
                 {admin && fee === 0 && <div><dt>Starting credit</dt><dd>{joinCredits.toLocaleString()} r/ <small>· each player</small></dd></div>}
                 <div><dt>Players · winners</dt><dd>{capacity.toLocaleString()} · {winners.toLocaleString()}</dd></div>
                 {fee > 0 && <div><dt>Projected entries</dt><dd>{money(projected)}</dd></div>}
@@ -367,7 +387,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
                   <div><dt>Base</dt><dd>{money(feeParts.base)}</dd></div>
                   <div><dt>{capacity.toLocaleString()} players × $0.01</dt><dd>{money(feeParts.playerCost)}</dd></div>
                   <div><dt>{winners.toLocaleString()} winner slots × $0.10</dt><dd>{money(feeParts.winnerCost)}</dd></div>
-                  <div><dt>{feeParts.piecesInPlay.toLocaleString()} pieces in play × $0.0005</dt><dd>{money(feeParts.supplyCost)}</dd></div>
+                  <div><dt>{feeParts.piecesInPlay.toLocaleString()} piece copies × $0.0005</dt><dd>{money(feeParts.supplyCost)}</dd></div>
                   {sponsorPool > 0 && <div><dt>{fee ? "Bonus prize" : "Sponsored prize"} · {winners.toLocaleString()} × {money(perWinner)}</dt><dd>{money(sponsorPool)}</dd></div>}
                   <div className="is-total"><dt>{sponsorPool > 0 ? "You pay today" : "Launch fee today"}</dt><dd>{money(payToday)} <small>USDC</small></dd></div>
                 </dl>
@@ -423,9 +443,13 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
               ))}
             </div>
           </div>
+          {artworks.length > 1 && <div className="lc-preview-strip" aria-label="Your other artworks">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {artworks.slice(1).map((a, i) => <img key={a.path} src={a.preview} alt={`Artwork ${i + 2}`} />)}
+          </div>}
           <div className="lc-preview-copy">
             <b>{title.trim() || "Your next challenge"}</b>
-            <span>by {artist} · {total} pieces</span>
+            <span>by {artist} · {artCount > 1 ? `${artCount} artworks · ${total} pieces each` : `${total} pieces`}</span>
           </div>
           <div className="lc-preview-facts">
             <span><small>Entry</small>{entryLabel(fee)}</span>

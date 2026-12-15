@@ -45,6 +45,7 @@ import {
   readStoredCatalog,
 } from "@/lib/live-cache";
 import { loadLiveData } from "@/lib/live-data";
+import { artworkCount, pieceCopies, piecesPerArtwork } from "@/lib/artworks";
 import { completedBoards, levelFor, levelProgress } from "@/lib/levels";
 import { supabase } from "@/lib/supabase";
 
@@ -322,7 +323,7 @@ export function LiveRyvoApp({
                       </span>
                     </div>
                     <p>
-                      {detail.total} pieces · {detail.winners} winner slots
+                      {artworkCount(detail) > 1 ? `${artworkCount(detail)} artworks · ${piecesPerArtwork(detail)} pieces each · finish any one to win` : `${detail.total} pieces`} · {detail.winners} winner slots · {pieceCopies(detail.capacity).toLocaleString()} copies of each piece
                     </p>
                     <JoinCompetition
                       competition={detail}
@@ -393,7 +394,7 @@ export function LiveRyvoApp({
                           </div>
                           <h2>{competition.title}</h2>
                           <p>
-                            {competition.joined} / {competition.capacity} players · {competition.total} pieces
+                            {competition.joined} / {competition.capacity} players · {artworkCount(competition) > 1 ? `${artworkCount(competition)} artworks` : `${competition.total} pieces`}
                           </p>
                           <b>{money(competition.prize)}<small> prize pool</small></b>
                           <span className="pill-link">

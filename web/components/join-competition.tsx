@@ -74,7 +74,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
 
   const head = (
     <div className="jc-head">
-      <div><span className="jc-eyebrow">Entry</span><strong>{free ? "Free" : money(c.fee)}</strong><span className="jc-sub">{free ? `Your first ${c.total} draws are free${c.prize > 0 ? ` · ${money(c.prize)} prize pool` : ""}` : `You get ${credits.toLocaleString()} r/ to collect pieces`}</span></div>
+      <div><span className="jc-eyebrow">Entry</span><strong>{free ? "Free" : money(c.fee)}</strong><span className="jc-sub">{free ? `Your first ${freeDrawsOf(c)} draws are free${c.prize > 0 ? ` · ${money(c.prize)} prize pool` : ""}` : `You get ${credits.toLocaleString()} r/ to collect pieces`}</span></div>
       <div className="jc-places"><b>{placesLeft.toLocaleString()}</b><span>{placesLeft === 1 ? "place left" : "places left"}</span></div>
     </div>
   );
