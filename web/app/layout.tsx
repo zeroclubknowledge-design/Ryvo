@@ -29,6 +29,7 @@ import "./taskbar-p2p.css";
 import "./link-chip.css";
 import "./influencer.css";
 import "./tasks.css";
+import "./entry-tasks.css";
 import "./share-competition.css";
 import "./skeleton.css";
 import { PwaSetup } from "@/components/pwa-setup";

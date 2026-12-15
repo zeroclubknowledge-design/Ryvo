@@ -14,6 +14,7 @@ import { WalletConnectOptions } from "@/components/wallet-page";
 import { joinFree, payCompetition, resumeCompetitionPayment, stageLabel, type PayStage } from "@/lib/competition-pay";
 import { money, type Competition } from "@/lib/demo";
 import { shortAddress } from "@/lib/solana-config";
+import { EntryTasksJoin, XMark } from "@/components/entry-tasks";
 
 /** joined is undefined while a signed-in player's entries are still loading. */
 type Props = { competition: Competition; user: User | null; joined: boolean | undefined; onJoined: () => void };
@@ -45,6 +46,8 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
   const credits = c.fee * 10;
   const free = c.fee === 0;
   const [joining, setJoining] = useState(false);
+  const [xHandle, setXHandle] = useState("");
+  const hasTasks = free && !!c.entryTasks?.length;
 
   async function registerFree() {
     setError(""); setJoining(true);
@@ -84,6 +87,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
     return (
       <section className="jc is-in" aria-live="polite">
         <span className="jc-badge"><Icon name="check" size={16} /> You’re in</span>
+        {xHandle && <span className="jc-badge is-x"><XMark size={12} /> Tasks confirmed · @{xHandle}</span>}
         <h2>Your board is ready.</h2>
         <p>{result === "joined" && !free ? `${credits.toLocaleString()} r/ was added to your RYVO Credit. ` : ""}{c.status === "open" ? "Draws unlock when every place is filled." : "The round is live. Start collecting."}</p>
         <Link className="primary" href={`/board/${c.id}`}>Open your board <Icon name="arrow" /></Link>
@@ -127,8 +131,10 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
     <section className="jc" aria-labelledby="jc-register-title">
       <h2 id="jc-register-title" className="jc-title">Make your first move.</h2>
       {head}{meter}
-      <button type="button" className="primary jc-cta" disabled={joining} onClick={() => void registerFree()}>{joining ? "Joining…" : <>Join free <Icon name="arrow" /></>}</button>
-      {error && <p className="lc-error" role="alert">{error}</p>}
+      {hasTasks
+        ? <EntryTasksJoin competition={c} user={user} onJoined={(h) => { setXHandle(h); setResult("joined"); onJoined(); }} />
+        : <button type="button" className="primary jc-cta" disabled={joining} onClick={() => void registerFree()}>{joining ? "Joining…" : <>Join free <Icon name="arrow" /></>}</button>}
+      {!hasTasks && error && <p className="lc-error" role="alert">{error}</p>}
       <p className="jc-fine">No payment needed. Piece draws open when registration fills. Your first {freeDrawsOf(c)} draws are free{freeDrawsOf(c) < c.total ? ` (a third of the ${c.total}-piece board)` : ""}. Buy the rest for 100 r/ a draw.</p>
     </section>
   );

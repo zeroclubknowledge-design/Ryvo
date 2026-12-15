@@ -198,3 +198,12 @@ Run `supabase/migrations/202612150044_scarce_supply_multi_artwork.sql` in the SQ
 - **Winning.** The first players to complete any one of the artworks take the winner slots, in order. `ryvo_board_finishers.artwork` records which artwork (0-based). The leaderboard ranks players by their closest artwork.
 
 Existing competitions are stamped as one artwork. The final query lists competitions that haven't drawn yet with their new copies per piece.
+
+## Entry tasks for free competitions
+
+Run `supabase/migrations/202612150045_free_entry_tasks.sql` after migration 44 in the SQL Editor.
+
+- **Optional tasks.** When a creator or an admin picks **Free** on Create, an *Entry tasks* box appears. They can add up to 5 X tasks: follow an account, or like, repost or reply to a post. Links are checked and rewritten to `x.com`.
+- **RYVO checks creators' tasks.** A creator's tasks start *in review*, and nobody can join until an admin approves them in **Admin → Tasks** (the sidebar count includes them, and admins get a notification). Sending tasks back needs a note. The creator is notified and can fix and resubmit them from Create while nobody has joined. An admin's own tasks are approved at launch.
+- **Players join instantly.** Players open each task on X, then confirm with their X username, and they're in. One X account can join a competition only once. The username is saved with the entry (`ryvo_entry_task_done`).
+- **No way around it.** A database trigger refuses any free entry to a competition with tasks unless they're approved and the player has completed them.

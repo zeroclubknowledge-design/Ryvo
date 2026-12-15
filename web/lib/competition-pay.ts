@@ -10,6 +10,8 @@ export type LaunchDraft = {
   total: number; artworkPath: string; coverPath: string;
   /** 1 to 3 uploaded artworks; the first is artworkPath. */
   artworkPaths?: string[];
+  /** Free competitions only: optional X tasks players do to join (checked by RYVO for creators). */
+  entryTasks?: { kind: "follow" | "like" | "repost" | "reply"; url: string; label?: string }[];
   /** USDC prize pool (micro) sponsored by the creator, or the admin's reward. Required for a creator's free competition. */
   prizeMicro?: number;
   /** RYVO's free competitions: RYVO Credit each player gets on joining (1,000 by default). */

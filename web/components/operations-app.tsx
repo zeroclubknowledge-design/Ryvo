@@ -15,6 +15,7 @@ import { loadOperations, operation, tradeStatus, type Merchant, type OpsData } f
 import { credit, money } from "@/lib/demo";
 import { InfluencerAdmin } from "@/components/influencer-program";
 import { TasksAdminPanel, usePendingTasks } from "@/components/ryvo-tasks";
+import { EntryTasksAdmin, useEntryTaskCount } from "@/components/entry-tasks";
 import { AdminCompetitions } from "@/components/admin-competitions";
 
 export type Portal="merchant"|"admin";
@@ -48,7 +49,7 @@ export function OperationsApp({portal,section="overview"}:{portal:Portal;section
 }
 type Run=(action:string,payload:Record<string,unknown>)=>Promise<boolean>;
 export function OperationsNavigation({portal,section,pendingMerchants=0,admin=false,open=false,onClose}:{portal:Portal;section:string;pendingMerchants?:number;admin?:boolean;open?:boolean;onClose?:()=>void}){
- const nav=portal==='admin'?adminNav:merchantNav,pendingTasks=usePendingTasks(admin);
+ const nav=portal==='admin'?adminNav:merchantNav,pendingTasks=usePendingTasks(admin)+useEntryTaskCount(admin);
  const badge=(key:string)=>portal!=='admin'?0:key==='tasks'?pendingTasks:key==='merchants'?pendingMerchants:0;
  return <aside id="ops-sidebar" className={`ops-sidebar${open?' open':''}`} aria-label={`${portal==='admin'?'Admin':'Merchant'} navigation`}>
   <div className="ops-sidebar-top"><Link href={`/${portal}`} className="wordmark" onClick={onClose}><Image src="/ryvo-logo.png" alt="" width={44} height={44}/><span>Ryvo</span></Link><button type="button" className="ops-sidebar-close" aria-label="Close navigation" onClick={onClose}><Icon name="close" size={18}/></button></div>
@@ -72,7 +73,7 @@ export function OperationsWorkbench({portal,section,data,busy,run}:{portal:Porta
  {section==='audit'&&admin&&<section className="ops-panel"><h2>Latest platform actions</h2><p className="ops-context">Latest 200 actions. Records are created by the database and cannot be edited here.</p>{data.audit.length?<ol className="ops-audit">{data.audit.map(a=><li key={a.id}><span><Icon name="check" size={17}/></span><div><b>{a.action.replaceAll('-',' ')}</b><small>{a.actor_name} · {a.subject}</small></div><time>{date(a.created_at)}</time></li>)}</ol>:<OpsEmpty title="A clear trail from the start." text="Merchant approvals, payment confirmations and settings changes will be recorded here."/>}</section>}
  {section==='economy'&&admin&&<EconomyPanel/>}
  {section==='influencers'&&admin&&<InfluencerAdmin/>}
- {section==='tasks'&&admin&&<TasksAdminPanel/>}
+ {section==='tasks'&&admin&&<><EntryTasksAdmin/><TasksAdminPanel/></>}
  {section==='p2p'&&admin&&<MerchantCryptoDesk admin/>}
  {section==='crypto'&&!admin&&merchant&&<MerchantCryptoDesk/>}
  </>;

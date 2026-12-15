@@ -13,6 +13,8 @@ import { RyvoWalletPay } from "@/components/ryvo-wallet-pay";
 import { adminLaunch, payCompetition, resumeCompetitionPayment, stageLabel, type LaunchDraft, type PayStage } from "@/lib/competition-pay";
 import { entryLabel, fragmentLayout, money, type Competition } from "@/lib/demo";
 import { MAX_ARTWORKS, pieceCopies } from "@/lib/artworks";
+import { EntryTasksEditor, EntryTasksSheet, EntryTasksStatus } from "@/components/entry-tasks";
+import { taskListError, type EntryTaskInput } from "@/lib/entry-tasks";
 import { useEconomics } from "@/lib/use-economics";
 import { entrySplit } from "@/lib/economics";
 import { CREATOR_SHARE, launchFeeBreakdown } from "@/lib/launch-fee";
@@ -26,7 +28,7 @@ type Mine = { id: string; definition: Competition; created_at: string };
 /* An unfinished launch is saved per account, so leaving the app never loses it. */
 type Draft = {
   step: number; title: string; story: string; total: number; capacity: number; winners: number; fee: number; prizePerWinner?: string;
-  customFee?: string; joinCredits?: string;
+  customFee?: string; joinCredits?: string; tasksOn?: boolean; entryTasks?: EntryTaskInput[];
   artworkPath: string | null; artworkPaths?: string[]; coverPath: string | null; competitionId: string; savedAt: number;
 };
 const DRAFT_TTL = 7 * 24 * 60 * 60 * 1000;
@@ -96,6 +98,10 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   // The USDC prize per winner slot: a creator's free competition needs one (they sponsor it),
   // a paid one can add a bonus, and an admin can reward winners without paying anything.
   const [prizeText, setPrizeText] = useState(saved?.prizePerWinner ?? "");
+  // Free competitions: optional X tasks players do to join.
+  const [tasksOn, setTasksOn] = useState(!!saved?.tasksOn);
+  const [entryTasks, setEntryTasks] = useState<EntryTaskInput[]>(saved?.entryTasks ?? []);
+  const [fixing, setFixing] = useState<Mine | null>(null);
   const [editing, setEditing] = useState<Mine | null>(null);
   const [editedAt, setEditedAt] = useState(0);
   const [error, setError] = useState("");
@@ -124,9 +130,9 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     if (!user) return;
     if (done) { clearDraft(user.id); return; }
     if (!artwork && !title && !story) return;
-    const draft: Draft = { step, title, story, total, capacity, winners, fee, prizePerWinner: prizeText, customFee: custom ? customText : "", joinCredits: joinText, artworkPath: artwork?.path ?? null, artworkPaths: artworks.map((a) => a.path), coverPath: cover?.path ?? null, competitionId, savedAt: Date.now() };
+    const draft: Draft = { step, title, story, total, capacity, winners, fee, prizePerWinner: prizeText, customFee: custom ? customText : "", joinCredits: joinText, tasksOn, entryTasks, artworkPath: artwork?.path ?? null, artworkPaths: artworks.map((a) => a.path), coverPath: cover?.path ?? null, competitionId, savedAt: Date.now() };
     try { localStorage.setItem(draftKey(user.id), JSON.stringify(draft)); } catch { /* storage full or blocked */ }
-  }, [user, done, step, title, story, total, capacity, winners, fee, prizeText, custom, customText, joinText, artwork, artworks, cover, competitionId]);
+  }, [user, done, step, title, story, total, capacity, winners, fee, prizeText, custom, customText, joinText, tasksOn, entryTasks, artwork, artworks, cover, competitionId]);
 
   const projected = fee * capacity;
   const artCount = Math.max(1, artworks.length);
@@ -144,6 +150,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   const split = entrySplit(economics?.users??0);
   const prize = Math.round((projected * split.winners) / 100) + sponsorPool;
   const creatorEarnings = Math.round((projected * CREATOR_SHARE) / 100);
+  const withTasks = fee === 0 && tasksOn;
   const rulesValid = capacity >= 2 && capacity <= 10000 && winners >= 1 && winners <= capacity;
   const layout = useMemo(() => fragmentLayout(total), [total]);
 
@@ -180,6 +187,8 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
     if (step === 1 && custom && !customOk) return setError(`Type an entry fee from ${money(minFee)} to ${money(maxFee)}, or pick Free.`);
     if (step === 1 && admin && fee === 0 && joinCredits > 100_000) return setError("Give each player up to 100,000 r/.");
     if (step === 1 && !prizeValid) return setError("Enter the prize per winner in USDC, like 5 or 2.50.");
+    if (step === 1 && withTasks && !entryTasks.length) return setError("Add at least one entry task, or turn entry tasks off.");
+    if (step === 1 && withTasks && taskListError(entryTasks)) return setError(taskListError(entryTasks));
     if (step === 1 && needsSponsor && perWinner < minPerWinner) {
       return setError(`Free competitions need a prize you sponsor: at least ${money(minPerWinner)} for each winner slot.`);
     }
@@ -187,7 +196,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   }
 
   const draft: LaunchDraft | null = artwork
-    ? { title: title.trim(), description: story.trim(), artist, fee, capacity, winners, creatorShare: CREATOR_SHARE, total, artworkPath: artwork.path, artworkPaths: artworks.map((a) => a.path), coverPath: (cover ?? artwork).path, prizeMicro: sponsorPool * 10000, ...(admin && fee === 0 ? { joinCredits } : {}) }
+    ? { title: title.trim(), description: story.trim(), artist, fee, capacity, winners, creatorShare: CREATOR_SHARE, total, artworkPath: artwork.path, artworkPaths: artworks.map((a) => a.path), coverPath: (cover ?? artwork).path, prizeMicro: sponsorPool * 10000, ...(admin && fee === 0 ? { joinCredits } : {}), ...(withTasks && entryTasks.length ? { entryTasks } : {}) }
     : null;
 
   async function launch() {
@@ -317,6 +326,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
                   <small>{customOk ? `Players pay ${money(customCents)} and get ${(customCents * 10).toLocaleString()} r/ to collect pieces.` : `Any amount from ${money(minFee)} to ${money(maxFee)}.`}</small>
                 </label>
               )}
+              {fee === 0 && <EntryTasksEditor enabled={tasksOn} onEnabled={setTasksOn} tasks={entryTasks} onChange={setEntryTasks} admin={admin} />}
               {admin && fee === 0 && (
                 <label className="lc-field">Starting credit for each player
                   <span className="lc-money-input"><input type="text" inputMode="numeric" autoComplete="off" maxLength={6} value={joinText}
@@ -351,11 +361,12 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
           {step === 2 && (
             <div className="lc-form">
               <h2 id="lc-step-title">Review and launch.</h2>
-              <p className="lc-hint">{admin ? "As an admin you launch without a launch fee. Players can join straight away." : "Players can join as soon as your payment is confirmed."}</p>
+              <p className="lc-hint">{admin ? "As an admin you launch without a launch fee. Players can join straight away." : withTasks && entryTasks.length ? "Players can join once your payment is confirmed and RYVO approves your entry tasks." : "Players can join as soon as your payment is confirmed."}</p>
               <dl className="lc-summary">
                 <div><dt>Entry fee</dt><dd>{fee ? <>{money(fee)} <small>· {(fee * 10).toLocaleString()} r/ issued</small></> : <>Free <small>· first {freeThird(piecesInPlay)} of {piecesInPlay} draws free · rest 100 r/ each</small></>}</dd></div>
                 <div><dt>{artCount > 1 ? "Artworks · pieces" : "Pieces"}</dt><dd>{artCount > 1 ? <>{artCount} × {total} <small>· {piecesInPlay} in play · finish any one to win</small></> : total}</dd></div>
                 <div><dt>Copies of each piece</dt><dd>{copies.toLocaleString()} <small>· half of {capacity.toLocaleString()} players · {(copies * piecesInPlay).toLocaleString()} in the game</small></dd></div>
+                {withTasks && entryTasks.length > 0 && <div><dt>Entry tasks</dt><dd>{entryTasks.length} X {entryTasks.length === 1 ? "task" : "tasks"} <small>· {admin ? "approved at launch" : "RYVO checks them before players can join"}</small></dd></div>}
                 {admin && fee === 0 && <div><dt>Starting credit</dt><dd>{joinCredits.toLocaleString()} r/ <small>· each player</small></dd></div>}
                 <div><dt>Players · winners</dt><dd>{capacity.toLocaleString()} · {winners.toLocaleString()}</dd></div>
                 {fee > 0 && <div><dt>Projected entries</dt><dd>{money(projected)}</dd></div>}
@@ -476,11 +487,20 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
                   {editable && <button type="button" className="lc-mine-edit" onClick={() => setEditing(row)} aria-label={`Edit ${c.title}`}>
                     <Icon name="pen" size={16} />Edit
                   </button>}
+                  {c.fee === 0 && c.status === "open" && c.joined === 0 && (c.entryTasks?.length || c.tasksStatus) ? (
+                    <div className="lc-mine-tasks"><EntryTasksStatus c={c} />
+                      {c.tasksStatus === "rejected" && c.tasksNote && <small>“{c.tasksNote}”</small>}
+                      <button type="button" onClick={() => setFixing(row)}>{c.tasksStatus === "rejected" ? "Fix tasks" : "Change tasks"}</button></div>
+                  ) : c.entryTasks?.length ? <div className="lc-mine-tasks"><EntryTasksStatus c={c} /></div> : null}
                 </div>
               );
             })}
           </div>
         </section>
+      )}
+      {fixing && (
+        <EntryTasksSheet key={fixing.id} competitionId={fixing.id} competition={fixing.definition} admin={admin}
+          onClose={() => setFixing(null)} onSaved={() => setEditedAt(Date.now())} />
       )}
       {editing && (
         <CompetitionEditSheet
