@@ -191,7 +191,7 @@ Rewards stop once 8,000,000 RYVO have been distributed in total, which is the po
 
 ## Scarce pieces and up to three artworks
 
-Run `supabase/migrations/202612150044_scarce_supply_multi_artwork.sql` after migration 43 in the SQL Editor.
+Run `supabase/migrations/202612150044_scarce_supply_multi_artwork.sql` in the SQL Editor. It needs migrations through 40; it doesn't depend on 41–43, but run those too so RYVO token rewards and the other recent features work.
 
 - **Scarce supply.** Each piece now has copies for half the players, rounded up (100 players → 50 copies of each piece), so not every player can finish. Pieces in a game = pieces per artwork × artworks × half the players. This applies to every competition that hasn't had its first draw yet; rounds already drawing keep the copies they have. The launch fee's "pieces in play" follows the new supply.
 - **1 to 3 artworks.** Creators upload one, two or three artworks. Each is split into the same number of pieces (10–50). `definition.total` is every piece in play, `definition.artPieces` the pieces in one artwork, and `definition.extraArtworks` the storage paths of artworks 2 and 3.

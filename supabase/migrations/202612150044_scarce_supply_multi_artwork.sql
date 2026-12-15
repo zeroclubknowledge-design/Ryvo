@@ -1,4 +1,4 @@
--- Run in Supabase SQL Editor after 202612110043_winner_token_rewards.sql.
+-- Run in Supabase SQL Editor after migrations through 202612080040_no_finish_after_winners.sql.
 -- Scarce supply and up to three artworks per competition.
 --
 --  Supply      each piece now has as many copies as HALF the players (rounded
@@ -20,11 +20,12 @@
 -- Safe to run again.
 begin;
 do $$ begin
- if to_regprocedure('public.ryvo_award_winner_tokens(text,uuid)') is null and to_regprocedure('public.ryvo_token_reward(text)') is null then
-  raise exception 'Run 202612110043_winner_token_rewards.sql in this Supabase project first.';
- end if;
- if to_regprocedure('public.ryvo_board_settle_player(text,uuid)') is null then
-  raise exception 'Run migrations through 202612080040_no_finish_after_winners.sql first.';
+ -- What this migration uses: board play (16), Universal pricing and the secure
+ -- picker (26), free draws (36), round-end settlement with spares (38).
+ if to_regprocedure('public.ryvo_board_take(text)') is null or to_regprocedure('public.ryvo_universal_credit_price(jsonb)') is null
+  or to_regprocedure('public.ryvo_free_draws(jsonb)') is null or to_regprocedure('public.ryvo_board_settle(text)') is null
+  or not exists(select 1 from information_schema.columns where table_schema='public' and table_name='ryvo_board_settlements' and column_name='spare_pieces') then
+  raise exception 'Run migrations through 202612080040_no_finish_after_winners.sql in this Supabase project first.';
  end if;
 end $$;
 
