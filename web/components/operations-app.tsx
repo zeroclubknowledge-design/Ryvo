@@ -54,7 +54,7 @@ export function OperationsNavigation({portal,section,pendingMerchants=0,admin=fa
  return <aside id="ops-sidebar" className={`ops-sidebar${open?' open':''}`} aria-label={`${portal==='admin'?'Admin':'Merchant'} navigation`}>
   <div className="ops-sidebar-top"><Link href={`/${portal}`} className="wordmark" onClick={onClose}><Image src="/ryvo-logo.png" alt="" width={44} height={44}/><span>Ryvo</span></Link><button type="button" className="ops-sidebar-close" aria-label="Close navigation" onClick={onClose}><Icon name="close" size={18}/></button></div>
   <p className="eyebrow">{portal==='admin'?'CONTROL ROOM':'MERCHANT STUDIO'}</p>
-  <nav>{nav.map(([key,label,icon],index)=>{const count=badge(key);return <Link key={key} href={key==='overview'?`/${portal}`:`/${portal}/${key}`} aria-current={section===key?'page':undefined} onClick={onClose}><Icon name={icon} size={17}/><b>{label}</b>{count>0?<span className="ops-notification-count" aria-label={`${count} waiting for review`}>{count>99?'99+':count}</span>:<small>{String(index+1).padStart(2,'0')}</small>}</Link>})}</nav>
+  <nav>{nav.map(([key,label,icon])=>{const count=badge(key);return <Link key={key} href={key==='overview'?`/${portal}`:`/${portal}/${key}`} aria-current={section===key?'page':undefined} onClick={onClose}><Icon name={icon} size={17}/><b>{label}</b>{count>0?<span className="ops-notification-count" aria-label={`${count} waiting for review`}>{count>99?'99+':count}</span>:null}</Link>})}</nav>
   <div className="ops-sidebar-bottom"><span aria-hidden>✳</span><p>{portal==='admin'?<>Every move,<br/>in view.</>:<>Their cash-out.<br/>Your business.</>}</p><Link href="/explore" className="primary" onClick={onClose}>Player app <Icon name="arrow" size={15}/></Link></div>
  </aside>;
 }

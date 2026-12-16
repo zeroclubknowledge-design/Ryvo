@@ -79,7 +79,6 @@
 .ops-sidebar nav{display:flex;flex-direction:column;gap:3px}
 .ops-sidebar nav a{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;color:#bdc2b8;font-size:12.5px}
 .ops-sidebar nav a b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ops-sidebar nav a small{font-size:10.5px;color:#606b58;font-variant-numeric:tabular-nums}
 .ops-sidebar nav a svg{color:#7d8676}
 .ops-sidebar nav a[aria-current=page]{background:var(--ryvo-green);color:#172500}
 .ops-sidebar nav a[aria-current=page] b{font-weight:800}
