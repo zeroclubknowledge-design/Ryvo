@@ -7,8 +7,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Artwork, Icon } from "@/components/collection-art";
 import type { Competition } from "@/lib/demo";
 import {
-  MAX_ENTRY_TASKS, TASK_KINDS, X_USERNAME, checkTask, cleanXUsername, entryTaskCount, entryTaskQueue, joinWithTasks, kindOf,
-  reviewEntryTasks, taskListError, updateEntryTasks, type EntryTask, type EntryTaskInput, type QueueItem, type RecentItem,
+  MAX_ENTRY_TASKS, TASK_KINDS, X_USERNAME, checkProofLink, checkTask, cleanXUsername, entryTaskCount, entryTaskQueue, kindOf, myEntryClaim,
+  needsLink, reviewEntryClaim, reviewEntryTasks, submitEntryProof, taskListError, updateEntryTasks,
+  type ClaimItem, type EntryTask, type EntryTaskInput, type MyClaim, type QueueItem, type TaskQueue,
 } from "@/lib/entry-tasks";
 
 /* Entry tasks for free competitions: the creator's optional X tasks, the
@@ -82,8 +83,8 @@ export function EntryTasksEditor({ enabled, onEnabled, tasks, onChange, admin }:
               </button>
             )}
             <p className="et-box-foot"><Icon name={admin ? "check" : "eye"} size={16} />
-              {admin ? "Your tasks are approved at launch. Players confirm with their X username and join instantly."
-                : "RYVO checks your tasks before players can join. Once approved, players confirm with their X username and join instantly."}</p>
+              {admin ? "Your tasks are approved at launch. Players send their X username and their repost and reply links, and RYVO checks them before letting them in."
+                : "RYVO checks your tasks before players can join. Players then send their X username and their repost and reply links, and RYVO checks them before letting them in."}</p>
           </>}
         </div>
       </div>
@@ -91,36 +92,65 @@ export function EntryTasksEditor({ enabled, onEnabled, tasks, onChange, admin }:
   );
 }
 
-/* ---------- Player: the checklist on a free competition ---------- */
+/* ---------- Player: do the tasks, send proof, wait for RYVO ---------- */
 
 const doneKey = (cid: string, uid: string) => `ryvo-entry-tasks:${cid}:${uid}`;
+const PROOF_HINT: Record<EntryTask["kind"], string> = {
+  follow: "RYVO checks your username in the followers.",
+  like: "RYVO checks your username in the post’s likes.",
+  repost: "Repost it with your comment (quote), then paste the link to your post.",
+  reply: "Reply to the post, then paste the link to your reply.",
+};
 
 export function EntryTasksJoin({ competition: c, user, onJoined }: { competition: Competition; user: User; onJoined: (xHandle: string) => void }) {
   const tasks = c.entryTasks ?? [];
-  const [done, setDone] = useState<string[]>(() => {
+  const [claim, setClaim] = useState<MyClaim | null | undefined>(undefined);
+  const [editing, setEditing] = useState(false);
+  const [opened, setOpened] = useState<string[]>(() => {
     try { return JSON.parse(sessionStorage.getItem(doneKey(c.id, user.id)) || "[]") as string[]; } catch { return []; }
   });
   const [handle, setHandle] = useState("");
+  const [links, setLinks] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const clean = cleanXUsername(handle);
   const handleOk = X_USERNAME.test(clean);
-  const finished = tasks.filter((t) => done.includes(t.id)).length;
-  const all = finished === tasks.length;
 
-  function mark(t: EntryTask) {
-    setDone((d) => {
+  useEffect(() => {
+    if (c.tasksStatus !== "approved") return;
+    let active = true;
+    myEntryClaim(c.id).then((r) => {
+      if (!active) return;
+      setClaim(r);
+      if (r.xHandle) setHandle(r.xHandle);
+      if (r.proofs) setLinks(r.proofs);
+      if (r.status === "approved") onJoined(r.xHandle ?? "");
+    }).catch(() => { if (active) setClaim(null); });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per competition and account.
+  }, [c.id, user.id, c.tasksStatus]);
+
+  const linkCheck = (t: EntryTask) => checkProofLink(links[t.id] ?? "", handleOk ? clean : "", t);
+  const isDone = (t: EntryTask) => needsLink(t.kind) ? "url" in linkCheck(t) : opened.includes(t.id) || claim?.status === "rejected";
+  const finished = tasks.filter(isDone).length;
+  const all = handleOk && finished === tasks.length;
+
+  function open(t: EntryTask) {
+    setOpened((d) => {
       const next = d.includes(t.id) ? d : [...d, t.id];
       try { sessionStorage.setItem(doneKey(c.id, user.id), JSON.stringify(next)); } catch { /* storage blocked */ }
       return next;
     });
   }
 
-  async function join() {
+  async function send() {
     setBusy(true); setError("");
     try {
-      const r = await joinWithTasks(c.id, clean, tasks.map((t) => t.id));
-      if (r.status === "paid") { try { sessionStorage.removeItem(doneKey(c.id, user.id)); } catch { /* blocked */ } onJoined(r.xHandle ?? clean); }
+      const proofs = Object.fromEntries(tasks.filter((t) => needsLink(t.kind)).map((t) => [t.id, links[t.id] ?? ""]));
+      const r = await submitEntryProof(c.id, clean, proofs);
+      try { sessionStorage.removeItem(doneKey(c.id, user.id)); } catch { /* blocked */ }
+      setClaim({ status: "pending", xHandle: r.xHandle, proofs: r.proofs, note: null, updatedAt: new Date().toISOString() });
+      setEditing(false);
     } catch (e) { setError(e instanceof Error ? e.message : "That didn’t go through. Try again."); }
     finally { setBusy(false); }
   }
@@ -134,43 +164,80 @@ export function EntryTasksJoin({ competition: c, user, onJoined }: { competition
       </div>
     );
   }
+  if (claim === undefined) return <div className="et-join" aria-busy="true"><p className="et-wait-line">Checking your entry…</p></div>;
+
+  if (claim?.status === "pending" && !editing) {
+    return (
+      <div className="et-review" role="status">
+        <span className="et-review-pulse" aria-hidden="true"><XMark size={20} /></span>
+        <b>RYVO is checking your tasks</b>
+        <p>Sent as <strong>@{claim.xHandle}</strong>. You’ll get a notification as soon as you’re approved, and your board opens straight away.</p>
+        {!!claim.proofs && Object.keys(claim.proofs).length > 0 && (
+          <ul className="et-review-links">
+            {tasks.filter((t) => claim.proofs?.[t.id]).map((t) => (
+              <li key={t.id}><Icon name={kindOf(t.kind).icon} size={13} />{kindOf(t.kind).name}
+                <a href={claim.proofs![t.id]} target="_blank" rel="noopener noreferrer">{claim.proofs![t.id].replace("https://", "")}</a></li>
+            ))}
+          </ul>
+        )}
+        <button type="button" className="et-review-edit" onClick={() => setEditing(true)}>Change my links</button>
+      </div>
+    );
+  }
 
   return (
     <div className="et-join">
+      {claim?.status === "rejected" && claim.note && <p className="et-note"><b>RYVO asked for a fix</b>{claim.note}</p>}
       <div className="et-join-head">
-        <div><b>Unlock your free entry</b><p>{tasks.length} quick {tasks.length === 1 ? "task" : "tasks"} on X, then confirm with your X username.</p></div>
-        <span className={`et-count${all ? " is-done" : ""}`} aria-live="polite">{finished}<small>/{tasks.length}</small></span>
+        <div><b>Unlock your free entry</b><p>Do {tasks.length === 1 ? "this task" : `these ${tasks.length} tasks`} on X, then send them to RYVO. You’re in once they’re checked.</p></div>
+        <span className={`et-count${finished === tasks.length ? " is-done" : ""}`} aria-live="polite">{finished}<small>/{tasks.length}</small></span>
       </div>
       <div className="et-progress" role="progressbar" aria-label="Tasks done" aria-valuemin={0} aria-valuemax={tasks.length} aria-valuenow={finished}>
         <i style={{ width: `${(finished / Math.max(1, tasks.length)) * 100}%` }} />
       </div>
+      <label className={`et-handle${handleOk ? " is-ready" : ""}`}>
+        <span>1 · Your X username</span>
+        <span className="et-handle-field"><XMark size={16} /><i aria-hidden="true">@</i>
+          <input autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={16} placeholder="yourname" value={handle}
+            onChange={(e) => setHandle(e.target.value.replace(/\s/g, "").replace(/^@+/, ""))} aria-invalid={handle !== "" && !handleOk} disabled={busy} />
+          {handleOk && <Icon name="check" size={16} />}</span>
+        <small>{handle && !handleOk ? "Up to 15 letters, numbers or underscores." : "Do every task from this account. One X account per competition."}</small>
+      </label>
+      <span className="et-step">2 · Your tasks</span>
       <ol className="et-tasks">
         {tasks.map((t, i) => {
-          const isDone = done.includes(t.id);
+          const done = isDone(t);
+          const lc = needsLink(t.kind) ? linkCheck(t) : null;
+          const showErr = lc && "error" in lc && (links[t.id] ?? "").trim() !== "";
           return (
-            <li key={t.id} className={`et-task${isDone ? " is-done" : ""}`}>
-              <span className="et-task-check" aria-hidden="true">{isDone ? <Icon name="check" size={16} /> : i + 1}</span>
-              <span className="et-task-copy"><b>{t.label}</b><small><Icon name={kindOf(t.kind).icon} size={13} />{kindOf(t.kind).name} · @{t.handle}</small></span>
-              <a className={`et-task-go${isDone ? " is-done" : ""}`} href={t.url} target="_blank" rel="noopener noreferrer" onClick={() => mark(t)}
-                aria-label={`${isDone ? "Done. Open again" : "Open"}: ${t.label} (opens X in a new tab)`}>
-                {isDone ? "Done" : <>Open <XMark size={12} /></>}
+            <li key={t.id} className={`et-task${done ? " is-done" : ""}${lc ? " has-link" : ""}`}>
+              <span className="et-task-check" aria-hidden="true">{done ? <Icon name="check" size={16} /> : i + 1}</span>
+              <span className="et-task-copy"><b>{t.label}</b><small><Icon name={kindOf(t.kind).icon} size={13} />{PROOF_HINT[t.kind]}</small></span>
+              <a className={`et-task-go${opened.includes(t.id) ? " is-done" : ""}`} href={t.url} target="_blank" rel="noopener noreferrer" onClick={() => open(t)}
+                aria-label={`Open on X: ${t.label} (opens a new tab)`}>
+                {opened.includes(t.id) && !lc ? "Done" : <>Open <XMark size={12} /></>}
               </a>
+              {lc && (
+                <label className="et-proof">
+                  <span className="sr-only">Link to your {t.kind} for task {i + 1}</span>
+                  <XMark size={13} />
+                  <input type="url" inputMode="url" autoComplete="off" spellCheck={false} disabled={busy} aria-invalid={!!showErr}
+                    placeholder={`Paste your ${t.kind} link · x.com/${handleOk ? clean : "you"}/status/…`}
+                    value={links[t.id] ?? ""} onChange={(e) => setLinks({ ...links, [t.id]: e.target.value })} />
+                  {"url" in lc && <Icon name="check" size={15} />}
+                </label>
+              )}
+              {showErr && <p className="et-field-error et-proof-error">{(lc as { error: string }).error}</p>}
             </li>
           );
         })}
       </ol>
-      <label className={`et-handle${all ? " is-ready" : ""}`}>
-        <span>Your X username</span>
-        <span className="et-handle-field"><XMark size={16} /><i aria-hidden="true">@</i>
-          <input autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={16} placeholder="yourname" value={handle}
-            onChange={(e) => setHandle(e.target.value.replace(/\s/g, "").replace(/^@+/, ""))} aria-invalid={handle !== "" && !handleOk} disabled={!all || busy} />
-          {handleOk && all && <Icon name="check" size={16} />}</span>
-        <small>{!all ? "Open every task first." : handle && !handleOk ? "Up to 15 letters, numbers or underscores." : "The account you did the tasks with. One X account per competition."}</small>
-      </label>
-      <button type="button" className="primary jc-cta et-cta" disabled={!all || !handleOk || busy} onClick={() => void join()}>
-        {busy ? "Confirming…" : <>Confirm &amp; join free <Icon name="arrow" /></>}
+      <button type="button" className="primary jc-cta et-cta" disabled={!all || busy} onClick={() => void send()}>
+        {busy ? "Sending…" : <>{claim?.status ? "Send again for review" : "Send for review"} <Icon name="arrow" /></>}
       </button>
+      {!all && <p className="et-cta-hint">{!handleOk ? "Enter your X username to start." : "Finish every task to send."}</p>}
       {error && <p className="lc-error" role="alert">{error}</p>}
+      {editing && <button type="button" className="et-review-edit" onClick={() => setEditing(false)}>Keep what I sent</button>}
     </div>
   );
 }
@@ -225,7 +292,7 @@ export function EntryTasksSheet({ competitionId, competition: c, admin, onClose,
   );
 }
 
-/* ---------- Admin: check creators' tasks before players can join ---------- */
+/* ---------- Admin: check creators' tasks, then each player's proof ---------- */
 
 export function useEntryTaskCount(enabled: boolean) {
   const [n, setN] = useState(0);
@@ -243,7 +310,7 @@ export function useEntryTaskCount(enabled: boolean) {
 const when = (iso: string) => new Date(iso).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
 
 export function EntryTasksAdmin() {
-  const [data, setData] = useState<{ pending: QueueItem[]; recent: RecentItem[] } | null>(null);
+  const [data, setData] = useState<TaskQueue | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -270,16 +337,70 @@ export function EntryTasksAdmin() {
     finally { setBusy(""); }
   }
 
+  async function decideClaim(item: ClaimItem, decision: "approve" | "reject") {
+    const key = `${item.competitionId}:${item.userId}`;
+    const note = (notes[key] ?? "").trim();
+    if (decision === "reject" && !note) return setError(`Tell @${item.xHandle} what to fix.`);
+    setBusy(key); setError(""); setDone("");
+    try {
+      await reviewEntryClaim(item.competitionId, item.userId, decision, note, item.version);
+      setDone(decision === "approve" ? `@${item.xHandle} is in ${item.title}.` : `Sent back to @${item.xHandle} with your note.`);
+      setRevision((r) => r + 1);
+    } catch (e) { setError(e instanceof Error ? e.message : "That didn’t work."); setRevision((r) => r + 1); }
+    finally { setBusy(""); }
+  }
+
+  const claims = data?.claims ?? [];
   return (
     <section className="ops-panel et-admin" aria-labelledby="et-admin-title">
       <div className="et-admin-head">
         <div><h2 id="et-admin-title">Free competition entry tasks</h2>
-          <p className="ops-context">Creators’ X tasks wait here. Open each link and check it’s a real, appropriate account or post. Players can join only after you approve.</p></div>
-        <span className={`et-admin-count${data?.pending.length ? " is-alert" : ""}`}><b>{data?.pending.length ?? "…"}</b><small>to check</small></span>
+          <p className="ops-context">Players’ X tasks and creators’ task lists wait here. Open each link and check it on X. Nobody joins until you approve.</p></div>
+        <span className={`et-admin-count${data && data.pending.length + claims.length ? " is-alert" : ""}`}><b>{data ? data.pending.length + claims.length : "…"}</b><small>to check</small></span>
       </div>
       {error && <p className="lc-error" role="alert">{error}</p>}
       {done && <p className="up-done" role="status">{done}</p>}
-      {!data ? <p className="ops-context">Loading…</p> : data.pending.length === 0 ? (
+      {!data ? <p className="ops-context">Loading…</p> : <>
+      <h3 className="et-admin-sub">Players waiting <small>{claims.length}</small></h3>
+      {claims.length === 0 ? (
+        <div className="et-admin-empty"><Icon name="check" size={22} /><div><b>No players waiting.</b><p>When a player sends their X tasks, they’ll appear here and you’ll get a notification.</p></div></div>
+      ) : (
+        <ul className="et-queue">
+          {claims.map((item) => {
+            const key = `${item.competitionId}:${item.userId}`;
+            return (
+              <li key={`${key}:${item.version}`} className="et-queue-card et-claim">
+                <div className="et-queue-top">
+                  <span className="et-queue-art"><Artwork theme={item.theme} /></span>
+                  <div><b><a href={`https://x.com/${item.xHandle}`} target="_blank" rel="noopener noreferrer">@{item.xHandle} <XMark size={11} /></a></b>
+                    <small>RYVO player @{item.player} · <Link href={`/collection/${item.competitionId}`} target="_blank">{item.title}</Link> · {item.placesLeft.toLocaleString()} {item.placesLeft === 1 ? "place" : "places"} left · sent {when(item.submittedAt)}{item.resubmitted ? " · sent again" : ""}</small></div>
+                </div>
+                <ol className="et-queue-tasks">
+                  {item.tasks.map((t) => {
+                    const proof = item.proofs[t.id];
+                    const check = t.kind === "follow" ? { href: `https://x.com/${item.xHandle}/following`, text: `Is @${t.handle} in their following?` }
+                      : t.kind === "like" ? { href: t.url, text: "Is @" + item.xHandle + " in the post’s likes?" }
+                      : { href: proof ?? t.url, text: proof ? proof.replace("https://x.com/", "") : "No link sent" };
+                    return (
+                      <li key={t.id}><span className="et-queue-kind"><Icon name={kindOf(t.kind).icon} size={14} />{kindOf(t.kind).name}</span>
+                        <span className="et-queue-label">{t.label}<small>{check.text}</small></span>
+                        <a href={check.href} target="_blank" rel="noopener noreferrer">Check on <XMark size={11} /></a></li>
+                    );
+                  })}
+                </ol>
+                <label className="et-queue-note"><span className="sr-only">Note to @{item.xHandle}</span>
+                  <input maxLength={200} placeholder="Note to the player (needed to send back)" value={notes[key] ?? ""} onChange={(e) => setNotes({ ...notes, [key]: e.target.value })} /></label>
+                <div className="et-queue-actions">
+                  <button type="button" className="secondary" disabled={!!busy} onClick={() => void decideClaim(item, "reject")}>Send back</button>
+                  <button type="button" className="primary" disabled={!!busy || item.placesLeft === 0} onClick={() => void decideClaim(item, "approve")}>{busy === key ? "Saving…" : item.placesLeft === 0 ? "Competition full" : "Let them in"}</button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <h3 className="et-admin-sub">Creators’ task lists <small>{data.pending.length}</small></h3>
+      {data.pending.length === 0 ? (
         <div className="et-admin-empty"><Icon name="check" size={22} /><div><b>All caught up.</b><p>New entry tasks from creators will appear here, and you’ll get a notification.</p></div></div>
       ) : (
         <ul className="et-queue">
@@ -306,12 +427,15 @@ export function EntryTasksAdmin() {
             </li>
           ))}
         </ul>
-      )}
-      {!!data?.recent.length && (
+      )}</>}
+      {!!(data?.recent.length || data?.recentClaims.length) && (
         <details className="et-recent"><summary>Recent decisions</summary>
-          <ul>{data.recent.map((r) => (
+          <ul>{data.recentClaims.map((r) => (
+            <li key={`${r.competitionId}:${r.xHandle}:${r.reviewedAt}`}><span className={`et-status is-${r.status}`}>{r.status === "approved" ? "Let in" : "Sent back"}</span>
+              <b>@{r.xHandle}</b><small>{r.title}{r.note ? ` · “${r.note}”` : ""}</small></li>
+          ))}{data.recent.map((r) => (
             <li key={`${r.id}:${r.reviewedAt}`}><span className={`et-status is-${r.status}`}>{r.status === "approved" ? "Approved" : "Sent back"}</span>
-              <b>{r.title}</b><small>{r.tasks} {r.tasks === 1 ? "task" : "tasks"} · {r.players.toLocaleString()} joined with X{r.note ? ` · “${r.note}”` : ""}</small></li>
+              <b>{r.title}</b><small>{r.tasks} {r.tasks === 1 ? "task" : "tasks"} · {r.players.toLocaleString()} let in{r.note ? ` · “${r.note}”` : ""}</small></li>
           ))}</ul>
         </details>
       )}

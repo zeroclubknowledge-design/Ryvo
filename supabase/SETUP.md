@@ -205,5 +205,13 @@ Run `supabase/migrations/202612150045_free_entry_tasks.sql` after migration 44 i
 
 - **Optional tasks.** When a creator or an admin picks **Free** on Create, an *Entry tasks* box appears. They can add up to 5 X tasks: follow an account, or like, repost or reply to a post. Links are checked and rewritten to `x.com`.
 - **RYVO checks creators' tasks.** A creator's tasks start *in review*, and nobody can join until an admin approves them in **Admin → Tasks** (the sidebar count includes them, and admins get a notification). Sending tasks back needs a note. The creator is notified and can fix and resubmit them from Create while nobody has joined. An admin's own tasks are approved at launch.
-- **Players join instantly.** Players open each task on X, then confirm with their X username, and they're in. One X account can join a competition only once. The username is saved with the entry (`ryvo_entry_task_done`).
+- **Players join after a check.** See *Entry task proof* below (migration 46).
 - **No way around it.** A database trigger refuses any free entry to a competition with tasks unless they're approved and the player has completed them.
+
+## Entry task proof
+
+Run `supabase/migrations/202612160046_entry_task_proofs.sql` after migration 45 in the SQL Editor.
+
+- **Players send proof.** On a free competition with tasks, a player enters their X username, does each task and pastes the link to their own repost (quote post) and reply. Follow and like are checked by username. Links must be posts from the username they entered.
+- **RYVO lets them in.** Requests wait in **Admin → Tasks → Players waiting** (in the sidebar count, with a notification). Each task has a *Check on X* link: the player's following list, the post for likes, and their repost and reply. **Let them in** enters the player and notifies them; **Send back** needs a note, and the player fixes it and sends again.
+- **Rules.** One X account per competition. The old instant join is switched off, and the database refuses any free entry to a competition with tasks unless an admin approved the player. Players who joined under migration 45 keep their place. Creators can change tasks only until the first player sends theirs.

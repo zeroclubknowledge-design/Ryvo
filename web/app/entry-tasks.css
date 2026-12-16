@@ -133,3 +133,31 @@
   .et-box, .et-switch, .et-switch i, .et-box-reveal, .et-progress i, .et-task, .et-handle { transition: none; }
   .et-edit-row, .et-queue-card, .et-task.is-done .et-task-check { animation: none; }
 }
+
+/* Proof: players send their username and repost/reply links; RYVO checks them. */
+.et-step { display: block; margin: 4px 0 -2px; font-size: 12px; font-weight: 700; color: #b9bdb4; }
+.et-task.has-link { flex-wrap: wrap; }
+.et-proof { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 12px; border-radius: 12px; background: #0f100f; box-shadow: inset 0 0 0 1px #ffffff14; color: #8d9189; transition: box-shadow 160ms ease; }
+.et-proof:focus-within { box-shadow: inset 0 0 0 1.5px #a8e36a80; }
+.et-proof:has(input[aria-invalid="true"]) { box-shadow: inset 0 0 0 1.5px var(--ryvo-pink-soft, #ff7ad9); }
+.et-proof input { flex: 1; min-width: 0; border: 0; background: transparent; color: #f5f5f3; font: inherit; font-size: 13px; outline: none; }
+.et-proof .ryvo-icon { color: var(--ryvo-green); flex: none; }
+.et-proof-error { flex: 1 0 100%; }
+.et-cta-hint { margin: -4px 0 0; font-size: 12px; color: #8d9189; text-align: center; }
+.et-wait-line { margin: 0; font-size: 13px; color: #8d9189; }
+.et-review { display: grid; justify-items: center; gap: 8px; padding: 22px 18px; border-radius: 20px; text-align: center; background: radial-gradient(120% 90% at 50% 0%, #2a1f3d, #171817 70%); box-shadow: inset 0 0 0 1px #6338bc66; }
+.et-review > b { font-size: 16px; color: #f5f5f3; }
+.et-review p { margin: 0; font-size: 13px; line-height: 1.5; color: #b9bdb4; max-width: 34ch; }
+.et-review p strong { color: #f5f5f3; }
+.et-review-pulse { position: relative; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: #f5f5f3; color: #111; }
+.et-review-pulse::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 0 2px #a8e36a; opacity: 0; animation: et-ring 2.2s cubic-bezier(.2, .8, .2, 1) infinite; }
+@keyframes et-ring { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+.et-review-links { display: grid; gap: 6px; width: 100%; margin: 4px 0 0; padding: 0; list-style: none; }
+.et-review-links li { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; background: #ffffff0a; font-size: 12px; color: #b9bdb4; text-align: left; }
+.et-review-links a { margin-left: auto; color: #f5f5f3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+.et-review-edit { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #d6d8d2; font: inherit; font-size: 12.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; justify-self: center; }
+.et-admin-sub { display: flex; align-items: center; gap: 8px; margin: 18px 0 10px; font-size: 14px; font-weight: 750; color: #f5f5f3; }
+.et-admin-sub small { min-width: 22px; padding: 2px 7px; border-radius: 999px; background: #ffffff12; font-size: 11px; text-align: center; color: #d6d8d2; }
+.et-queue-label small { display: block; margin-top: 2px; font-size: 11.5px; color: #8d9189; overflow-wrap: anywhere; }
+.et-claim .et-queue-top b a { color: #f5f5f3; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+@media (prefers-reduced-motion: reduce) { .et-review-pulse::after { animation: none; } }

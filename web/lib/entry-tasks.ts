@@ -1,10 +1,12 @@
 import { supabase } from "@/lib/supabase";
 
 /**
- * Entry tasks for free competitions (migration 45). A creator or admin can add
- * up to 5 X tasks; a creator's list is checked by a RYVO admin before anyone
- * can join. Players open each task on X, then confirm with their X username
- * and are let in at once. Links are checked the same way in the database.
+ * Entry tasks for free competitions (migrations 45 and 46). A creator or admin
+ * can add up to 5 X tasks; a creator's list is checked by a RYVO admin before
+ * anyone can join. Players do the tasks, then send proof: their X username
+ * (follow and like) and the link to their own repost or reply. A RYVO admin
+ * checks it on X and approves them into the competition.
+ * Links are checked the same way in the database.
  */
 export const MAX_ENTRY_TASKS = 5;
 export type EntryTaskKind = "follow" | "like" | "repost" | "reply";
@@ -56,19 +58,40 @@ export const cleanXUsername = (v: string) => v.trim().replace(/^@/, "").toLowerC
 
 async function call<T>(action: string, payload: Record<string, unknown> = {}) {
   const { data, error } = await supabase().rpc("ryvo_entry_tasks", { action, payload });
-  if (error) throw Error(error.code === "PGRST202" ? "Entry tasks need the latest Ryvo database update (202612150045_free_entry_tasks.sql)." : error.message);
+  if (error) throw Error(error.code === "PGRST202" ? "Entry tasks need the latest Ryvo database update (202612160046_entry_task_proofs.sql)." : error.message);
   return data as T;
 }
 
-export const joinWithTasks = (competitionId: string, xHandle: string, done: string[]) =>
-  call<{ status: string; competitionId: string; credits?: number; xHandle?: string }>("join", { competitionId, xHandle, done });
-export const myTaskHandle = (competitionId: string) => call<{ xHandle: string | null }>("mine", { competitionId });
+/** Tasks a player proves with a link to their own post. */
+export const needsLink = (kind: EntryTaskKind) => kind === "repost" || kind === "reply";
+
+/** Check a player's proof link like the database does: a post from their own X account. */
+export function checkProofLink(link: string, handle: string, task: EntryTask): { url: string } | { error: string } {
+  let url = link.trim().replace(/^(https?:\/\/)?(www\.|mobile\.)?(x|twitter)\.com\//i, "https://x.com/");
+  url = url.replace(/[?#].*$/, "").replace(/\/+$/, "").replace(/\/(photo|video)\/\d+$/, "");
+  if (!link.trim()) return { error: `Paste the link to your ${task.kind}.` };
+  if (!/^https:\/\/x\.com\/[A-Za-z0-9_]{1,15}\/status\/\d{1,25}$/.test(url)) return { error: "Use a link to a post on X, like x.com/you/status/123." };
+  if (handle && url.split("/")[3].toLowerCase() !== handle) return { error: `The link must be a post from @${handle}.` };
+  if (url.toLowerCase() === task.url.toLowerCase()) return { error: `Paste the link to your own ${task.kind}, not the original post.` };
+  return { url };
+}
+
+export type ClaimStatus = "pending" | "approved" | "rejected" | null;
+export type MyClaim = { status: ClaimStatus; xHandle: string | null; proofs?: Record<string, string>; note?: string | null; updatedAt?: string };
+export const submitEntryProof = (competitionId: string, xHandle: string, proofs: Record<string, string>) =>
+  call<{ status: "pending"; xHandle: string; proofs: Record<string, string> }>("submit", { competitionId, xHandle, proofs });
+export const myEntryClaim = (competitionId: string) => call<MyClaim>("mine", { competitionId });
 export const updateEntryTasks = (competitionId: string, tasks: EntryTaskInput[]) =>
   call<{ status: TasksStatus; entryTasks: EntryTask[] }>("update", { competitionId, tasks });
 
 export type QueueItem = { id: string; title: string; theme: string; creator: string; official: boolean; capacity: number; tasks: EntryTask[]; submittedAt: string; version: string | null };
 export type RecentItem = { id: string; title: string; status: TasksStatus; note: string | null; reviewedAt: string; tasks: number; players: number };
-export const entryTaskQueue = () => call<{ pending: QueueItem[]; recent: RecentItem[] }>("queue");
+export type ClaimItem = { competitionId: string; userId: string; title: string; theme: string; player: string; xHandle: string; proofs: Record<string, string>; tasks: EntryTask[]; version: number; submittedAt: string; resubmitted: boolean; placesLeft: number };
+export type RecentClaim = { competitionId: string; title: string; xHandle: string; status: ClaimStatus; note: string | null; reviewedAt: string };
+export type TaskQueue = { pending: QueueItem[]; claims: ClaimItem[]; recent: RecentItem[]; recentClaims: RecentClaim[] };
+export const entryTaskQueue = () => call<TaskQueue>("queue");
 export const entryTaskCount = () => call<{ pending: number }>("count");
 export const reviewEntryTasks = (competitionId: string, decision: "approve" | "reject", note: string, version: string | null) =>
   call<{ status: TasksStatus }>("review", { competitionId, decision, note, ...(version ? { version } : {}) });
+export const reviewEntryClaim = (competitionId: string, userId: string, decision: "approve" | "reject", note: string, version: number) =>
+  call<{ status: ClaimStatus }>("review-claim", { competitionId, userId, decision, note, version: String(version) });
