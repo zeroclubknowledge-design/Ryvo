@@ -3,9 +3,9 @@ import { supabase } from "@/lib/supabase";
 /**
  * Entry tasks for free competitions (migrations 45 and 46). A creator or admin
  * can add up to 5 X tasks; a creator's list is checked by a RYVO admin before
- * anyone can join. Players do the tasks, then send proof: their X username
- * (follow and like) and the link to their own repost or reply. A RYVO admin
- * checks it on X and approves them into the competition.
+ * anyone can join. Players do the tasks, then send their X username. A RYVO
+ * admin checks every task on X by that username and approves them into the
+ * competition (migration 47).
  * Links are checked the same way in the database.
  */
 export const MAX_ENTRY_TASKS = 5;
@@ -58,28 +58,14 @@ export const cleanXUsername = (v: string) => v.trim().replace(/^@/, "").toLowerC
 
 async function call<T>(action: string, payload: Record<string, unknown> = {}) {
   const { data, error } = await supabase().rpc("ryvo_entry_tasks", { action, payload });
-  if (error) throw Error(error.code === "PGRST202" ? "Entry tasks need the latest Ryvo database update (202612160046_entry_task_proofs.sql)." : error.message);
+  if (error) throw Error(error.code === "PGRST202" ? "Entry tasks need the latest Ryvo database update (202612160047_entry_task_username_only.sql)." : error.message);
   return data as T;
-}
-
-/** Tasks a player proves with a link to their own post. */
-export const needsLink = (kind: EntryTaskKind) => kind === "repost" || kind === "reply";
-
-/** Check a player's proof link like the database does: a post from their own X account. */
-export function checkProofLink(link: string, handle: string, task: EntryTask): { url: string } | { error: string } {
-  let url = link.trim().replace(/^(https?:\/\/)?(www\.|mobile\.)?(x|twitter)\.com\//i, "https://x.com/");
-  url = url.replace(/[?#].*$/, "").replace(/\/+$/, "").replace(/\/(photo|video)\/\d+$/, "");
-  if (!link.trim()) return { error: `Paste the link to your ${task.kind}.` };
-  if (!/^https:\/\/x\.com\/[A-Za-z0-9_]{1,15}\/status\/\d{1,25}$/.test(url)) return { error: "Use a link to a post on X, like x.com/you/status/123." };
-  if (handle && url.split("/")[3].toLowerCase() !== handle) return { error: `The link must be a post from @${handle}.` };
-  if (url.toLowerCase() === task.url.toLowerCase()) return { error: `Paste the link to your own ${task.kind}, not the original post.` };
-  return { url };
 }
 
 export type ClaimStatus = "pending" | "approved" | "rejected" | null;
 export type MyClaim = { status: ClaimStatus; xHandle: string | null; proofs?: Record<string, string>; note?: string | null; updatedAt?: string };
-export const submitEntryProof = (competitionId: string, xHandle: string, proofs: Record<string, string>) =>
-  call<{ status: "pending"; xHandle: string; proofs: Record<string, string> }>("submit", { competitionId, xHandle, proofs });
+export const submitEntryProof = (competitionId: string, xHandle: string) =>
+  call<{ status: "pending"; xHandle: string }>("submit", { competitionId, xHandle });
 export const myEntryClaim = (competitionId: string) => call<MyClaim>("mine", { competitionId });
 export const updateEntryTasks = (competitionId: string, tasks: EntryTaskInput[]) =>
   call<{ status: TasksStatus; entryTasks: EntryTask[] }>("update", { competitionId, tasks });
