@@ -172,6 +172,9 @@ button,a { touch-action:manipulation; }
 .auth-code-help { margin: 18px 0 0; font-size: 13px; line-height: 1.6; color: #9da19a; text-align: center; }
 .auth-text-button { padding: 0; border: 0; background: none; color: #e5b7ed; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .auth-text-button:disabled { opacity: .5; cursor: default; }
+.auth-forgot { display: flex; justify-content: flex-end; margin: 10px 0 0; font-size: 11px; }
+.auth-forgot .auth-text-button { min-height: 32px; color: #b2c5a0; font-weight: 600; }
+.auth-forgot .auth-text-button:hover { color: #e5b7ed; }
 .auth-code-step .auth-switch { text-align: center; }
 @media (max-width: 420px) { .auth-code-boxes { gap: 7px; } .auth-code-boxes span { border-radius: 13px; } }
 @media (prefers-reduced-motion: reduce) { .auth-code-boxes span { transition: none; } .auth-code-boxes span.is-active::after { animation: none; } }

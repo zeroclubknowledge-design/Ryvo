@@ -215,3 +215,9 @@ Run `supabase/migrations/202612160046_entry_task_proofs.sql` after migration 45 
 - **Players send their X username.** On a free competition with tasks, a player opens each task on X, does it, then sends their X username once. Every task is checked by that username. Run `supabase/migrations/202612160047_entry_task_username_only.sql` after 46: it drops the repost and reply link boxes.
 - **RYVO lets them in.** Requests wait in **Admin → Tasks → Players waiting** (in the sidebar count, with a notification). Each task has a *Check on X* link: the player's following list, the post's likes (sign in as the post's account to see them), its reposts, and an X search for the player's replies to it. **Let them in** enters the player and notifies them; **Send back** needs a note, and the player fixes it and sends again.
 - **Rules.** One X account per competition. The old instant join is switched off, and the database refuses any free entry to a competition with tasks unless an admin approved the player. Players who joined under migration 45 keep their place. Creators can change tasks only until the first player sends theirs.
+
+## Forgot password (6-digit code)
+
+Sign in has a **Forgot password?** link. The player enters their email, gets a 6-digit code, enters it in the same six boxes as sign-up and sign-in, then chooses a new password and is signed in.
+
+To send the code, set Supabase's reset email once: **Authentication → Emails → Reset password**. Set the subject to `Reset your RYVO password` and paste the whole of `supabase/templates/reset-password.html` as the body. The template shows `{{ .Token }}`, the 6-digit code. Without it, Supabase's default email sends only a link and players won't get a code. No database migration is needed.

@@ -15,13 +15,15 @@ import { passwordMatches, supabase } from "@/lib/supabase";
 /* Sign up and sign in. New players confirm their email with the 6-digit code
    from the "Welcome to RYVO" email. Returning players enter their password,
    then confirm it's them with the 6-digit code from the "Welcome back" email.
+   Forgot your password? Enter your email, then the 6-digit code from the
+   "Reset your RYVO password" email, then choose a new password.
    Phantom players can skip both and sign in with a wallet signature instead. */
 
 const CODE_LENGTH = 6;
 // Supabase can be set to send longer codes (up to 8 digits); accept those too.
 const CODE_MAX = 8;
 const RESEND_SECONDS = 60;
-type CodeFor = "signup" | "email";
+type CodeFor = "signup" | "email" | "recovery";
 
 function friendly(e: unknown, fallback: string) {
   const text = e instanceof Error ? e.message : "";
@@ -158,6 +160,9 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
   const [wait, setWait] = useState(0);
   // Wallet players without a player name pick one before they play.
   const [walletUser, setWalletUser] = useState<User | null>(null);
+  // Forgot password: ask for the email, then the code (codeFor "recovery"), then a new password.
+  const [resetting, setResetting] = useState(false);
+  const [newPassword, setNewPassword] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -192,6 +197,10 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
 
   async function sendSignInCode() {
     const { error } = await supabase().auth.signInWithOtp({ email: address, options: { shouldCreateUser: false } });
+    if (error) throw error;
+  }
+  async function sendResetCode() {
+    const { error } = await supabase().auth.resetPasswordForEmail(address, { redirectTo: redirect() });
     if (error) throw error;
   }
   async function resendSignupCode() {
@@ -258,6 +267,10 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
         console.warn("RYVO code check failed:", error.message);
         throw error;
       }
+      if (codeFor === "recovery") {
+        setCodeFor(null); setCode(""); setPassword(""); setConfirm(""); setNewPassword(true); setBusy(false);
+        return;
+      }
       enter();
     } catch (e) {
       setError(friendly(e, "That code didn’t work. Try again."));
@@ -270,10 +283,50 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
     if (wait > 0 || busy) return;
     setBusy(true); setError(""); setMessage("");
     try {
-      if (codeFor === "signup") await resendSignupCode(); else await sendSignInCode();
+      if (codeFor === "signup") await resendSignupCode(); else if (codeFor === "recovery") await sendResetCode(); else await sendSignInCode();
       setWait(RESEND_SECONDS); setCode(""); setMessage(`A new code is on its way to ${address}.`);
     } catch (e) { setError(friendly(e, "We couldn’t send a new code. Try again.")); }
     finally { setBusy(false); }
+  }
+
+  function startReset() {
+    setResetting(true); setError(""); setMessage(""); setPassword(""); setBusy(false);
+  }
+
+  async function requestReset(e: React.FormEvent) {
+    e.preventDefault();
+    setError(""); setMessage(""); setBusy(true);
+    try {
+      await sendResetCode();
+      setResetting(false);
+      openCodeStep("recovery");
+    } catch (e) {
+      setError(friendly(e, "We couldn’t send a reset code. Try again."));
+      setBusy(false);
+    }
+  }
+
+  async function saveNewPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (password !== confirm) { setError("Your passwords do not match."); return; }
+    setBusy(true);
+    try {
+      const { error } = await supabase().auth.updateUser({ password });
+      if (error) throw error;
+      enter();
+    } catch (e) {
+      const text = e instanceof Error ? e.message : "";
+      setError(/different from the old|same.*password/i.test(text) ? "Choose a password you haven’t used for RYVO before."
+        : /weak|at least/i.test(text) ? "Choose a stronger password: at least 8 characters."
+        : /session|jwt|not authenticated/i.test(text) ? "Your reset code has expired. Start again to get a new one."
+        : friendly(e, "We couldn’t save your new password. Try again."));
+      setBusy(false);
+    }
+  }
+
+  function cancelReset() {
+    setResetting(false); setNewPassword(false); setCodeFor(null); setCode(""); setPassword(""); setConfirm(""); setError(""); setMessage(""); setBusy(false);
   }
 
   function walletSignedIn(user: User) {
@@ -299,6 +352,7 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
   }
 
   const welcome = codeFor === "signup";
+  const recovery = codeFor === "recovery";
 
   return (
     <div className="auth-page">
@@ -338,18 +392,54 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
               <Icon name="arrow" />
             </button>
           </form>
+        ) : newPassword ? (
+          <form className="auth-code-step" onSubmit={(e) => void saveNewPassword(e)}>
+            <p className="eyebrow">CODE CONFIRMED</p>
+            <h1>Choose a new password.</h1>
+            <p className="auth-intro">Use it next time you sign in to <b className="auth-code-email">{address}</b>. Your boards, pieces and wallet are just as you left them.</p>
+            <label>New password
+              <div className="auth-password">
+                <input type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} autoFocus
+                  placeholder="At least 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+              </div>
+            </label>
+            <label>Confirm new password
+              <input type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} placeholder="Enter it again" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            </label>
+            {error && <p className="error" role="alert">{error}</p>}
+            <button className="primary auth-submit" disabled={busy}>
+              {busy ? "Saving…" : "Save & sign in"}
+              <Icon name="arrow" />
+            </button>
+          </form>
+        ) : resetting ? (
+          <form className="auth-code-step" onSubmit={(e) => void requestReset(e)}>
+            <p className="eyebrow">FORGOT YOUR PASSWORD?</p>
+            <h1>Let’s get you back in.</h1>
+            <p className="auth-intro">Enter your account email. We’ll send a 6-digit code, then you can choose a new password.</p>
+            <label>Email address
+              <input type="email" autoComplete="email" required maxLength={150} autoFocus placeholder="player@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            {error && <p className="error" role="alert">{error}</p>}
+            <button className="primary auth-submit" disabled={busy}>
+              {busy ? "Sending…" : "Send my code"}
+              <Icon name="arrow" />
+            </button>
+            <p className="auth-switch">Remembered it? <button type="button" className="auth-text-button" onClick={cancelReset}>Back to sign in</button></p>
+          </form>
         ) : codeFor ? (
           <form className="auth-code-step" onSubmit={(e) => { e.preventDefault(); void verify(); }}>
-            <p className="eyebrow">{welcome ? "ONE LAST STEP" : "WELCOME BACK, PLAYER"}</p>
+            <p className="eyebrow">{welcome ? "ONE LAST STEP" : recovery ? "PASSWORD RESET" : "WELCOME BACK, PLAYER"}</p>
             <h1>Check your email.</h1>
             <p className="auth-intro">
-              We sent a code to <b className="auth-code-email">{address}</b>. Enter it here to {welcome ? "activate your player account" : "finish signing in"}.
+              We sent a code to <b className="auth-code-email">{address}</b>. Enter it here to {welcome ? "activate your player account" : recovery ? "choose a new password" : "finish signing in"}.
             </p>
             <CodeBoxes value={code} onChange={(v) => { setCode(v); setError(""); }} onComplete={(v) => void verify(v)} disabled={busy} />
             {message && <p className="auth-confirmation" role="status">{message}</p>}
             {error && <p className="error" role="alert">{error}</p>}
             <button className="primary auth-submit" disabled={busy || code.length < CODE_LENGTH}>
-              {busy ? "Checking…" : welcome ? "Activate my account" : "Sign in & play"}
+              {busy ? "Checking…" : welcome ? "Activate my account" : recovery ? "Continue" : "Sign in & play"}
               <Icon name="arrow" />
             </button>
             <p className="auth-code-help">
@@ -357,8 +447,8 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
                 : <>No email? Check spam, or <button type="button" className="auth-text-button" disabled={busy} onClick={() => void resend()}>send a new code</button>.</>}
             </p>
             <p className="auth-switch">
-              {welcome ? "Wrong email?" : "Not your account?"}{" "}
-              <button type="button" className="auth-text-button" onClick={() => { setCodeFor(null); setCode(""); setPassword(""); setError(""); setMessage(""); setBusy(false); }}>{welcome ? "Change it" : "Start again"}</button>
+              {welcome || recovery ? "Wrong email?" : "Not your account?"}{" "}
+              <button type="button" className="auth-text-button" onClick={() => { if (recovery) { cancelReset(); setResetting(true); return; } setCodeFor(null); setCode(""); setPassword(""); setError(""); setMessage(""); setBusy(false); }}>{welcome || recovery ? "Change it" : "Start again"}</button>
             </p>
           </form>
         ) : (
@@ -395,6 +485,9 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
                 <button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
               </div>
             </label>
+            {!signup && (
+              <p className="auth-forgot"><button type="button" className="auth-text-button" onClick={startReset}>Forgot password?</button></p>
+            )}
             {signup && (
               <label>Confirm password
                 <input type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} placeholder="Enter your password again" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
