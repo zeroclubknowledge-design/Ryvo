@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Artwork, Icon } from "@/components/collection-art";
+import { GuideReveal } from "@/components/motion/guide-reveal";
 import { UniversalPiece3D } from "@/components/universal-piece-3d";
 
 const playerSteps = [
@@ -16,7 +17,7 @@ const creatorSteps = [
 ];
 
 export function HowRyvoWorks() {
-  return <>
+  return <><GuideReveal/>
     <section className="guide-heading">
       <div>
         <p className="eyebrow">ABOUT RYVO</p>

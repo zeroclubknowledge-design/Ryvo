@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 
 import { BackButton } from "@/components/back-button";
 import { Icon } from "@/components/collection-art";
+import { JoinedTick } from "@/components/motion/joined-tick";
 import { MerchantPay, PayMethodTabs, type PayMethod } from "@/components/merchant-pay";
 import { RyvoWalletPay } from "@/components/ryvo-wallet-pay";
 import { WalletConnectOptions } from "@/components/wallet-page";
@@ -86,6 +87,7 @@ function JoinPanel({ competition: c, user, joined, onJoined }: Props) {
   if (joined || result === "joined") {
     return (
       <section className="jc is-in" aria-live="polite">
+        {result === "joined" && <JoinedTick />}
         <span className="jc-badge"><Icon name="check" size={16} /> You’re in</span>
         {xHandle && <span className="jc-badge is-x"><XMark size={12} /> Tasks approved · @{xHandle}</span>}
         <h2>Your board is ready.</h2>

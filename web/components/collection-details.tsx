@@ -36,7 +36,7 @@ export function CollectionDetails({competition:c,state,ready,busy,error,saved,on
    <section className="collection-summary">
     <div className="summary-topline"><span className={`collection-status ${c.status}`}><i/>{status}</span><span className="collection-category">{c.category}</span></div>
     <h1>{c.title}<span>.</span></h1>
-    <div className="collection-creator"><span className="creator-avatar">{c.artist.split(" ").map(s=>s[0]).join("")}</span><div><small>Created by</small><span>{c.artist} <b className="verified">✳</b></span></div></div>
+    <div className="collection-creator"><span className="creator-avatar">{c.artist.split(" ").map(s=>s[0]).join("")}</span><div><small>Created by</small><span>{c.artist} <b className="verified"><Icon name="verified" size={15}/></b></span></div></div>
     <p className="collection-description">{c.description||stories[c.id]}</p>
     <div className="collection-numbers"><div><Icon name="boards" size={16}/><b>{c.total}</b><span>Unique pieces</span></div><div><Icon name="spark" size={16}/><b>{Math.max(0,c.winners-(c.remaining??c.winners))}<small> / {c.winners}</small></b><span>Winner slots filled</span></div><div><Icon name="time" size={16}/><b>{c.status==="active"?<>{c.days}<small> days</small></>:c.status==="ended"?"Ended":"1 month"}</b><span>{c.status==="active"?"Remaining":"Starts when full"}</span></div></div>
     <div className="collection-entry-card">

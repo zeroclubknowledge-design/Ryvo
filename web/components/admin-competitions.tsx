@@ -81,7 +81,7 @@ export function AdminCompetitions({ rows, busy, run }: { rows: Row[]; busy: bool
           <button className="primary" disabled={!multOk || multBusy || multValue === rules.universalMultiplier} onClick={() => void saveMultiplier()}>{multBusy ? "Saving…" : "Save price"}</button>
         </div>
       </section>
-      {done && <div className="ops-success" role="status"><Icon name="check" size={18} />{done}<button aria-label="Dismiss update" onClick={() => setDone("")}>×</button></div>}
+      {done && <div className="ops-success" role="status"><Icon name="check" size={18} />{done}<button aria-label="Dismiss update" onClick={() => setDone("")}><Icon name="close" size={16} /></button></div>}
 
       {confirm && (
         <section className="ops-panel ops-delete" role="alertdialog" aria-labelledby="ops-delete-title">

@@ -45,9 +45,12 @@ import {
   readStoredCatalog,
 } from "@/lib/live-cache";
 import { loadLiveData } from "@/lib/live-data";
-import { artworkCount, pieceCopies, piecesPerArtwork } from "@/lib/artworks";
+import { artworkCount, artworkThemes, pieceCopies, piecesPerArtwork } from "@/lib/artworks";
+import dynamic from "next/dynamic";
 import { completedBoards, levelFor, levelProgress } from "@/lib/levels";
 import { supabase } from "@/lib/supabase";
+
+const ArtworkDeck = dynamic(() => import("@/components/motion/artwork-deck"), { ssr: false, loading: () => <div className="art-deck-wait" aria-hidden="true" /> });
 
 type View =
   | "explore"
@@ -306,8 +309,8 @@ export function LiveRyvoApp({
                 {detail ? <CollectionTopBar id={detail.id} view="collectible" backHref="/explore" backLabel="Back to explore" /> : <BackLink href="/explore" ariaLabel="Back to explore" />}
                 {detail ? (
                   <section className="live-collection">
-                    <div className="live-collection-art">
-                      <Artwork theme={detail.theme} />
+                    <div className={`live-collection-art${artworkCount(detail) > 1 ? " is-deck" : ""}`}>
+                      {artworkCount(detail) > 1 ? <ArtworkDeck themes={artworkThemes(detail)} /> : <Artwork theme={detail.theme} />}
                     </div>
                     <div className="competition-title-row"><h1><AnimatedGameTitle text={detail.title}/></h1><CompetitionEditAction competition={detail} userId={user?.id} onSaved={() => setRetry(value => value + 1)}/></div>
                     <p>{detail.description}</p>

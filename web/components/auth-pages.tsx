@@ -367,7 +367,7 @@ export function AuthPage({ mode }: { mode: "signup" | "signin" }) {
           <p className="eyebrow">{signup ? "YOUR NEXT ROUND STARTS HERE" : "BACK FOR YOUR NEXT MOVE?"}</p>
           <h2>{signup ? <>Your name.<br />Your board.<br /><em>Your game.</em></> : <>The board<br />is waiting.<br /><em>Let’s play.</em></>}</h2>
           <div>
-            <span>✳</span>
+            <span><Icon name="spark" size={40} /></span>
             <p>{signup ? "Join the players racing for the complete picture." : "Sign in and pick up where your last piece left off."}</p>
           </div>
         </div>

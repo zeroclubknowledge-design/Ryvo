@@ -2,8 +2,9 @@
 
 import { freeDrawsOf } from "@/lib/free-draws";
 import type { User } from "@supabase/supabase-js";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CompetitionEditAction } from "@/components/competition-edit-action";
 import { AnimatedGameTitle } from "@/components/board-gallery";
@@ -18,8 +19,14 @@ import { artworkCount, artworkThemes, pieceCopies, pieceLabel, piecesPerArtwork,
 import { supabase } from "@/lib/supabase";
 import { UniversalPiece3D } from "@/components/universal-piece-3d";
 import { SectionTabs } from "@/components/section-tabs";
+import { rippleFrom } from "@/components/motion/board-ripple";
+import { CountTo } from "@/components/motion/count-to";
+import { DrawnPiece } from "@/components/motion/drawn-piece";
+import { artworkImage } from "@/lib/motion";
 import { ownedAvatarPath, PROFILE_PHOTO_BUCKET } from "@/lib/profile-media";
 import { PlayerFace, ProBadge, useHasRyvy } from "@/components/player-face";
+
+const WinMoment = dynamic(() => import("@/components/motion/win-moment"), { ssr: false });
 
 const LEADERBOARD_SIZE = 5;
 
@@ -102,15 +109,34 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
   const [tab, setTab] = useState<"board" | "universal" | "leaders">("board");
   const [art, setArt] = useState(0);
   const refresh = useCallback(() => setRevision((v) => v + 1), []);
+  const grid = useRef<HTMLDivElement>(null);
+  const [gridAspect, setGridAspect] = useState(1);
+  // True once the board has loaded unfinished, so only a win that happens now plays the moment.
+  const playing = useRef(false);
+  const [won, setWon] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     let active = true;
     play<BoardState>("state", { competitionId: c.id })
-      .then((s) => { if (active) { setState(s); setError(""); } })
+      .then((s) => {
+        if (!active) return;
+        if (playing.current && s.finish?.winner) setWon(true);
+        playing.current = s.joined && !s.finish;
+        setState(s); setError("");
+      })
       .catch((e: Error) => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [user, c.id, revision]);
+
+  // The piece that just landed sends a small wave through the board.
+  useEffect(() => {
+    const el = grid.current;
+    if (reveal === null || !el) return;
+    const frame = requestAnimationFrame(() => { setGridAspect(el.clientWidth / Math.max(1, el.clientHeight)); void rippleFrom(el, reveal % piecesPerArtwork(c)).catch(() => {}); });
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per drawn piece; the piece count never changes during a round.
+  }, [reveal]);
 
   // While waiting for places to fill, check now and then so the board opens by itself.
   useEffect(() => {
@@ -226,10 +252,10 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
           {state.settlement && state.settlement.universal > 0 && <Link className="pill-link" href="/wallet">Open wallet</Link>}</div>
       )}
       {state?.finish && (
-        <div className="board-complete-note" role="status"><Icon name="check" /><span>{state.finish.winner
+        <div className="board-complete-note" role="status"><Icon name={state.finish.winner ? "trophy" : "check"} /><span>{state.finish.winner
           ? `${arts > 1 && state.finish.artwork != null ? `Artwork ${state.finish.artwork + 1} complete` : "Board complete"} — you finished #${state.finish.place} and took a winner slot.`
           : `Board complete — you finished #${state.finish.place}. The winner slots were already taken.`}</span>
-          {state.finish.winner && <WinnerTokens competitionId={c.id} />}</div>
+          {state.finish.winner && <><WinnerTokens competitionId={c.id} /><button type="button" className="pill-link" onClick={() => setWon(true)}><Icon name="replay" size={16} /> Replay</button></>}</div>
       )}
       {state?.ended && state.finish && state.settlement && (
         <div className="board-complete-note live-settled-note" role="status"><UniversalPiece3D size={30} /><span className="live-settled-text">{(() => {
@@ -254,7 +280,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
               </button>
             ))}
           </div>}
-          <div className="piece-grid board-canvas-grid" style={{ display: "block", position: "relative" }}>
+          <div ref={grid} className="piece-grid board-canvas-grid" style={{ display: "block", position: "relative" }}>
             <Artwork key={themes[shownArt]} theme={themes[shownArt] ?? c.theme} />
             {fragments.map((f, local) => {
               const index = offset + local;
@@ -278,20 +304,22 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
         <aside className="board-action-column">
           <section className="board-progress-card">
             <div className="board-progress-main">
-              <div className="board-progress-ring" style={{ background: `conic-gradient(var(--ryvo-green) ${percent}%, #2a2c2a 0)` }}><span>{percent}<small>%</small></span></div>
+              <div className="board-progress-ring" style={{ background: `conic-gradient(var(--ryvo-green) ${percent}%, #2a2c2a 0)` }}><span><CountTo value={percent} /><small>%</small></span></div>
               <div><strong>{best}<small> / {per}</small></strong><p>{arts > 1 ? "on your closest artwork" : "pieces collected"}</p></div>
             </div>
             <div className="board-mini-stats">
-              <div><Icon name="spark" /><b>{Math.max(0, c.winners - (c.remaining ?? c.winners))}<small> / {c.winners}</small></b><span>Winner slots filled</span></div>
+              <div><Icon name="trophy" /><b>{Math.max(0, c.winners - (c.remaining ?? c.winners))}<small> / {c.winners}</small></b><span>Winner slots filled</span></div>
               <div><Icon name="time" /><b>{state?.ended ? "Ended" : state?.live && days !== null ? <>{days}<small> days</small></> : "Not started"}</b><span>{state?.live ? "Left in the round" : "One-month round"}</span></div>
             </div>
-            <div className="board-wallet-line"><Icon name="wallet" /><span>RYVO Credit</span><strong>{state ? credit(state.credits) : "…"}</strong></div>
+            <div className="board-wallet-line"><Icon name="wallet" /><span>RYVO Credit</span><strong>{state ? <CountTo value={state.credits} format={credit} /> : "…"}</strong></div>
           </section>
         </aside>
       </div>
 
       <section className="universal-reveal-card live-draw-card" aria-live="polite">
-        <div className="universal-reveal-symbol"><Icon name="spark" size={40} /></div>
+        <div className={`universal-reveal-symbol${reveal !== null ? " is-piece" : ""}${busy === "draw" ? " is-opening" : ""}`}>{reveal !== null
+          ? <DrawnPiece key={reveal} theme={themes[Math.floor(reveal / per)] ?? c.theme} fragment={fragments[reveal % per]} aspect={gridAspect} />
+          : <Icon name="spark" size={40} />}</div>
         <div>
           <h2>{reveal !== null ? `You got piece ${pieceLabel(c, reveal)}.` : "Open a piece. Find your next move."}</h2>
           <p>{reveal !== null
@@ -352,6 +380,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
           </ol>
         </section>
       )}
+      {won && state?.finish && <WinMoment image={artworkImage(themes[state.finish.artwork ?? 0] ?? c.theme)} title={c.title} place={state.finish.place} onClose={() => setWon(false)} />}
       {selling !== null && <ListSpareSheet key={selling} competitionId={c.id} piece={selling} pieceName={pieceLabel(c, selling)} owned={counts[selling]} drawPrice={c.fee ? Math.round((c.fee * 10) / c.total) : 100} onClose={() => setSelling(null)} onChanged={refresh} />}
     </div>
   );

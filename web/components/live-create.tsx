@@ -4,7 +4,7 @@ import { freeThird } from "@/lib/free-draws";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { Artwork, Icon, storedArtworkUrl } from "@/components/collection-art";
 import { WalletConnectOptions } from "@/components/wallet-page";
@@ -19,6 +19,7 @@ import { useEconomics } from "@/lib/use-economics";
 import { entrySplit } from "@/lib/economics";
 import { CREATOR_SHARE, launchFeeBreakdown } from "@/lib/launch-fee";
 import { shortAddress } from "@/lib/solana-config";
+import { TitleIdeas } from "@/components/motion/title-ideas";
 import { supabase } from "@/lib/supabase";
 import { useCompetitionRules } from "@/lib/competition-edit";
 import { ART_MAX_BYTES as MAX_BYTES, ART_TYPES as TYPES, CompetitionEditSheet, UploadTile, type ArtImage as Image } from "@/components/competition-edit";
@@ -71,6 +72,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
   const [cover, setCover] = useState<Image | null>(() => restoredImage(saved?.coverPath));
   const [uploading, setUploading] = useState<"" | "cover" | `artwork-${number}`>("");
   const [title, setTitle] = useState(saved?.title ?? "");
+  const titleField = useRef<HTMLInputElement>(null);
   const [story, setStory] = useState(saved?.story ?? "");
   const [total, setTotal] = useState(saved?.total ?? 12);
   // Number boxes hold what was typed (even empty) and are checked on Continue.
@@ -293,7 +295,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
                 ))}
                 <UploadTile label="Cover · optional" note="Shown on competition cards. Defaults to your first artwork." image={cover} busy={uploading === "cover"} onFile={(f) => void upload(f, "cover")} disabled={!!uploading} />
               </div>
-              <label className="lc-field">Title<input maxLength={70} placeholder="Give your challenge a name" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+              <TitleIdeas field={titleField} active={!title} /><label className="lc-field">Title<input ref={titleField} maxLength={70} placeholder="Give your challenge a name" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
               <label className="lc-field">The story<textarea maxLength={1200} rows={4} placeholder="Introduce the artwork and what makes this challenge worth playing…" value={story} onChange={(e) => setStory(e.target.value)} /><small>{story.trim().length < 20 ? `${20 - story.trim().length} more characters needed` : `${story.length} / 1,200`}</small></label>
             </div>
           )}

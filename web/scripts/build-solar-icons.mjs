@@ -52,6 +52,9 @@ const MAP = {
   camera: 'camera',
   pen: 'pen',
   share: 'share',
+  trophy: 'cup-star',
+  replay: 'restart',
+  verified: 'verified-check',
 }
 
 function inner(svg) {

@@ -129,7 +129,7 @@ function InstallCard() {
         </p>
       </div>
       {mode === "install" && <button className="pwa-install-action" onClick={() => void install()}>Install</button>}
-      <button className="pwa-install-close" aria-label="Not now" onClick={dismiss}>×</button>
+      <button className="pwa-install-close" aria-label="Not now" onClick={dismiss}><Icon name="close" size={16} /></button>
     </aside>
   );
 }

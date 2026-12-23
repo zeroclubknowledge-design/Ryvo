@@ -32,6 +32,7 @@ import "./tasks.css";
 import "./entry-tasks.css";
 import "./share-competition.css";
 import "./skeleton.css";
+import "./motion.css";
 import { PwaSetup } from "@/components/pwa-setup";
 import { PwaSplash } from "@/components/pwa-splash";
 import { SPLASH_BOOT } from "@/lib/pwa-splash-boot";

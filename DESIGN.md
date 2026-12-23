@@ -297,3 +297,31 @@ Profile editing uses a media card for banner/photo and a separate two-column det
 
 
 Wallet asset rows use unframed layered 3D marks: the supplied Ryvo logo for Wallet and an extruded r/ glyph for Credit. Reuse Universal Piece float/turn timings and preserve reduced-motion depth without movement. Credit-symbol text shares the continuous heading gradient flow, while its container stays still.
+
+
+## Motion libraries (web/components/motion, web/app/motion.css)
+
+Each library has one job, loads only when that job starts, and has a still version for reduced motion. Do not add a second use without a reason; use CSS first.
+
+| Library | Job |
+| --- | --- |
+| Theatre.js core | Timing of the winning moment (`lib/win-timeline.ts`; change times there) |
+| PixiJS | Draws the winning moment: pieces fly in, lock, jigsaw confetti |
+| Paper.js | Cuts real interlocking pieces (`lib/jigsaw.ts`) for the winning moment and the piece tray |
+| Matter.js | Landing piece tray: pick up and throw artwork pieces |
+| Motion | Sliding section-tab pill, drawn-piece turn, counting board numbers |
+| Anime.js | Wave through the board from the piece that just landed |
+| Swiper | Deck for competitions with 2 or 3 artworks |
+| Lottie | Tick after joining a competition |
+| Typed.js | Title ideas in the empty Create title field |
+| GSAP ScrollTrigger | Landing sample board filling and the four steps lighting up with scroll |
+| Lenis | Wheel scrolling on public pages, mouse and trackpad only |
+| AOS | Guide steps rising in |
+| p5.js | 80/20 dots around the token (desktop only) |
+| three.js, react-three-fiber | Artwork scenes and the landing close |
+
+Barba.js is not used: it swaps page HTML itself, which breaks React and the Next router, and Ryvo navigation stays immediate. Keep Typed.js on 2.x (3.x is GPL) and never ship `@theatre/studio` (AGPL).
+
+The winning moment plays once, when a board loaded as unfinished comes back with a winner slot, and can be replayed from the board note. It closes with Escape, a tap or its button at any time. Draw feedback never blocks the next draw.
+
+Icons are Spyda's Solar line-duotone set only. Add one through `web/scripts/build-solar-icons.mjs`; never use text symbols as icons.
