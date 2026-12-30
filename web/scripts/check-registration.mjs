@@ -1,16 +1,18 @@
 // Run the real payment route and data loader against local doubles. No network or funds.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
-async function load(file, mocks) {
-  const source = await readFile(new URL(file, import.meta.url), 'utf8');
+const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
+// Anything under @/lib that isn't mocked is the real module.
+function load(file, mocks) {
+  const source = read(file);
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const loadedModule = { exports: {} };
-  vm.runInNewContext(code, { module: loadedModule, exports: loadedModule.exports, require: name => name in mocks ? mocks[name] : require(name), Request, Response, Buffer, process, console, Set, Map }, { filename: file });
+  vm.runInNewContext(code, { module: loadedModule, exports: loadedModule.exports, require: name => name in mocks ? mocks[name] : name.startsWith('@/lib/') ? load(`../${name.slice(2)}.ts`, mocks) : require(name), Request, Response, Buffer, process, console, Set, Map }, { filename: file });
   return loadedModule.exports;
 }
 
@@ -87,6 +89,7 @@ console.log('Board gallery checks passed: artwork, unique progress, creator iden
 const {CompetitionEditAction}=await load('../components/competition-edit-action.tsx',{
   '@/lib/competition-edit':{useCompetitionRules:()=>({admin:false,feeOptions:[200,500]})},
   '@/components/competition-edit':{CompetitionEditSheet:()=>null},
+  '@/components/collection-art':{Icon:()=>null},
 });
 assert.match(renderToStaticMarkup(React.createElement(CompetitionEditAction,{competition:loaded.competitions[0],userId:actor,onSaved(){}})),/Edit competition/,'Creators have a visible edit action');
 assert.equal(renderToStaticMarkup(React.createElement(CompetitionEditAction,{competition:loaded.competitions[0],userId:'another-player',onSaved(){}})),'','Other players do not see creator edit controls');

@@ -14,11 +14,12 @@ await db.exec(`create role anon; create role authenticated; create role service_
  create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name,'/') $$;
  grant usage on schema auth,public,storage to anon,authenticated,service_role; grant execute on function auth.uid() to anon,authenticated;`);
 const dir = new URL('../../supabase/migrations/', import.meta.url);
-for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')).sort()) await db.exec(await readFile(new URL(file, dir), 'utf8'));
-// Rerunnable.
-await db.exec(await readFile(new URL('202612040025_free_competitions_offers.sql', dir), 'utf8'));
-await db.exec(await readFile(new URL('202612040026_custom_fees_credit_pieces.sql', dir), 'utf8'));
-await db.exec(await readFile(new URL('202612040027_auto_tasks_piece_trading.sql', dir), 'utf8'));
+// These three are rerunnable. Each runs twice in its place, so later migrations still have the last word.
+const twice = /^2026120400(25|26|27)_/;
+for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')).sort()) {
+  const sql = await readFile(new URL(file, dir), 'utf8');
+  for (let i = 0; i < (twice.test(file) ? 2 : 1); i++) await db.exec(sql);
+}
 
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [creator, ada, bola, chi, admin] = [1, 2, 3, 4, 9].map(uid);
@@ -53,17 +54,17 @@ await assert.rejects(() => prepare(creator, draft(creator, 0, { prizeMicro: 2000
 await assert.rejects(() => prepare(creator, draft(creator, 50)), /\$1 to \$1,000/);
 await assert.rejects(() => prepare(creator, draft(creator, 100001)), /\$1 to \$1,000/);
 assert.ok((await prepare(creator, draft(creator, 750))).amountMicro > 0, 'A $7.50 custom fee is fine');
-// Launch fee for 3 players, 2 winners, 10 pieces: $1 + $0.03 + $0.20 + $0.015 → $1.25, plus the $5 prize.
+// Launch fee for 3 players, 2 winners, 10 pieces: $1 + $0.03 + $0.20 + 20 pieces in play×$0.0005 → $1.24, plus the $5 prize.
 let p = await prepare(creator, draft(creator, 0, { prizeMicro: 5000000 }));
-assert.deepEqual([p.amountMicro, p.prizeMicro], [6250000, 5000000]);
+assert.deepEqual([p.amountMicro, p.prizeMicro], [6240000, 5000000]);
 await settle(p);
 const free = p.competitionId;
 let d = (await def(free)).definition;
-assert.deepEqual([d.fee, d.free, d.official, Number(d.sponsorMicro), Number(d.launchFeeMicro), Number(d.prize)], [0, true, false, 5000000, 1250000, 500]);
+assert.deepEqual([d.fee, d.free, d.official, Number(d.sponsorMicro), Number(d.launchFeeMicro), Number(d.prize)], [0, true, false, 5000000, 1240000, 500]);
 
 // Paid competitions can carry a bonus prize on top of the entry share.
 p = await prepare(creator, draft(creator, 500, { prizeMicro: 1000000 }));
-assert.equal(p.amountMicro, 1250000 + 1000000);
+assert.equal(p.amountMicro, 1240000 + 1000000);
 await settle(p);
 const paid = p.competitionId;
 d = (await def(paid)).definition;
@@ -107,13 +108,13 @@ d = (await def(free)).definition;
 assert.deepEqual([d.joined, d.status], [3, 'active']);
 await assert.rejects(() => comp(creator, 'join-free', { competitionId: free }), /closed|full/);
 
-// Free boards: one free draw per piece, then 100 r/ a draw.
+// Free boards: a third of the board free (4 of 10), then 100 r/ a draw.
 let s = await board(ada, 'state', { competitionId: free });
-assert.deepEqual([s.free, s.freeDrawsLeft, s.price], [true, 10, 0]);
+assert.deepEqual([s.free, s.freeDrawsLeft, s.price], [true, 4, 0]);
 await db.query('update public.wallets set credits=0 where user_id=$1', [ada]);
-for (let i = 0; i < 10; i++) await board(ada, 'draw', { competitionId: free, requestId: crypto.randomUUID() });
+for (let i = 0; i < 4; i++) await board(ada, 'draw', { competitionId: free, requestId: crypto.randomUUID() });
 s = await board(ada, 'state', { competitionId: free });
-assert.deepEqual([s.freeDrawsLeft, s.price, s.pieces.length], [0, 100, 10]);
+assert.deepEqual([s.freeDrawsLeft, s.price, s.pieces.length], [0, 100, 4]);
 assert.equal(await credits(ada), 0);
 await assert.rejects(() => board(ada, 'draw', { competitionId: free, requestId: crypto.randomUUID() }), /You need 100 r\//);
 await db.query('update public.wallets set credits=250 where user_id=$1', [ada]);
@@ -180,7 +181,7 @@ assert.equal(Number((await comp(eve, 'join-free', { competitionId: cf.competitio
 await db.query(`update public.competitions set created_at=now()-interval '2 days'`); // stay under five launches a day
 await assert.rejects(() => comp(ada, 'settings', { universalMultiplier: 3 }), /Administrator access required/);
 assert.equal(Number((await comp(admin, 'settings', { universalMultiplier: 2 })).universalMultiplier), 2);
-const shop = await prepare(creator, { ...draft(creator, 750), capacity: 2, winners: 1 }); await settle(shop);
+const shop = await prepare(creator, { ...draft(creator, 750), capacity: 4, winners: 1 }); await settle(shop);
 const sid = shop.competitionId;
 await settle(await enter(dee, sid));
 s = await board(dee, 'state', { competitionId: sid });
@@ -206,7 +207,10 @@ await db.query('update public.wallets set credits=100000 where user_id=$1', [dee
 for (let i = 0; i < 9; i++) await board(dee, 'buy-universal', { competitionId: sid, requestId: crypto.randomUUID() });
 await assert.rejects(() => board(dee, 'buy-universal', { competitionId: sid, requestId: crypto.randomUUID() }), /hold 10 sealed pieces for your 10 missing slots/);
 // Live: each unlock takes a random copy from the remaining supply.
-await settle(await enter(eve, sid));
+for (const who of [ada, bola, eve]) await settle(await enter(who, sid));
+// 2 copies of 10 pieces. Swap one piece for extra copies of another, so dee can't complete the board by luck.
+await db.query('select public.ryvo_board_supply_ready($1)', [sid]);
+await db.query('update public.ryvo_board_supply set remaining=case piece when 9 then 0 else 4 end where competition_id=$1 and piece in (8,9)', [sid]);
 assert.equal((await def(sid)).definition.status, 'active');
 const got = [];
 for (let i = 0; i < 10; i++) got.push((await board(dee, 'unlock', { competitionId: sid, requestId: crypto.randomUUID() })).piece);

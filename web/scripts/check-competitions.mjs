@@ -34,7 +34,7 @@ const art = `${creator}/${crypto.randomUUID()}.jpg`;
 const draft = { title: 'Harbour at dusk', description: 'A quiet harbour painted at the last light of day.', artist: 'Ada', fee: 1000, capacity: 2, winners: 1, creatorShare: 5, total: 12, artworkPath: art, coverPath: art };
 await assert.rejects(() => prepare(creator, 'launch', id, { ...draft, artworkPath: `${player}/${crypto.randomUUID()}.jpg` }), /Check your artwork/, 'Artwork must be in the creator’s own folder');
 const launch = await prepare(creator, 'launch', id, draft);
-assert.equal(launch.amountMicro, 1140000, 'Launch fee: $1 + 2×$0.01 + 1×$0.10 + 24 pieces in play×$0.0005 = $1.132 → $1.14');
+assert.equal(launch.amountMicro, 1130000, 'Launch fee: $1 + 2×$0.01 + 1×$0.10 + 12 pieces in play (1 copy each)×$0.0005 = $1.126 → $1.13');
 await assert.rejects(() => prepare(player, 'entry', id), /unavailable/, 'Unpaid launches are not joinable');
 assert.equal((await settle(launch.id)).status, 'paid');
 assert.equal((await settle(launch.id)).status, 'paid', 'Settling twice is harmless');

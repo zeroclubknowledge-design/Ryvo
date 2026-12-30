@@ -25,10 +25,10 @@ const service = async (sql, params) => { await db.exec('set role service_role');
 const as = async (id, fn, action, payload) => { await db.exec('set role authenticated'); await db.query(`select set_config('request.jwt.claim.sub',$1,false)`, [id]); try { return (await db.query(`select public.${fn}($1,$2::jsonb) as data`, [action, JSON.stringify(payload)])).rows[0].data; } finally { await db.exec('reset role'); } };
 const universal = async (id, source) => Number((await db.query(`select count(*)::int n from public.ryvo_universal_entitlements where user_id=$1 and redeemed_at is null and ($2::text is null or source=$2)`, [id, source ?? null])).rows[0].n);
 
-// A $2, 3-player, 16-piece competition with 1 winner slot.
+// A $2, 3-player, 16-piece competition with 2 winner slots, so one finisher doesn't end the round.
 const id = `custom-${crypto.randomUUID()}`, art = `${creator}/${crypto.randomUUID()}.jpg`;
 const launch = await service('select public.ryvo_prepare_competition_payment($1,$2,$3,$4::jsonb,$5) as data', [creator, 'launch', id,
-  JSON.stringify({ title: 'Lagoon', description: 'A lagoon at noon, in sixteen pieces for three players.', artist: 'Ada', fee: 200, capacity: 3, winners: 1, total: 16, artworkPath: art, coverPath: art }), b58()]);
+  JSON.stringify({ title: 'Lagoon', description: 'A lagoon at noon, in sixteen pieces for three players.', artist: 'Ada', fee: 200, capacity: 3, winners: 2, total: 16, artworkPath: art, coverPath: art }), b58()]);
 await service('select public.ryvo_settle_competition_payment($1,$2,$3) as data', [launch.id, b58() + b58(), b58()]);
 for (const who of [ada, bola, cara]) {
   const p = await service('select public.ryvo_prepare_competition_payment($1,$2,$3,null,$4) as data', [who, 'entry', id, b58()]);
@@ -37,10 +37,10 @@ for (const who of [ada, bola, cara]) {
 const c = { competitionId: id };
 assert.equal((await as(ada, 'ryvo_board', 'state', c)).live, true);
 
-// Ada: 13 different pieces plus 4 duplicates. Bola: complete. Cara: 1 piece.
+// Ada: 13 different pieces plus 4 duplicates. Bola: complete, with 5 spare copies. Cara: 1 piece.
 const range = (n) => [...Array(n).keys()];
 await db.query('update public.player_boards set pieces=$2 where competition_id=$1 and user_id=$3', [id, [...range(13), 0, 1, 2, 3], ada]);
-await db.query('update public.player_boards set pieces=$2 where competition_id=$1 and user_id=$3', [id, range(16), bola]);
+await db.query('update public.player_boards set pieces=$2 where competition_id=$1 and user_id=$3', [id, [...range(16), 0, 1, 2, 3, 4], bola]);
 await db.query('update public.player_boards set pieces=$2 where competition_id=$1 and user_id=$3', [id, [5], cara]);
 await db.query('select public.ryvo_board_check_finish($1,$2)', [id, bola]);
 const before = { ada: await universal(ada), bola: await universal(bola), cara: await universal(cara) };
@@ -52,13 +52,13 @@ assert.equal(await universal(ada, 'board'), 0);
 // The round ends: the first call after it settles every unfinished board.
 await db.query(`update public.competitions set definition=definition||'{"endsAt":"2000-01-01T00:00:00Z"}' where id=$1`, [id]);
 const s = await as(cara, 'ryvo_board', 'state', c);
-assert.deepEqual(s.settlement, { uniquePieces: 1, universal: 0 }, 'One piece makes no Universal piece');
+assert.deepEqual(s.settlement, { uniquePieces: 1, universal: 0, sparePieces: 0, winner: false }, 'One piece makes no Universal piece');
 assert.equal(s.status, 'ended');
-assert.deepEqual((await as(ada, 'ryvo_board', 'state', c)).settlement, { uniquePieces: 13, universal: 6 }, '13 different pieces make 6; duplicates do not count');
+assert.deepEqual((await as(ada, 'ryvo_board', 'state', c)).settlement, { uniquePieces: 13, universal: 6, sparePieces: 4, winner: false }, '13 different pieces make 6; duplicates do not count');
 assert.equal(await universal(ada, 'board'), 6);
 assert.equal(await universal(ada), before.ada + 6);
-assert.equal((await as(bola, 'ryvo_board', 'state', c)).settlement, null, 'A completed board is not converted');
-assert.equal(await universal(bola), before.bola);
+assert.deepEqual((await as(bola, 'ryvo_board', 'state', c)).settlement, { uniquePieces: 16, universal: 2, sparePieces: 5, winner: true }, 'A winner keeps the board; every 2 spare copies make 1');
+assert.equal(await universal(bola), before.bola + 2);
 assert.equal(await universal(cara), before.cara);
 const exp = (await db.query(`select bool_and(expires_at=issued_at+interval '720 hours') ok from public.ryvo_universal_entitlements where source='board'`)).rows[0].ok;
 assert.equal(exp, true, 'Converted pieces expire after 30 days');

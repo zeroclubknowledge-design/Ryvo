@@ -17,8 +17,8 @@ const dir = new URL('../../supabase/migrations/', import.meta.url);
 for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')).sort()) await db.exec(await readFile(new URL(file, dir), 'utf8'));
 
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const [creator, ada, bola, outsider] = [1, 2, 3, 4].map(uid);
-for (const [id, name] of [[creator, 'creator'], [ada, 'ada'], [bola, 'bola'], [outsider, 'outsider']])
+const [creator, ada, bola, outsider, chi, dayo] = [1, 2, 3, 4, 5, 6].map(uid);
+for (const [id, name] of [[creator, 'creator'], [ada, 'ada'], [bola, 'bola'], [outsider, 'outsider'], [chi, 'chi'], [dayo, 'dayo']])
   await db.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)', [id, `${name}@example.invalid`, JSON.stringify({ username: name })]);
 const b58 = () => { const a = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'; return Array.from({ length: 44 }, () => a[Math.floor(Math.random() * 58)]).join(''); };
 const service = async (sql, params) => { await db.exec('set role service_role'); try { return (await db.query(sql, params)).rows[0]?.data; } finally { await db.exec('reset role'); } };
@@ -26,10 +26,10 @@ const board = async (id, action, payload) => { await db.exec('set role authentic
 const credits = async (id) => Number((await db.query('select credits from public.wallets where user_id=$1', [id])).rows[0]?.credits ?? 0);
 let n = 0; const req = () => `req-${++n}-${Math.random().toString(36).slice(2, 10)}`;
 
-// A $2, 2-player, 10-piece competition with 1 winner slot.
+// A $2, 4-player, 10-piece competition with 2 winner slots: 2 copies of each piece.
 const id = `custom-${crypto.randomUUID()}`, art = `${creator}/${crypto.randomUUID()}.jpg`;
 const launch = await service('select public.ryvo_prepare_competition_payment($1,$2,$3,$4::jsonb,$5) as data', [creator, 'launch', id,
-  JSON.stringify({ title: 'Harbour', description: 'A harbour at dusk, in ten pieces for two players.', artist: 'Ada', fee: 200, capacity: 2, winners: 1, total: 10, artworkPath: art, coverPath: art }), b58()]);
+  JSON.stringify({ title: 'Harbour', description: 'A harbour at dusk, in ten pieces for four players.', artist: 'Ada', fee: 200, capacity: 4, winners: 2, total: 10, artworkPath: art, coverPath: art }), b58()]);
 await service('select public.ryvo_settle_competition_payment($1,$2,$3) as data', [launch.id, b58() + b58(), b58()]);
 const join = async (who) => { const p = await service('select public.ryvo_prepare_competition_payment($1,$2,$3,null,$4) as data', [who, 'entry', id, b58()]); await service('select public.ryvo_settle_competition_payment($1,$2,$3) as data', [p.id, b58() + b58(), b58()]); };
 const c = { competitionId: id };
@@ -43,7 +43,7 @@ await join(ada);
 let s = await board(ada, 'state', c);
 assert.deepEqual([s.joined, s.live, s.status, s.price, s.credits], [true, false, 'open', 200, 2000], 'Joined, waiting for places; 2,000 r/ issued, 200 r/ a draw');
 await assert.rejects(() => board(ada, 'draw', { ...c, requestId: req() }), /every place is filled/);
-await join(bola);
+await join(bola); await join(chi); await join(dayo);
 assert.equal((await board(ada, 'state', c)).live, true, 'The last place starts the round');
 await assert.rejects(() => board(outsider, 'draw', { ...c, requestId: req() }), /Join this competition/);
 
@@ -57,6 +57,10 @@ assert.equal(await credits(ada), 1800, 'A repeated request is not charged');
 assert.equal((await db.query(`select count(*)::int n from public.wallet_entries where user_id=$1 and reference like 'draw:%'`, [ada])).rows[0].n, 1);
 s = await board(ada, 'state', c);
 assert.deepEqual([s.pieces, s.draws, s.remaining], [[first.piece], 1, 19], 'Supply: 2 copies × 10 pieces, one drawn');
+assert.deepEqual([s.copies, s.supply], [2, 20], 'Half of 4 players = 2 copies of each piece');
+// Swap one undrawn piece for extra copies of another, so nobody completes the board by luck below.
+const scarce = (first.piece + 1) % 10, plenty = (first.piece + 2) % 10;
+await db.query('update public.ryvo_board_supply set remaining=case piece when $2 then 0 else 4 end where competition_id=$1 and piece in ($2,$3)', [id, scarce, plenty]);
 
 // One full set of draws costs exactly the entry credit; then credit runs out.
 for (let i = 1; i < 10; i++) await board(ada, 'draw', { ...c, requestId: req() });
@@ -86,19 +90,24 @@ await refill(adaMissing); await give(ada, adaMissing.length - 1);
 for (const _ of adaMissing) await board(ada, 'unlock', { ...c, requestId: req() });
 assert.deepEqual(await missing(ada), []);
 const adaFinish = (await board(ada, 'state', c)).finish;
-assert.deepEqual([adaFinish.place, adaFinish.winner], [1, true], 'First to finish takes the winner slot');
+assert.deepEqual([adaFinish.place, adaFinish.winner], [1, true], 'First to finish takes a winner slot');
+assert.equal((await board(ada, 'state', c)).live, true, 'One slot is still open, so the round goes on');
 const bolaMissing = await missing(bola);
 await refill(bolaMissing); await give(bola, bolaMissing.length);
 // The old call with a chosen slot is now the same random unlock.
 for (const _ of bolaMissing) await board(bola, 'use-universal', { ...c, piece: 0, requestId: req() });
 s = await board(bola, 'state', c);
-assert.deepEqual([s.finish.place, s.finish.winner], [2, false], 'With one winner slot, the second finisher is recorded but not a winner');
+assert.deepEqual([s.finish.place, s.finish.winner], [2, true], 'The second finisher takes the last slot');
+assert.deepEqual([s.live, s.ended, s.status], [false, true, 'ended'], 'The last winner slot ends the round');
+assert.equal((await board(chi, 'state', c)).finish, null);
+await refill([0]); await give(chi, 1);
+for (const action of ['draw', 'unlock']) await assert.rejects(() => board(chi, action, { ...c, requestId: req() }), /has ended/, 'Nobody can finish after the winners');
 assert.equal(s.leaders[0].name, 'ada'); assert.equal(s.leaders[0].place, 1);
 assert.equal(Number((await db.query('select definition->>$2 r from public.competitions where id=$1', [id, 'remaining'])).rows[0].r), 0, 'No winner slots remain');
 await assert.rejects(() => board(outsider, 'unlock', { ...c, requestId: req() }), /Join this competition|no Universal/);
 
-// Ended rounds are closed.
-await db.query(`update public.competitions set definition=definition||'{"endsAt":"2000-01-01T00:00:00Z"}' where id=$1`, [id]);
+// Rounds past their end date are closed too.
+await db.query(`update public.competitions set definition=definition||'{"status":"active","endsAt":"2000-01-01T00:00:00Z"}' where id=$1`, [id]);
 assert.equal((await board(ada, 'state', c)).status, 'ended');
 await assert.rejects(() => board(ada, 'draw', { ...c, requestId: req() }), /has ended/);
 

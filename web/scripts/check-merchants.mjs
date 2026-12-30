@@ -52,6 +52,7 @@ const as = async (id, action, payload = {}) => { await db.exec('set role authent
 const service = async (sql, params) => { await db.exec('set role service_role'); try { return (await db.query(sql, params)).rows[0]?.data; } finally { await db.exec('reset role'); } };
 const desk = async () => (await db.query('select * from public.ryvo_merchant_desks where merchant_id=$1', [merchant])).rows[0];
 const earnings = async (id) => (await db.query('select available_micro::int a, reserved_micro::int r from public.ryvo_usdc_earnings where user_id=$1', [id])).rows[0];
+const wallet = async () => { const e = await earnings(merchant); return [e?.a ?? 0, e?.r ?? 0]; };
 const payouts = async () => (await db.query(`select * from public.ryvo_treasury_payouts order by created_at`)).rows;
 const bank = { bankName: 'Moniepoint', accountName: 'Bola Ade', accountNumber: '9988776655' };
 
@@ -62,12 +63,13 @@ await assert.rejects(() => as(merchant, 'save-desk', { currency: 'NGN', payoutWa
 const saved = await as(merchant, 'save-desk', { currency: 'NGN', buyRate: 160000, sellRate: 150000, payoutWallet: merchantWallet, phantomUsername: '@Ada_Pay', online: true });
 assert.equal(saved.phantom_username, 'ada_pay', 'The @ is dropped and the username lower-cased');
 
-// Float: a confirmed deposit to the treasury shows as the merchant's float.
+// One balance: a confirmed deposit lands in the merchant's RYVO Wallet.
 const dep = await service('select public.ryvo_treasury_deposit_open($1,$2,null,$3,$4) as data', [merchant, 'float', 50_000_000, b58()]);
 await assert.rejects(() => service('select public.ryvo_treasury_deposit_open($1,$2,null,$3,$4) as data', [player, 'float', 50_000_000, b58()]), /approved merchants/);
 await service('select public.ryvo_treasury_deposit_confirm($1,$2,$3) as data', [dep.id, b58() + b58(), merchantWallet]);
 await service('select public.ryvo_treasury_deposit_confirm($1,$2,$3) as data', [dep.id, b58() + b58(), merchantWallet]);
-assert.equal(Number((await desk()).float_micro), 50_000_000, 'Confirming twice credits once');
+assert.deepEqual(await wallet(), [50_000_000, 0], 'Confirming twice credits once');
+assert.equal(Number((await desk()).float_micro), 0, 'There is no separate float any more');
 
 // A $2 competition (entries now start at $2).
 const launchComp = async () => {
@@ -79,14 +81,14 @@ const launchComp = async () => {
 };
 const comp = await launchComp(), comp2 = await launchComp();
 
-// Funding: the player pays the merchant naira; the float pays the entry.
+// Funding: the player pays the merchant naira; the merchant's RYVO Wallet pays the entry.
 await assert.rejects(() => as(player, 'fund-merchants', { amountMicro: 1_000_000 }), /minimum is \$2/);
 const list = await as(player, 'fund-merchants', { amountMicro: 2_000_000 });
 assert.equal(list.length, 1); assert.equal(Number(list[0].fiatMinor), 320000, '$2 at ₦1,600 = ₦3,200'); assert.equal(list[0].account_number, undefined, 'The list never shows bank details');
 assert.equal((await as(merchant, 'fund-merchants', { amountMicro: 2_000_000 })).length, 0, 'A merchant never sees their own desk');
 await assert.rejects(() => as(player, 'fund-open', { kind: 'entry', competitionId: comp, merchantId: merchant, expectedMicro: 5_000_000 }), /price changed/);
 const fund = await as(player, 'fund-open', { kind: 'entry', competitionId: comp, merchantId: merchant, expectedMicro: 2_000_000 });
-assert.equal(Number((await desk()).reserved_micro), 2_000_000, 'The float is reserved while the player pays');
+assert.deepEqual(await wallet(), [48_000_000, 2_000_000], 'The USDC is held while the player pays');
 let [mine] = await as(player, 'my-orders');
 assert.equal(mine.account_number, '0123456789', 'The player sees where to pay'); assert.equal(Number(mine.fiat_minor), 320000);
 await as(player, 'mark-paid', { id: fund.id });
@@ -95,7 +97,7 @@ const settled = await as(merchant, 'confirm-payment', { id: fund.id });
 assert.equal(settled.status, 'paid');
 assert.equal((await db.query('select count(*)::int n from public.competition_entries where competition_id=$1 and user_id=$2', [comp, player])).rows[0].n, 1, 'The player joined');
 let d = await desk();
-assert.deepEqual([Number(d.float_micro), Number(d.reserved_micro), Number(d.tokens), d.counted_total], [48_000_000, 0, 0.5, 1], 'Float pays, 0.5 RYVO earned');
+assert.deepEqual([...(await wallet()), Number(d.tokens), d.counted_total], [48_000_000, 0, 0.5, 1], 'The merchant’s wallet pays, 0.5 RYVO earned');
 
 // Cash-out from earnings: held while the merchant pays, then queued to the merchant's wallet.
 await db.query('select public.ryvo_credit_earnings($1,$2,$3)', [player, 20_000_000, 'test-prize']);
@@ -146,34 +148,33 @@ await service('select public.ryvo_treasury_deposit_confirm($1,$2,$3) as data', [
 await as(merchant, 'decline', { id: fromWallet.id });
 assert.ok((await payouts()).some((p) => p.kind === 'refund' && p.wallet === playerWallet && Number(p.amount_micro) === 3_000_000), 'Declined wallet cash-outs are queued back to the player');
 
-// Appeal: Ryvo cancels a disputed funding order and the float is freed.
+// Appeal: Ryvo cancels a disputed funding order and the held USDC is freed.
 const f2 = await as(player2, 'fund-open', { kind: 'entry', competitionId: comp2, merchantId: merchant });
 await as(player2, 'mark-paid', { id: f2.id });
 await as(merchant, 'dispute', { id: f2.id, reason: 'Nothing arrived' });
 await assert.rejects(() => as(merchant, 'resolve', { id: f2.id, outcome: 'cancel' }), /Administrator/);
 await as(admin, 'resolve', { id: f2.id, outcome: 'cancel' });
-assert.equal(Number((await desk()).reserved_micro), 0);
+assert.deepEqual(await wallet(), [48_000_000, 0]);
 
-// Unpaid funding orders expire and free the float.
+// Unpaid funding orders expire and free the held USDC.
 const f3 = await as(player2, 'fund-open', { kind: 'entry', competitionId: comp2, merchantId: merchant });
 await db.query(`update public.ryvo_merchant_orders set expires_at=now()-interval '1 minute' where id=$1`, [f3.id]);
 await as(player2, 'my-orders');
 assert.equal((await db.query('select status from public.ryvo_merchant_orders where id=$1', [f3.id])).rows[0].status, 'expired');
-assert.equal(Number((await desk()).reserved_micro), 0);
+assert.deepEqual(await wallet(), [48_000_000, 0]);
 
-// Float withdrawals can't touch reserved money; payouts are sent by an admin.
-await assert.rejects(() => as(merchant, 'withdraw-float', { amountMicro: 99_000_000 }), /free to withdraw/);
-await as(merchant, 'withdraw-float', { amountMicro: 8_000_000 });
-assert.equal(Number((await desk()).float_micro), 40_000_000);
+// Merchants withdraw like any player now; payouts are sent by an admin.
+await assert.rejects(() => as(merchant, 'withdraw-float', { amountMicro: 8_000_000 }), /in your RYVO Wallet now/);
+assert.deepEqual(await wallet(), [48_000_000, 0]);
 const adminQueue = await as(admin, 'admin-queue');
-assert.equal(adminQueue.payouts.length, 8, 'Five cash-out releases, the bonus, the refund and the float withdrawal wait for the admin');
+assert.equal(adminQueue.payouts.length, 7, 'Five cash-out releases, the bonus and the refund wait for the admin');
 await assert.rejects(() => as(player, 'admin-queue'), /Administrator/);
 const first = adminQueue.payouts[0];
 await assert.rejects(() => service('select public.ryvo_treasury_payout_ref($1,$2,$3) as data', [first.id, player, b58()]), /Administrator/);
 const ref = await service('select public.ryvo_treasury_payout_ref($1,$2,$3) as data', [first.id, admin, b58()]);
 assert.equal(ref.wallet, first.wallet);
 await service('select public.ryvo_treasury_payout_paid($1,$2,$3) as data', [first.id, admin, b58() + b58()]);
-assert.equal((await as(admin, 'admin-queue')).payouts.length, 7);
+assert.equal((await as(admin, 'admin-queue')).payouts.length, 6);
 
 // Tables are only reachable through these functions.
 await db.exec('set role authenticated');

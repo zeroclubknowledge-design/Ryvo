@@ -223,6 +223,10 @@ Run `supabase/migrations/202612300048_round_start_telegram.sql` after migration 
 - **Your round is live.** When the last place fills, every player and the creator get a notification that opens their board. It shows inside RYVO; it is not an email or a phone alert.
 - **Telegram group.** The creator (or an admin) makes a group in Telegram, then pastes its invite link after launching, or on the competition page or board. Only players who joined, the creator and admins can read the link. Players already in are told once when it is added.
 
+## Merchant payments fix
+
+Run `supabase/migrations/202612300049_merchant_market_fix.sql` in the SQL Editor (after 41; any time). Migration 41 left the merchant function failing with `column reference "e.available_micro" is ambiguous`, which stopped bank-transfer entries and launches, merchant cash-outs and the admin payout queue. No rules, amounts or data change.
+
 ## Forgot password (6-digit code)
 
 Sign in has a **Forgot password?** link. The player enters their email, gets a 6-digit code, enters it in the same six boxes as sign-up and sign-in, then chooses a new password and is signed in.
