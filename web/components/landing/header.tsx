@@ -19,6 +19,9 @@ const GROUPS = [
   ] },
 ] as const;
 
+/** Zero Club's menu mark: a full line above a shorter one, both flush right. */
+const MenuBars = () => <svg viewBox="0 0 24 24" width={24} height={24} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M21 8.5H3M21 15.5H10" /></svg>;
+
 /** `logoSlot` is where the entrance's logo lands. Without it, the header simply shows the logo. */
 export function StageHeader({ logoSlot, active }: { logoSlot?: RefObject<HTMLAnchorElement | null>; active?: string }) {
   const create = useCreatorHref(), signedIn = useSignedInHint();
@@ -88,7 +91,7 @@ export function StageHeader({ logoSlot, active }: { logoSlot?: RefObject<HTMLAnc
           <div className="rs-header-end">
             <Link className="rs-signin" href={signedIn ? "/explore" : "/signin"}>{signedIn ? "Open RYVO" : "Sign in"}</Link>
             <Link className="rs-start" href={create}>Start creating</Link>
-            <button ref={toggle} type="button" className="rs-toggle" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} aria-controls="rs-sheet" onClick={() => setMenu((open) => !open)}><StageIcon name={menu ? "close" : "menu"} size={25} /></button>
+            <button ref={toggle} type="button" className="rs-toggle" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} aria-controls="rs-sheet" onClick={() => setMenu((open) => !open)}>{menu ? <StageIcon name="close" size={25} /> : <MenuBars />}</button>
           </div>
         </div>
       </header>
