@@ -12,7 +12,7 @@ const CUT = 3, STEP = 1000 / 60;
  * Paper.js cuts them, Matter.js gives them weight. Loads only when the section
  * is near, rests when everything has settled, and holds still with reduced motion.
  */
-export function PiecePit() {
+export function PieceTray() {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current;
@@ -26,12 +26,7 @@ export function PiecePit() {
     near.observe(el);
     return () => { live = false; near.disconnect(); stop(); };
   }, []);
-  return (
-    <section className="piece-pit" aria-labelledby="piece-pit-title">
-      <div className="ryvo-section-title"><h2 id="piece-pit-title">YOUR ART.<br /><span className="section-keyword-pink">IN THEIR</span> <span className="section-keyword-green">HANDS.</span></h2><p>Every piece is part of a real artwork. Pick one up.</p></div>
-      <canvas ref={canvas} aria-hidden="true" />
-    </section>
-  );
+  return <canvas ref={canvas} className="piece-tray" aria-hidden="true" />;
 }
 
 async function start(el: HTMLCanvasElement, live: () => boolean): Promise<() => void> {
@@ -88,7 +83,7 @@ async function start(el: HTMLCanvasElement, live: () => boolean): Promise<() => 
     if (visible && (held || bodies.some((b) => !b.isSleeping))) frame = requestAnimationFrame(tick); else last = 0;
   };
   const wake = () => { if (visible && !frame) { last = 0; frame = requestAnimationFrame(tick); } };
-  const at = (e: PointerEvent) => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const at = (e: PointerEvent) => { const r = el.getBoundingClientRect(), zoom = W / r.width; return { x: (e.clientX - r.left) * zoom, y: (e.clientY - r.top) * zoom }; };
   const down = (e: PointerEvent) => {
     if (e.button) return;
     const point = at(e), body = Query.point(bodies, point).at(-1);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSignedInHint, useStartHref } from "@/lib/session-hint";
+import { useSignedInHint } from "@/lib/session-hint";
 
 import { supabase } from "@/lib/supabase";
 
@@ -12,95 +12,21 @@ import Link from "next/link";
 
 import { BackButton, BackLink } from "@/components/back-button";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { useRouter } from "next/navigation";
 
 import { Artwork, Icon } from "@/components/collection-art";
 
-import { ClosingStage } from "@/components/premium/closing-stage";
+import { StageFooter } from "@/components/landing/close";
+import { StageHeader } from "@/components/landing/header";
+import { useSmoothScroll } from "@/components/motion/landing-motion";
 
-import { LandingEconomics } from "@/components/economic-phases";
-import { HeroArtCarousel } from "@/components/hero-art-carousel";
-import { AtAGlance, LandingFaq, SolanaSection, StartSteps, TrustRow } from "@/components/landing-sections";
-
-import { LandingUniversal } from "@/components/universal-piece-3d";
-import { CreatorHeroTitle } from "@/components/creator-hero-title";
-import { FeatureDeck } from "@/components/feature-deck";
-import { LandingMotion, useSmoothScroll } from "@/components/motion/landing-motion";
-import { PiecePit } from "@/components/motion/piece-pit";
-
-
-
+/** Header and footer for the public pages around the landing page. */
 export function LandingFrame({children,active}:{children:ReactNode;active?:string}){
-
- const start=useStartHref();
- const creatorStart=start==="/explore"?"/create":start;
-
- const [menu,setMenu]=useState(false);
  useSmoothScroll();
-
- const menuButton=useRef<HTMLButtonElement>(null);
-
- useEffect(()=>{
-
-  const mobile=window.matchMedia("(max-width:700px)");
-
-  if(!menu||!mobile.matches)return;
-
-  const body=document.body,scrollY=window.scrollY,trigger=menuButton.current;
-
-  const previous={position:body.style.position,top:body.style.top,width:body.style.width,overflow:body.style.overflow};
-
-  Object.assign(body.style,{position:"fixed",top:`-${scrollY}px`,width:"100%",overflow:"hidden"});
-
-  const links=Array.from(document.querySelectorAll<HTMLAnchorElement>("#landing-navigation a"));
-
-  links[0]?.focus({preventScroll:true});
-
-  const onKey=(e:KeyboardEvent)=>{
-
-   if(e.key==="Escape"){e.preventDefault();setMenu(false)}
-
-   if(e.key==="Tab"&&links.length){const first=links[0],last=links[links.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
-
-  };
-
-  document.addEventListener("keydown",onKey);
-
-  const onResize=()=>setMenu(false);
-
-  mobile.addEventListener("change",onResize);
-
-  return()=>{document.removeEventListener("keydown",onKey);mobile.removeEventListener("change",onResize);Object.assign(body.style,previous);window.scrollTo({top:scrollY,behavior:"instant"});trigger?.focus({preventScroll:true})};
-
- },[menu]);
-
- return <div className={`landing ${menu?"menu-open":""}`}><aside aria-label="Landing navigation" aria-hidden={!menu} inert={!menu} id="landing-navigation" className={`landing-sidebar ${menu?"open":""}`}><Link href="/" className="wordmark"><Image src="/ryvo-logo.png" alt="" width={52} height={52}/><span>Ryvo</span></Link><p className="eyebrow">YOUR NEXT ROUND STARTS HERE</p><nav>{[["/discover","Discover","01"],["/how-it-works","How it works","02"],["/ryvo-credit","RYVO Credit","03"],["/ryvo-token","RYVO Token","04"]].map(([href,label,n])=><Link href={href} key={href} prefetch aria-current={active===href?"page":undefined} onClick={()=>setMenu(false)}>{label}<span>{n}</span></Link>)}<Link className="pill-link" href="/explore">Explore challenges</Link></nav><div className="landing-sidebar-bottom"><span><Icon name="spark" size={28}/></span><p>Your art.<br/>Their next challenge.</p><Link href={creatorStart} className="primary">Start creating <Icon name="arrow"/></Link><small>Collect. Connect. Complete.</small></div></aside><button type="button" className="landing-scrim" tabIndex={-1} aria-hidden="true" onClick={()=>setMenu(false)}/><div className="landing-body"><header className="landing-header"><button ref={menuButton} aria-label="Open landing navigation" aria-expanded={menu} aria-controls="landing-navigation" onClick={()=>setMenu(true)}><Icon name="menu"/></button><Link href="/" className="wordmark landing-top-brand"><Image src="/ryvo-logo.png" alt="" width={36} height={36}/><span>Ryvo</span></Link><nav className="landing-top-links" aria-label="Explore Ryvo"><Link href="/discover">Discover</Link><Link href="/how-it-works">How it works</Link><Link href="/ryvo-credit">RYVO Credit</Link><Link href="/ryvo-token">RYVO Token</Link></nav><Link className="pill-link" href={creatorStart}>Start creating <Icon name="arrow" size={17}/></Link></header>{children}<footer className="landing-footer"><span>© 2026 Ryvo</span><span>Create art. Bring players. Earn.</span><Link className="pill-link" href={creatorStart}>Start creating</Link></footer></div></div>
-
+ return <div className="rs landing"><StageHeader active={active}/><div className="landing-body">{children}</div><StageFooter/></div>
 }
-
-export function LandingPage(){const start=useStartHref();const creatorStart=start==="/explore"?"/create":start;return <LandingFrame>
-
- <section className="ryvo-hero"><div className="ryvo-hero-copy"><p className="ryvo-hero-eyebrow"><i aria-hidden/>For the art you make</p><CreatorHeroTitle/><p>Your next earning opportunity starts with your art. Launch a competition, bring your community and earn a 10% creator share on confirmed paid entries.</p><div className="ryvo-hero-actions"><Link className="primary" href={creatorStart}>Start creating <Icon name="arrow" size={18}/></Link><Link className="secondary" href="/explore">Explore challenges</Link></div><TrustRow/><p className="creator-hero-note">Earn in USDC. Explore SOL through P2P. $RYVO is a separate pre-launch reward for eligible completed boards.</p></div></section><section className="ryvo-hero-stage" aria-label="Featured challenges"><HeroArtCarousel/></section>
-
- <AtAGlance/>
-
- <SolanaSection/>
-
- <section className="ryvo-play-section"><FeatureDeck/><div className="ryvo-section-title"><h2>YOUR <span className="section-keyword-pink">ART.</span><br/>A NEW WAY TO <span className="section-keyword-green">EARN.</span></h2><p>Give your community something to play for. Turn one artwork into a challenge they can collect, trade and complete.</p></div><div className="ryvo-feature-grid"><Link className="ryvo-feature-tile tile-board" href="/how-it-works"><h3>MAKE ART<br/>THEY CAN PLAY.</h3><div className="landing-live-board"><Artwork theme="bloom"/><div>{Array.from({length:12},(_,i)=><i key={i} className={[2,6,9].includes(i)?"missing":""}/>)}</div></div><p>Players draw pieces and build your artwork together, one personal board at a time.</p><Icon name="arrow"/></Link><Link className="ryvo-feature-tile tile-trade" href="/discover"><h3>YOUR ART.<br/>A PLAYER MARKET.</h3><div className="landing-trade-preview"><div><Artwork theme="explorer"/><b>Piece #04<small>Available to trade</small></b><Icon name="arrow" size={19}/></div><div><Artwork theme="bloom"/><b>Piece #09<small>Find your missing piece</small></b><Icon name="arrow" size={19}/></div></div><p>Your competition gets its own marketplace, where players list duplicates and find their missing pieces.</p><Icon name="arrow"/></Link><Link className="ryvo-feature-tile tile-create" href="/create"><Image src="/ryvo-logo.png" alt="" width={48} height={48}/><h3>YOUR ART.<br/>EVERYONE’S NEXT GAME.</h3><p>Upload your art, choose 10–50 pieces and set your player count. Registration opens when your launch payment is confirmed.</p><span className="pill-link">Create a challenge <Icon name="arrow" size={19}/></span></Link><Link className="ryvo-feature-tile tile-invite" href="/referrals"><h3>BRING YOUR SQUAD.<br/>SHARE THE REWARDS.</h3><p>Earn 50% of eligible referred entry payments while Ryvo has up to 1,000 players. The rate steps down through five growth phases.</p><span className="pill-link">See referral rewards <Icon name="arrow" size={19}/></span></Link></div></section>
-
- <StartSteps/>
-
- <LandingUniversal/><LandingEconomics/>
-
- <LandingFaq/>
-
- <PiecePit/><LandingMotion/>
-
- <ClosingStage/>
-
- </LandingFrame>}
 
 export function OnboardingPage(){
 

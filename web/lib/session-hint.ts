@@ -25,3 +25,6 @@ export const useSignedInHint = () => useSyncExternalStore(subscribe, hasSessionH
 
 /** Where "Start playing" should go: new players onboard, signed-in players play. */
 export const useStartHref = () => (useSignedInHint() ? "/explore" : "/onboarding");
+
+/** Where "Start creating" should go: signed-in creators straight to Create. */
+export const useCreatorHref = () => (useSignedInHint() ? "/create" : "/onboarding");

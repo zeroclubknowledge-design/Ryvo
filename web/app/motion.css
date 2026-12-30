@@ -53,13 +53,6 @@ html.lenis, html.lenis body { height: auto; }
 .win-moment.is-still .win-card { opacity: 1; }
 .win-moment.is-still .win-light { opacity: .5; }
 
-/* Piece tray on the landing page */
-.piece-pit { max-width: 1120px; margin: auto; padding: 70px 30px 90px; }
-.piece-pit .ryvo-section-title { margin-bottom: 20px; }
-.piece-pit canvas { display: block; width: 100%; height: 440px; border-radius: 28px; background: #111211; touch-action: pan-y; }
-.piece-pit canvas.is-holding { cursor: grabbing !important; }
-@media (max-width: 700px) { .piece-pit { padding: 40px 20px 60px; } .piece-pit canvas { height: 340px; border-radius: 22px; } }
-
 .token-emblem { position: relative; }
 .token-orbit { position: absolute; inset: 0; pointer-events: none; }
 .token-emblem > .token-orbit { letter-spacing: 0; }

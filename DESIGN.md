@@ -308,20 +308,34 @@ Each library has one job, loads only when that job starts, and has a still versi
 | Theatre.js core | Timing of the winning moment (`lib/win-timeline.ts`; change times there) |
 | PixiJS | Draws the winning moment: pieces fly in, lock, jigsaw confetti |
 | Paper.js | Cuts real interlocking pieces (`lib/jigsaw.ts`) for the winning moment and the piece tray |
-| Matter.js | Landing piece tray: pick up and throw artwork pieces |
+| Matter.js | Landing wide frame: pick up and throw artwork pieces |
 | Motion | Sliding section-tab pill, drawn-piece turn, counting board numbers |
 | Anime.js | Wave through the board from the piece that just landed |
 | Swiper | Deck for competitions with 2 or 3 artworks |
 | Lottie | Tick after joining a competition |
 | Typed.js | Title ideas in the empty Create title field |
-| GSAP ScrollTrigger | Landing sample board filling and the four steps lighting up with scroll |
+| GSAP ScrollTrigger | Landing wide frame opening to full width as it is reached |
 | Lenis | Wheel scrolling on public pages, mouse and trackpad only |
 | AOS | Guide steps rising in |
 | p5.js | 80/20 dots around the token (desktop only) |
-| three.js, react-three-fiber | Artwork scenes and the landing close |
+| three.js, react-three-fiber | Artwork scenes and the solid RYVO mark at the landing close |
 
 Barba.js is not used: it swaps page HTML itself, which breaks React and the Next router, and Ryvo navigation stays immediate. Keep Typed.js on 2.x (3.x is GPL) and never ship `@theatre/studio` (AGPL).
 
 The winning moment plays once, when a board loaded as unfinished comes back with a winner slot, and can be replayed from the board note. It closes with Escape, a tap or its button at any time. Draw feedback never blocks the next draw.
 
 Icons are Spyda's Solar line-duotone set only. Add one through `web/scripts/build-solar-icons.mjs`; never use text symbols as icons.
+
+## Landing stage (web/components/landing, web/app/stage.css)
+
+The landing page uses Zero Club's stage design in RYVO's colours. This section replaces every earlier landing-page rule in this file; the signed-in app keeps its own system above.
+
+- One near-black room (#050505), lit from both sides in the logo's colours: pink on one side, green on the other, the dark between them. `LightRing` is plain WebGL with a CSS stand-in; keep the colours meeting where the ring is dimmest so they never mix to grey.
+- Type is Montserrat at weight 500 for headings, sentence case, tight tracking. No uppercase headings and no coloured keywords; only the headline's second line is lit green. Small uppercase tags are 10.5px.
+- Three shapes: labels 5px, controls 7px, panels 10px. Surfaces are tints (`rs-panel`, `rs-window`), never borders.
+- Text comes into focus (`data-focus`: blur, fade, 14px rise), once, and only after the page is running, so server HTML is always visible.
+- The entrance stays put while the ring opens and the logo travels into the header (`logoSlot`). Steps and audiences play by themselves until someone picks one, then stop for good.
+- `Dotted` draws any RYVO icon, the mark, the Universal Piece or the name as points of light that part around a pointer or finger.
+- Section order: entrance, how it works, artwork strip, who it is for, toolkit, practice board, three stories, wide frame, entry split, wallet, questions, close, footer. Example amounts come from one $10, 20-player round and `lib/economics.ts`; label them as examples.
+- `StageHeader` and `StageFooter` are shared with Discover, How it works, RYVO Credit and RYVO Token through `LandingFrame`.
+- Everything has a still version for reduced motion, and corner labels show only on landscape screens.

@@ -2,130 +2,29 @@
    Same grammar as the rest of the landing: uppercase 850 display headings,
    neutral #111211 panels on the black canvas, green / pink / purple accents. */
 
-.lx-sol-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ryvo-green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ryvo-green) 25%, transparent); }
-
 /* ---------- Hero trust row ---------- */
-.lx-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px auto 0; padding: 0; list-style: none; }
-.lx-trust li { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #ffffff0d; color: #c9cdc4; font-size: 12px; font-weight: 650; }
 
 /* ---------- At a glance ---------- */
-.lx-glance { max-width: 1060px; margin: 18px auto 0; padding: 0 30px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.lx-glance div { display: grid; gap: 6px; padding: 22px 20px; border-radius: 22px; background: #111211; }
-.lx-glance b { font-size: clamp(24px, 3vw, 34px); font-weight: 850; letter-spacing: -.04em; line-height: 1; color: #f5f5f3; }
-.lx-glance div:nth-child(1) b { color: var(--ryvo-green); }
-.lx-glance div:nth-child(2) b { color: var(--ryvo-pink-soft); }
-.lx-glance span { font-size: 12.5px; line-height: 1.4; color: #8d9189; }
 
 /* ---------- Shared section ---------- */
-.lx-section { max-width: 1120px; margin: auto; padding: 90px 30px; }
 .lx-kicker { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 16px; font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--ryvo-green); }
-.lx-lede { max-width: 52ch; margin: 0 0 30px; font-size: 15px; line-height: 1.75; color: #a2a69e; }
 
 /* ---------- Solana ---------- */
-.lx-solana { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: 34px; align-items: start; }
-.lx-solana h2 { margin: 0 0 20px; font-size: clamp(34px, 4.5vw, 58px); font-weight: 850; line-height: 1.03; letter-spacing: -.04em; }
-.lx-points { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.lx-points article { display: flex; gap: 14px; padding: 18px; border-radius: 22px; background: #111211; }
-.lx-point-icon { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: #6338bc33; color: color-mix(in srgb, var(--ryvo-create) 32%, #f5f5f3); }
-.lx-points article:nth-child(2) .lx-point-icon { background: color-mix(in srgb, var(--ryvo-green) 14%, transparent); color: var(--ryvo-green); }
-.lx-points article:nth-child(3) .lx-point-icon { background: #f828f81f; color: var(--ryvo-pink-soft); }
-.lx-points article:nth-child(4) .lx-point-icon { background: #ffffff12; color: #e7eae3; }
-.lx-points h3 { margin: 2px 0 6px; font-size: 15px; font-weight: 750; letter-spacing: -.01em; color: #f5f5f3; }
-.lx-points p { margin: 0; font-size: 12.5px; line-height: 1.6; color: #8d9189; }
 
 /* ---------- Wallet card ---------- */
-.lx-wallet { position: relative; overflow: hidden; isolation: isolate; display: grid; gap: 16px; padding: 26px; border-radius: 28px; background: #121312; box-shadow: inset 0 1px 0 #ffffff12; }
-.lx-wallet::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(80% 70% at 100% 0%, color-mix(in srgb, var(--ryvo-green) 22%, transparent), transparent 60%), radial-gradient(60% 60% at 0% 100%, #6338bc2e, transparent 65%); }
-.lx-wallet-head { display: flex; align-items: center; gap: 14px; }
-.lx-wallet-head .lx-kicker { margin: 0 0 4px; color: var(--ryvo-green); }
-.lx-wallet-head h3 { margin: 0; font-size: 28px; font-weight: 850; letter-spacing: -.04em; color: #f5f5f3; }
-.lx-wallet-icon { flex: none; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; background: var(--ryvo-green); color: var(--ryvo-green-ink); }
-.lx-wallet-copy { margin: 0; font-size: 13.5px; line-height: 1.6; color: #b4b8b0; }
-.lx-wallet-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: lxw; }
-.lx-wallet-steps li { counter-increment: lxw; display: grid; grid-template-columns: 30px 1fr; gap: 2px 12px; padding: 14px; border-radius: 18px; background: #ffffff08; }
-.lx-wallet-steps li::before { content: counter(lxw); grid-row: span 2; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #ffffff12; color: #f5f5f3; font-size: 12px; font-weight: 800; }
-.lx-wallet-steps b { font-size: 14px; font-weight: 750; color: #f5f5f3; }
-.lx-wallet-steps span { font-size: 12px; line-height: 1.5; color: #8d9189; }
-.lx-wallet-cta { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; border-radius: 999px; background: var(--ryvo-green); color: var(--ryvo-green-ink); font-size: 15px; font-weight: 800; text-decoration: none; transition: transform 140ms cubic-bezier(.2,.8,.2,1), filter 140ms ease; }
-.lx-wallet-cta:active { transform: scale(.98); }
-@media (hover: hover) and (pointer: fine) { .lx-wallet-cta:hover { filter: brightness(1.06); } }
-.lx-wallet small { text-align: center; font-size: 11.5px; color: #7d817a; }
 
 /* ---------- Steps ---------- */
-.lx-step-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.lx-step-list li { display: grid; align-content: start; gap: 10px; padding: 22px; border-radius: 24px; background: #111211; }
-.lx-step-list span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--ryvo-green) 14%, transparent); color: var(--ryvo-green); font-size: 13px; font-weight: 850; }
-.lx-step-list li:nth-child(1) span { background: color-mix(in srgb, var(--ryvo-create) 30%, transparent); color: var(--ryvo-purple-soft); }
-.lx-step-list li:nth-child(4) span { background: #f828f81f; color: var(--ryvo-pink-soft); }
-.lx-step-list h3 { margin: 6px 0 0; font-size: 18px; font-weight: 800; letter-spacing: -.03em; color: #f5f5f3; }
-.lx-step-list p { margin: 0; font-size: 12.5px; line-height: 1.65; color: #8d9189; }
-.lx-steps-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
-.lx-steps-cta .primary { display: inline-flex; align-items: center; gap: 18px; }
 .lx-ghost { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 999px; background: #ffffff10; color: #f5f5f3; font-size: 13px; font-weight: 700; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .lx-ghost:hover { background: #ffffff1a; } }
 
 /* ---------- FAQ ---------- */
-.lx-faq { padding-top: 40px; }
-.lx-faq-list { display: grid; gap: 8px; max-width: 820px; }
-.lx-faq details { border-radius: 20px; background: #111211; }
-.lx-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 22px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 750; color: #f5f5f3; }
-.lx-faq summary::-webkit-details-marker { display: none; }
-.lx-faq summary span { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; background: #ffffff10; }
-.lx-faq summary span::before, .lx-faq summary span::after { content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 2px; border-radius: 2px; background: #c9cdc4; transform: translate(-50%, -50%); transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
-.lx-faq summary span::after { transform: translate(-50%, -50%) rotate(90deg); }
-.lx-faq details[open] summary span::after { transform: translate(-50%, -50%) rotate(0deg); }
-.lx-faq details p { margin: 0; padding: 0 22px 20px; font-size: 13.5px; line-height: 1.7; color: #a0a29e; max-width: 66ch; }
-.lx-faq summary:focus-visible, .lx-wallet-cta:focus-visible, .lx-ghost:focus-visible { outline: 2px solid #f5f5f3; outline-offset: 3px; }
+.lx-ghost:focus-visible { outline: 2px solid #f5f5f3; outline-offset: 3px; }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 960px) {
-  .lx-solana { grid-template-columns: 1fr; }
-  .lx-step-list { grid-template-columns: 1fr 1fr; }
-}
-@media (max-width: 700px) {
-  .lx-glance { grid-template-columns: 1fr 1fr; padding: 0 20px; gap: 8px; }
-  .lx-glance div { padding: 18px 16px; border-radius: 20px; }
-  .lx-section { padding: 64px 20px; }
-  .lx-solana h2 { font-size: 36px; }
-  .lx-lede { font-size: 13.5px; }
-  .lx-points { grid-template-columns: 1fr; }
-  .lx-wallet { padding: 22px; border-radius: 24px; }
-  .lx-step-list { grid-template-columns: 1fr; }
-  .lx-trust li { font-size: 11px; padding: 7px 12px; }
-}
-@media (prefers-reduced-motion: reduce) { .lx-wallet-cta, .lx-faq summary span::before, .lx-faq summary span::after { transition: none; } }
 
 /* ---------- Mobile hero: full width, left-aligned, no squeezed column ---------- */
-.ryvo-hero-copy>p { text-wrap: pretty; }
-
-@media (max-width: 700px) {
-  .landing .ryvo-hero { text-align: left; padding: 36px 20px 0; }
-  .landing .ryvo-hero-watermark { top: 4px; left: -6px; text-align: left; font-size: 132px; }
-  .landing .ryvo-hero-copy { max-width: none; }
-  .landing .ryvo-hero h1 { margin: 18px 0 18px; font-size: clamp(34px, 10.4vw, 50px); line-height: 1.02; letter-spacing: -.045em; }
-  .landing .ryvo-hero-copy>p { max-width: 34ch; margin: 0; font-size: 15px; line-height: 1.6; color: #b4b8b0; }
-  .landing .ryvo-hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 26px 0 16px; }
-  .landing .ryvo-hero-actions>a { min-width: 0; min-height: 52px; padding: 0 14px; gap: 10px; font-size: 13.5px; justify-content: center; white-space: nowrap; }
-  .lx-trust { justify-content: flex-start; flex-wrap: nowrap; gap: 6px; margin: 0; }
-  .lx-trust li { flex: none; padding: 7px 11px; font-size: 11.5px; white-space: nowrap; }
-}
-@media (max-width: 360px) {
-  .landing .ryvo-hero-actions { grid-template-columns: 1fr; }
-  .lx-trust li { padding: 6px 9px; font-size: 10.5px; gap: 6px; }
-}
 
 /* ---------- FAQ in brand colour ---------- */
-.lx-faq details { transition: background-color 180ms ease, box-shadow 180ms ease; }
-.lx-faq summary span { background: color-mix(in srgb, var(--ryvo-green) 18%, transparent); transition: background-color 180ms ease; }
-.lx-faq summary span::before, .lx-faq summary span::after { background: var(--ryvo-green); }
-.lx-faq details[open] { background: color-mix(in srgb, var(--ryvo-green) 7%, #111211); box-shadow: inset 3px 0 0 var(--ryvo-green); }
-.lx-faq details[open] summary span { background: var(--ryvo-green); }
-.lx-faq details[open] summary span::before, .lx-faq details[open] summary span::after { background: var(--ryvo-green-ink); }
-@media (hover: hover) and (pointer: fine) {
-  .lx-faq details:not([open]):hover { background: #161816; }
-  .lx-faq details:not([open]):hover summary span { background: color-mix(in srgb, var(--ryvo-green) 28%, transparent); }
-}
-@media (prefers-reduced-motion: reduce) { .lx-faq details, .lx-faq summary span { transition: none; } }
 
 /* ---------- Practice board puzzle ---------- */
 .lp { display: grid; gap: 18px; margin: 34px 0 6px; padding: 24px; border-radius: 28px; background: #0d0e0d radial-gradient(70% 60% at 100% 0%, color-mix(in srgb, var(--ryvo-green) 14%, transparent), transparent 65%); box-shadow: inset 0 1px 0 #ffffff12; }
@@ -195,38 +94,12 @@
 /* ---------- Brand colour mix ----------
    Green = actions and completion. Soft pink = money and rewards.
    Purple = the game and platform. Each section uses all three. */
-.lx-glance div:nth-child(3) b { color: var(--ryvo-purple-soft); }
-.lx-glance div:nth-child(4) b { color: var(--ryvo-green); }
-.lx-glance div:nth-child(1) { box-shadow: inset 0 3px 0 var(--ryvo-green); }
-.lx-glance div:nth-child(2) { box-shadow: inset 0 3px 0 var(--ryvo-pink-soft); }
-.lx-glance div:nth-child(3) { box-shadow: inset 0 3px 0 var(--ryvo-create); }
-.lx-glance div:nth-child(4) { box-shadow: inset 0 3px 0 var(--ryvo-green); }
-
-.lx-trust li:nth-child(2)::before, .lx-trust li:nth-child(3)::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
-.lx-trust li:nth-child(2)::before { background: var(--ryvo-pink-soft); }
-.lx-trust li:nth-child(3)::before { background: var(--ryvo-purple-soft); }
 
 /* Solana section: platform → purple kicker. */
-.lx-solana-copy .lx-kicker { color: var(--ryvo-purple-soft); }
-.lx-solana-copy .lx-kicker .lx-sol-dot { background: var(--ryvo-create); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ryvo-create) 35%, transparent); }
 
 /* The recommended-wallet card wears Phantom's own lavender — their brand, not Ryvo's. */
-.lx-wallet { --phantom: #ab9ff2; --phantom-ink: #1c1533; }
-.lx-wallet::before { background: radial-gradient(80% 70% at 100% 0%, color-mix(in srgb, var(--phantom) 24%, transparent), transparent 60%), radial-gradient(60% 60% at 0% 100%, color-mix(in srgb, var(--ryvo-create) 16%, transparent), transparent 65%); }
-.lx-wallet-icon { width: 54px; height: 54px; padding: 0; background: none; overflow: hidden; border-radius: 16px; }
-.lx-wallet-icon svg { display: block; }
-.lx-wallet-head .lx-kicker { color: var(--phantom); }
-.lx-wallet-cta { background: var(--phantom); color: var(--phantom-ink); }
-.lx-step-list li:nth-child(1) span { background: color-mix(in srgb, #ab9ff2 18%, transparent); color: #ab9ff2; }
 
 /* Four steps: purple → pink → green → green-on-finish. */
-.lx-step-list li:nth-child(1) { box-shadow: inset 0 3px 0 #ab9ff2; }
-.lx-step-list li:nth-child(2) span { background: color-mix(in srgb, var(--ryvo-pink) 18%, transparent); color: var(--ryvo-pink-soft); }
-.lx-step-list li:nth-child(2) { box-shadow: inset 0 3px 0 var(--ryvo-pink-soft); }
-.lx-step-list li:nth-child(3) span { background: color-mix(in srgb, var(--ryvo-create) 30%, transparent); color: var(--ryvo-purple-soft); }
-.lx-step-list li:nth-child(3) { box-shadow: inset 0 3px 0 var(--ryvo-create); }
-.lx-step-list li:nth-child(4) span { background: var(--ryvo-green); color: var(--ryvo-green-ink); }
-.lx-step-list li:nth-child(4) { box-shadow: inset 0 3px 0 var(--ryvo-green); }
 
 /* Practice board: pink kicker, purple-tinted stage, green completion. */
 .lp { background: #0d0e0d radial-gradient(70% 60% at 100% 0%, color-mix(in srgb, var(--ryvo-create) 22%, transparent), transparent 65%), radial-gradient(50% 50% at 0% 100%, color-mix(in srgb, var(--ryvo-pink) 10%, transparent), transparent 70%); }
@@ -234,30 +107,11 @@
 .lp-meter i { background: linear-gradient(90deg, var(--ryvo-create), var(--ryvo-pink-soft) 55%, var(--ryvo-green)); }
 
 /* FAQ: each question takes one brand colour in turn. */
-.lx-faq details { --faq-tone: var(--ryvo-green); --faq-ink: var(--ryvo-green-ink); }
-.lx-faq details:nth-child(3n+2) { --faq-tone: var(--ryvo-pink-soft); --faq-ink: #2b1231; }
-.lx-faq details:nth-child(3n) { --faq-tone: var(--ryvo-purple-soft); --faq-ink: #1c1033; }
-.lx-faq summary span { background: color-mix(in srgb, var(--faq-tone) 20%, transparent); }
-.lx-faq summary span::before, .lx-faq summary span::after { background: var(--faq-tone); }
-.lx-faq details[open] { background: color-mix(in srgb, var(--faq-tone) 8%, #111211); box-shadow: inset 3px 0 0 var(--faq-tone); }
-.lx-faq details[open] summary span { background: var(--faq-tone); }
-.lx-faq details[open] summary span::before, .lx-faq details[open] summary span::after { background: var(--faq-ink); }
-@media (hover: hover) and (pointer: fine) {
-  .lx-faq details:not([open]):hover summary span { background: color-mix(in srgb, var(--faq-tone) 30%, transparent); }
-}
 
 /* ---------- Centred header links and FAQ ---------- */
-@media (min-width: 701px) {
-  .landing .landing-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
-  .landing .landing-header>.landing-top-brand { justify-self: start; margin-right: 0; }
-  .landing .landing-header>.landing-top-links { justify-self: center; }
-  .landing .landing-header>a:last-child { justify-self: end; }
-}
-.lx-faq .ryvo-section-title { margin-left: auto; margin-right: auto; text-align: center; }
-.lx-faq-list { margin-left: auto; margin-right: auto; }
 
-.economic-phase-table{overflow-x:auto;scrollbar-width:none;background:#111211;border-radius:22px;padding:10px 24px}.economic-phase-table table{width:100%;min-width:660px;border-collapse:separate;border-spacing:0 10px;text-align:left}.economic-phase-table thead th{font-size:11px;font-weight:600;color:#a0a29e;padding:14px 16px}.economic-phase-table tbody th,.economic-phase-table td{padding:20px 16px;background:#191a19;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}.economic-phase-table tbody th{border-radius:14px 0 0 14px;font-size:13px;min-width:210px}.economic-phase-table tbody th span{display:block;font-size:10px;font-weight:550;color:#a0a29e;margin-bottom:7px}.economic-phase-table td:last-child{border-radius:0 14px 14px 0}.economic-phase-table tr.is-current :is(th,td){background:color-mix(in srgb,var(--ryvo-create) 28%,#111211)}.economic-phase-table td:nth-child(2){color:var(--ryvo-pink-soft)}.economic-phase-table td:nth-child(3){color:var(--ryvo-green)}.economic-phase-note{font-size:12px;line-height:1.8;color:#a0a29e;max-width:780px;margin:22px 0 0}.landing-economics{margin-top:72px;margin-bottom:72px}.landing-economics .ryvo-section-title{margin-bottom:30px}
-@media(max-width:700px){.economic-phase-table{padding:6px 10px}.economic-phase-table tbody th,.economic-phase-table td{padding:17px 14px}.landing-economics{margin-top:48px;margin-bottom:48px}}
+.economic-phase-table{overflow-x:auto;scrollbar-width:none;background:#111211;border-radius:22px;padding:10px 24px}.economic-phase-table table{width:100%;min-width:660px;border-collapse:separate;border-spacing:0 10px;text-align:left}.economic-phase-table thead th{font-size:11px;font-weight:600;color:#a0a29e;padding:14px 16px}.economic-phase-table tbody th,.economic-phase-table td{padding:20px 16px;background:#191a19;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}.economic-phase-table tbody th{border-radius:14px 0 0 14px;font-size:13px;min-width:210px}.economic-phase-table tbody th span{display:block;font-size:10px;font-weight:550;color:#a0a29e;margin-bottom:7px}.economic-phase-table td:last-child{border-radius:0 14px 14px 0}.economic-phase-table tr.is-current :is(th,td){background:color-mix(in srgb,var(--ryvo-create) 28%,#111211)}.economic-phase-table td:nth-child(2){color:var(--ryvo-pink-soft)}.economic-phase-table td:nth-child(3){color:var(--ryvo-green)}
+@media(max-width:700px){.economic-phase-table{padding:6px 10px}.economic-phase-table tbody th,.economic-phase-table td{padding:17px 14px}}
 
 /* ---------- Entry split on phones: one compact card per phase, all four shares in a row ---------- */
 @media (max-width: 700px) {
@@ -277,79 +131,12 @@
 }
 
 /* ---------- Hero: eyebrow, artwork card and its glass caption ---------- */
-.landing .ryvo-hero-copy > p.ryvo-hero-eyebrow { display: inline-flex; max-width: none; line-height: 1.2; align-items: center; gap: 8px; margin: 0; padding: 7px 13px; border-radius: 999px; background: #ffffff0d; color: #d6d9d2; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
-.ryvo-hero-eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--ryvo-green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ryvo-green) 22%, transparent); }
-.landing .hero-art-caption { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; text-align: left; }
-.landing .hero-art-caption-text { display: grid; gap: 5px; min-width: 0; }
-.landing .hero-art-caption-text span { color: #c9d4bf; font-size: 10.5px; font-weight: 750; letter-spacing: .14em; line-height: 1; }
-.landing .hero-art-caption-text b { color: #f5f5f3; font-size: 15px; font-weight: 650; line-height: 1.3; }
-.landing .hero-art-caption .pill-link.pill-link { margin: 0; min-height: 42px; padding: 0 20px; background: #f5f5f3; border-color: transparent; color: #0b0c0b; }
-@media (hover: hover) { .landing .hero-art-caption .pill-link.pill-link:hover { background: #ffffff; } }
-
-@media (max-width: 700px) {
-  /* The headline stands on its own: no watermark behind it. */
-  .landing .ryvo-hero { padding: 28px 20px 8px; }
-  .landing .ryvo-hero-watermark { display: none; }
-  .landing .ryvo-hero h1 { margin: 18px 0 16px; font-size: clamp(34px, 10.2vw, 50px); line-height: 1; letter-spacing: -.05em; }
-  .landing .ryvo-hero h1 em { display: block; margin-top: 2px; }
-  .landing .ryvo-hero-copy > p:not(.ryvo-hero-eyebrow) { max-width: 36ch; font-size: 15.5px; line-height: 1.6; color: #b4b8b0; }
-  .landing .ryvo-hero-actions { margin: 24px 0 14px; }
-  .landing .ryvo-hero-actions > a { min-height: 54px; border-radius: 16px; font-size: 14px; }
-  .lx-trust { flex-wrap: wrap; row-gap: 8px; }
-  /* The paragraph already says "from $2"; two chips fit on one line. */
-  .lx-trust li:nth-child(3) { display: none; }
-
-  /* Artwork: a flat, full-bleed card instead of the tilted 3D frame. */
-  .landing .ryvo-hero-art { height: auto; aspect-ratio: 4 / 5; max-height: 460px; margin: 26px 0 0; border-radius: 24px; overflow: hidden; border: 1px solid #ffffff14; background: #111211; }
-  .landing .ryvo-hero-art .artwork-scene { display: none; }
-  .landing .ryvo-hero-art .artwork-poster { opacity: 1; }
-  .landing .ryvo-hero-art .explorer-image { background-size: cover; background-position: 58% 22%; }
-  .landing .ryvo-hero-art::after { background: linear-gradient(0deg, #050505 0%, #050505cc 18%, transparent 52%); }
-  .landing .hero-art-caption.liquid-glass { left: 12px; right: 12px; bottom: 12px; padding: 14px 12px 14px 16px; border-radius: 18px; gap: 12px; }
-  .landing .hero-art-caption-text b { font-size: 14px; }
-  .landing .hero-art-caption .pill-link.pill-link { min-height: 40px; padding: 0 16px; font-size: 13px; }
-}
 
 /* ---------- "More than a collection": on phones and tablets the four cards
    form a deck. Each card sticks near the top, the next one slides over it,
    and the cards underneath shrink and dim until all four sit as one stack. ---------- */
-@media (max-width: 900px) {
-  .landing .ryvo-feature-grid { display: block; }
-  .landing .ryvo-feature-grid::after { content: ""; display: block; height: 32vh; }
-  .landing .ryvo-feature-tile {
-    position: sticky; top: calc(24px + var(--deck-i, 0) * 14px);
-    display: block; margin-bottom: 22px; min-height: 340px;
-    transform-origin: 50% 0; box-shadow: 0 -14px 34px #000000b3, 0 0 0 1px #ffffff0d;
-  }
-  .landing .ryvo-feature-tile:nth-child(1) { --deck-i: 0; }
-  .landing .ryvo-feature-tile:nth-child(2) { --deck-i: 1; }
-  .landing .ryvo-feature-tile:nth-child(3) { --deck-i: 2; }
-  .landing .ryvo-feature-tile:nth-child(4) { --deck-i: 3; margin-bottom: 0; }
-}
-@media (max-width: 900px) {
-  /* --settle comes from FeatureDeck: 0 while the next card is far, 1 once it covers this one. */
-  .landing .ryvo-feature-tile { transform: scale(calc(1 - var(--settle, 0) * .1)); filter: brightness(calc(1 - var(--settle, 0) * .45)); will-change: transform; }
-  .landing .ryvo-feature-tile:hover { transform: scale(calc(1 - var(--settle, 0) * .1)); }
-}
 
 /* Creator hero: reserved word slots prevent layout jumps during text swaps. */
-.landing .creator-hero-title { text-transform: none; }
-.creator-title-line { display: block; }
-.creator-word-slot { display: inline-grid; vertical-align: baseline; white-space: nowrap; overflow: clip; padding-block: .08em; margin-block: -.08em; }
-.creator-word-slot > span { grid-area: 1 / 1; }
-.creator-art-word { color: var(--ryvo-pink-soft); }
-.creator-currency-word { color: var(--ryvo-green); text-align: left; }
-.creator-word { opacity: 0; transform: translateY(65%); pointer-events: none; transition: opacity 800ms cubic-bezier(.77,0,.175,1), transform 800ms cubic-bezier(.77,0,.175,1); }
-.creator-word.is-current { opacity: 1; transform: translateY(0); }
-.creator-word.was-current { opacity: 0; transform: translateY(-65%); }
-.landing .ryvo-hero .ryvo-hero-copy > p.creator-hero-note { font-size: 12px; line-height: 1.65; color: #9b9e98; max-width: 58ch; margin: 18px auto 0; }
-@media (max-width:700px) {
-  .landing .ryvo-hero h1.creator-hero-title { font-size: clamp(32px, 9.5vw, 50px); line-height: 1.12; }
-  .landing .ryvo-hero .ryvo-hero-copy > p.creator-hero-note { margin-left: 0; }
-}
-@media (prefers-reduced-motion:reduce) { .creator-word { animation: none; transition: none; } }
-
-.landing .ryvo-hero .lx-trust { flex-wrap: wrap; }
 
 .guide-explainer { padding: 28px 0; scroll-margin-top: 32px; }
 .guide-explainer .guide-section-title > p:last-child { color: #a0a29e; font-size: 14px; line-height: 1.75; max-width: 65ch; }

@@ -45,23 +45,3 @@ export function UniversalPiece3D({ size = 96, className = "" }: { size?: number;
     </span>
   );
 }
-
-/** Landing: what a Universal Piece is and how players get one. */
-export function LandingUniversal() {
-  return (
-    <section className="lx-section lx-universal" aria-labelledby="lx-universal-title">
-      <div className="lx-universal-art"><UniversalPiece3D size={150} className="lx-universal-piece" /></div>
-      <div className="lx-universal-copy">
-        <span className="lx-universal-eyebrow">The wild card</span>
-        <h2 id="lx-universal-title">ONE <span className="section-keyword-pink">PIECE.</span><br />FITS <span className="section-keyword-green">ANY SPOT.</span></h2>
-        <p>A Universal Piece fills any missing spot on your board. When one gap stands between you and the prize, it’s your way through.</p>
-        <ul className="lx-universal-list">
-          <li><b>Get one when you join</b><span>Every new player starts with one.</span></li>
-          <li><b>Every 5 qualifying referrals</b><span>One more for each five friends who play.</span></li>
-          <li><b>Every 2 pieces on an unfinished board</b><span>When a round ends, your pieces aren’t wasted.</span></li>
-          <li><b>10 make 1 RYVO Token</b><span>Or sell one to other players for RYVO Credit.</span></li>
-        </ul>
-      </div>
-    </section>
-  );
-}
