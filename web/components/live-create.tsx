@@ -20,6 +20,7 @@ import { entrySplit } from "@/lib/economics";
 import { CREATOR_SHARE, launchFeeBreakdown } from "@/lib/launch-fee";
 import { shortAddress } from "@/lib/solana-config";
 import { TitleIdeas } from "@/components/motion/title-ideas";
+import { TelegramGroup } from "@/components/telegram-group";
 import { supabase } from "@/lib/supabase";
 import { useCompetitionRules } from "@/lib/competition-edit";
 import { ART_MAX_BYTES as MAX_BYTES, ART_TYPES as TYPES, CompetitionEditSheet, UploadTile, type ArtImage as Image } from "@/components/competition-edit";
@@ -258,6 +259,7 @@ function CreateFlow({ user, artist, onLaunched, restore }: { user: User | null; 
         <p className="eyebrow">{admin ? "LAUNCHED" : "LAUNCH FEE PAID"}</p>
         <h2>{launchedDef?.title ?? title} is open to join.</h2>
         <p>Share it with your community. The one-month round starts when all {(launchedDef?.capacity ?? capacity).toLocaleString()} places are filled.</p>
+        <TelegramGroup competitionId={done} userId={user?.id} />
         <div className="lc-success-actions">
           <Link className="primary" href={`/collection/${done}`}>View competition <Icon name="arrow" /></Link>
           <button className="lc-ghost" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); } catch { /* blocked */ } }}>{copied ? "Link copied" : "Copy link"}</button>

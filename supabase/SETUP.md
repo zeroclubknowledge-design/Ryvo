@@ -216,6 +216,13 @@ Run `supabase/migrations/202612160046_entry_task_proofs.sql` after migration 45 
 - **RYVO lets them in.** Requests wait in **Admin → Tasks → Players waiting** (in the sidebar count, with a notification). Each task has a *Check on X* link: the player's following list, the post's likes (sign in as the post's account to see them), its reposts, and an X search for the player's replies to it. **Let them in** enters the player and notifies them; **Send back** needs a note, and the player fixes it and sends again.
 - **Rules.** One X account per competition. The old instant join is switched off, and the database refuses any free entry to a competition with tasks unless an admin approved the player. Players who joined under migration 45 keep their place. Creators can change tasks only until the first player sends theirs.
 
+## Round start alert and Telegram groups
+
+Run `supabase/migrations/202612300048_round_start_telegram.sql` after migration 47 in the SQL Editor.
+
+- **Your round is live.** When the last place fills, every player and the creator get a notification that opens their board. It shows inside RYVO; it is not an email or a phone alert.
+- **Telegram group.** The creator (or an admin) makes a group in Telegram, then pastes its invite link after launching, or on the competition page or board. Only players who joined, the creator and admins can read the link. Players already in are told once when it is added.
+
 ## Forgot password (6-digit code)
 
 Sign in has a **Forgot password?** link. The player enters their email, gets a 6-digit code, enters it in the same six boxes as sign-up and sign-in, then chooses a new password and is signed in.

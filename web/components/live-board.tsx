@@ -14,6 +14,7 @@ import { Artwork, Icon } from "@/components/collection-art";
 import { CollectionTopBar } from "@/components/collection-view-switch";
 import { JoinCompetition } from "@/components/join-competition";
 import { ShareCompetition } from "@/components/share-competition";
+import { TelegramGroup } from "@/components/telegram-group";
 import { fragmentLayout, money, type Competition } from "@/lib/demo";
 import { artworkCount, artworkThemes, pieceCopies, pieceLabel, piecesPerArtwork, progressByArtwork, supplyOf } from "@/lib/artworks";
 import { supabase } from "@/lib/supabase";
@@ -204,6 +205,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
           <div className="live-board-join-art"><Artwork theme={c.theme} /><span><Icon name="boards" /> {arts > 1 ? `${arts} artworks · ${per} pieces each` : `${c.total} pieces`} · {c.winners.toLocaleString()} winner slots</span></div>
           <JoinCompetition competition={c} user={user} joined={false} onJoined={() => { refresh(); onChanged(); }} />
         </div>
+        <TelegramGroup competitionId={c.id} userId={user?.id} ended={c.status === "ended"} />
         <div className="board-back-to-info"><Icon name="help" /><span>Looking for the story or rules?</span><Link className="pill-link" href={`/collection/${c.id}`}>View collectible <Icon name="arrow" /></Link></div>
       </div>
     );
@@ -242,6 +244,7 @@ export function LiveBoard({ competition: c, user, registered, onChanged, marketV
           ? `You’re in. Draws open when all ${c.capacity.toLocaleString()} places fill — ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} so far. ${c.fee ? `Your ${credit(c.fee * 10)} stays in your wallet until then, and` : "Your free draws wait for you, and"} the one-month clock starts when the round goes live.`
           : `Registration is open: ${c.joined.toLocaleString()} / ${c.capacity.toLocaleString()} places filled.`}</p></div>
       )}
+      <TelegramGroup competitionId={c.id} userId={user.id} joined ended={state ? state.ended : c.status === "ended"} />
       {state && !state.live && !state.ended && <ShareCompetition competition={c} user={user} waiting />}
       {state?.ended && !state.finish && state.joined && (
         <div className="board-complete-note live-settled-note" role="status"><UniversalPiece3D size={30} /><span>{!state.settlement

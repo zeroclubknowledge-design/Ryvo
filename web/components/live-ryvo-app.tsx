@@ -23,6 +23,7 @@ import { ProPage, ProPopup } from "@/components/ryvo-pro";
 import { InfluencerPage } from "@/components/influencer-program";
 import { TasksPage } from "@/components/ryvo-tasks";
 import { ShareCompetition } from "@/components/share-competition";
+import { TelegramGroup } from "@/components/telegram-group";
 import { applyRememberedReferral } from "@/lib/referral";
 import { LiquidGlass } from "@/components/premium/liquid-glass";
 import { EditProfile } from "@/components/edit-profile";
@@ -334,6 +335,7 @@ export function LiveRyvoApp({
                       joined={state ? Boolean(state.boards[detail.id]) : user && !error ? undefined : false}
                       onJoined={() => setRetry(value => value + 1)}
                     />
+                    <TelegramGroup competitionId={detail.id} userId={user?.id} joined={!!state?.boards[detail.id]} ended={detail.status === "ended"} />
                     <ShareCompetition competition={detail} user={user} />
                   </section>
                 ) : (

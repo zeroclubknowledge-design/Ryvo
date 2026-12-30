@@ -29,7 +29,8 @@
     "test:wallet": "node scripts/check-wallet-connection.mjs",
     "test:following": "node scripts/check-following.mjs",
     "test:exchange": "node scripts/check-exchange.mjs",
-    "test:phases": "node scripts/check-economic-phases.mjs"
+    "test:phases": "node scripts/check-economic-phases.mjs",
+    "test:round-group": "node scripts/check-round-group.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
